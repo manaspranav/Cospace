@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { randomBytes } from "node:crypto";
 import { auth } from "@/lib/auth";
 import { pool } from "@/lib/db";
+import { createRoomSchema } from "@/lib/validation/rooms";
 
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -13,15 +14,16 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
-  const roomName = typeof body?.roomName === "string" ? body.roomName.trim() : "";
-  const visibility = body?.visibility === "public" ? "public" : "private";
+  const parsed = createRoomSchema.safeParse(body);
 
-  if (roomName.length < 3 || roomName.length > 80) {
+  if (!parsed.success) {
     return Response.json(
-      { error: "Room name must be 3 to 80 characters." },
+      { error: parsed.error.issues[0].message },
       { status: 400 }
     );
   }
+
+  const { roomName, visibility } = parsed.data;
 
   const roomId = randomBytes(6).toString("hex");
   const client = await pool.connect();
