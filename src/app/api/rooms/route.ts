@@ -3,8 +3,12 @@ import { randomBytes } from "node:crypto";
 import { auth } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { createRoomSchema } from "@/lib/validation/rooms";
+import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
 
 export async function POST(request: Request) {
+  const blocked = rejectUntrustedOrigin(request);
+  if (blocked) return blocked;
+
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
     return Response.json(
@@ -13,8 +17,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = await request.json().catch(() => null);
-  const parsed = createRoomSchema.safeParse(body);
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+
+  const parsed = createRoomSchema.safeParse(body.data);
 
   if (!parsed.success) {
     return Response.json(
@@ -39,8 +45,9 @@ export async function POST(request: Request) {
       [roomId, session.user.id]
     );
     await client.query("COMMIT");
-  } catch {
-    await client.query("ROLLBACK");
+  } catch (error) {
+    console.error("[rooms] create failed for user", session.user.id, error);
+    await client.query("ROLLBACK").catch(() => {});
     return Response.json({ error: "Could not create the room." }, { status: 500 });
   } finally {
     client.release();

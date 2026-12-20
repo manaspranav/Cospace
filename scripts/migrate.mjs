@@ -2,7 +2,16 @@ import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 
 const markBaseline = process.argv.includes("--baseline");
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+const useTestDb = process.argv.includes("--test");
+const connectionString = useTestDb
+  ? process.env.DATABASE_URL_TEST
+  : process.env.DATABASE_URL;
+
+if (!connectionString) {
+  throw new Error(useTestDb ? "DATABASE_URL_TEST is not set." : "DATABASE_URL is not set.");
+}
+
+const client = new pg.Client({ connectionString });
 await client.connect();
 
 try {
