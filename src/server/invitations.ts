@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "@/lib/db";
-import { generateInviteToken } from "@/lib/security/invite-token";
+import { generateInviteToken, hashInviteToken } from "@/lib/security/invite-token";
 
 export const INVITE_LIFETIME_DAYS = 7;
 export const INVITE_MAX_USES = 10;
@@ -53,4 +53,77 @@ export async function revokeInvitation(
     [invitationId, workspaceId]
   );
   return rowCount === 1;
+}
+
+export type AcceptResult = {
+  workspaceId: string;
+  alreadyMember: boolean;
+};
+
+// Adds the user to the invitation's workspace as a member.
+// Returns null if the link is unknown, expired, revoked or used up.
+export async function acceptInvitation(
+  token: string,
+  userId: string
+): Promise<AcceptResult | null> {
+  // A transaction must run on a single connection, so borrow one from the pool.
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // FOR UPDATE locks this row. Anyone else using the same link waits here
+    // until we finish, then sees the new use_count.
+    const { rows } = await client.query(
+      `SELECT id, workspace_id AS "workspaceId",
+              (revoked_at IS NULL
+                AND expires_at > now()
+                AND use_count < max_uses) AS usable
+       FROM invitation
+       WHERE token_hash = $1
+       FOR UPDATE`,
+      [hashInviteToken(token)]
+    );
+    const invitation = rows[0];
+
+    let result: AcceptResult | null = null;
+
+    if (invitation) {
+      const { workspaceId } = invitation;
+      const membership = await client.query(
+        "SELECT 1 FROM workspace_member WHERE workspace_id = $1 AND user_id = $2",
+        [workspaceId, userId]
+      );
+
+      if (membership.rowCount) {
+        // Already in: nothing to add, and no use is consumed.
+        result = { workspaceId, alreadyMember: true };
+      } else if (invitation.usable) {
+        const inserted = await client.query(
+          `INSERT INTO workspace_member (workspace_id, user_id, role)
+           VALUES ($1, $2, 'member')
+           ON CONFLICT DO NOTHING`,
+          [workspaceId, userId]
+        );
+
+        // Count a use only if a membership was really added.
+        if (inserted.rowCount) {
+          await client.query(
+            "UPDATE invitation SET use_count = use_count + 1 WHERE id = $1",
+            [invitation.id]
+          );
+        }
+        result = { workspaceId, alreadyMember: !inserted.rowCount };
+      }
+    }
+
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    // Undo everything, so a failed join never uses up a slot.
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
