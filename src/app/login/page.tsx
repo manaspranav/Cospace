@@ -3,6 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { safeNextPath } from "@/lib/security/redirect";
+
+// Reads ?next=... from the address bar. Only call this from a click or submit,
+// because window exists only in the browser.
+function nextPath() {
+  return safeNextPath(new URLSearchParams(window.location.search).get("next"));
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,14 +30,14 @@ export default function LoginPage() {
       setError(error.message ?? "Something went wrong. Please try again.");
       return;
     }
-    router.push("/account");
+    router.push(nextPath());
   }
 
   async function handleGoogle() {
     setError("");
     const { error } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/account",
+      callbackURL: nextPath(),
     });
     if (error) {
       setError(error.message ?? "Google sign-in failed. Please try again.");
@@ -88,6 +95,17 @@ export default function LoginPage() {
         >
           Continue with Google
         </button>
+
+        <p className="text-center text-sm text-gray-600">
+          New here?{" "}
+          <button
+            type="button"
+            onClick={() => router.push(`/sign-up${window.location.search}`)}
+            className="font-medium text-indigo-600 hover:text-indigo-700"
+          >
+            Sign up
+          </button>
+        </p>
       </form>
     </main>
   );

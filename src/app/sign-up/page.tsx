@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { safeNextPath } from "@/lib/security/redirect";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -24,7 +25,8 @@ export default function SignUpPage() {
       setError(error.message ?? "Something went wrong. Please try again.");
       return;
     }
-    router.push("/account");
+    const next = new URLSearchParams(window.location.search).get("next");
+    router.push(safeNextPath(next));
   }
 
   return (
@@ -82,6 +84,17 @@ export default function SignUpPage() {
         >
           {loading ? "Creating account..." : "Sign up"}
         </button>
+
+        <p className="text-center text-sm text-gray-600">
+          Already have an account?{" "}
+          <button
+            type="button"
+            onClick={() => router.push(`/login${window.location.search}`)}
+            className="font-medium text-indigo-600 hover:text-indigo-700"
+          >
+            Log in
+          </button>
+        </p>
       </form>
     </main>
   );
