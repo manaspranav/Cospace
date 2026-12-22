@@ -1,0 +1,56 @@
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import { rejectUntrustedOrigin } from "@/lib/security/request";
+import { createInvitation, getWorkspaceRole } from "@/server/invitations";
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ roomId: string }> }
+) {
+  const blocked = rejectUntrustedOrigin(request);
+  if (blocked) return blocked;
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) {
+    return Response.json({ error: "Please log in." }, { status: 401 });
+  }
+
+  const { roomId } = await params;
+  const notFound = () =>
+    Response.json({ error: "Room not found." }, { status: 404 });
+
+  if (!/^[a-f0-9]{12}$/.test(roomId)) return notFound();
+
+  try {
+    const role = await getWorkspaceRole(roomId, session.user.id);
+
+    // Outsiders get the same answer as for a room that does not exist.
+    if (role === null) return notFound();
+
+    if (role !== "owner") {
+      return Response.json(
+        { error: "Only the room owner can create invite links." },
+        { status: 403 }
+      );
+    }
+
+    const invitation = await createInvitation(roomId, session.user.id);
+    const appUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+
+    return Response.json(
+      {
+        id: invitation.id,
+        inviteUrl: new URL(`/invite/${invitation.token}`, appUrl).toString(),
+        expiresAt: invitation.expiresAt,
+        maxUses: invitation.maxUses,
+      },
+      { status: 201, headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error) {
+    console.error("[invitations] create failed for room", roomId, error);
+    return Response.json(
+      { error: "Could not create the invite link." },
+      { status: 500 }
+    );
+  }
+}
