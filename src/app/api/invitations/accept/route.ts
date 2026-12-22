@@ -1,0 +1,47 @@
+import { headers } from "next/headers";
+import { z } from "zod";
+import { auth } from "@/lib/auth";
+import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
+import { acceptInvitation } from "@/server/invitations";
+
+// Our tokens are always 43 URL-safe characters.
+const bodySchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+});
+
+export async function POST(request: Request) {
+  const blocked = rejectUntrustedOrigin(request);
+  if (blocked) return blocked;
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) {
+    return Response.json({ error: "Please log in." }, { status: 401 });
+  }
+
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+
+  // Every kind of bad link gets the same answer.
+  const invalid = () =>
+    Response.json({ error: "This invite link is not valid." }, { status: 404 });
+
+  const parsed = bodySchema.safeParse(body.data);
+  if (!parsed.success) return invalid();
+
+  try {
+    const result = await acceptInvitation(parsed.data.token, session.user.id);
+    if (!result) return invalid();
+
+    return Response.json({
+      roomId: result.workspaceId,
+      alreadyMember: result.alreadyMember,
+    });
+  } catch (error) {
+    // The token is a secret, so it is never written to the log.
+    console.error("[invitations] accept failed for user", session.user.id, error);
+    return Response.json(
+      { error: "Could not join the room." },
+      { status: 500 }
+    );
+  }
+}
