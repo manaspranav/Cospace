@@ -38,3 +38,19 @@ export async function createInvitation(workspaceId: string, createdBy: string) {
     maxUses: INVITE_MAX_USES,
   };
 }
+
+// Marks an invitation as revoked. The row is kept as a record.
+// Matching on workspace_id too stops an owner of one room touching another room's link.
+// Returns false if this room has no invitation with that ID.
+export async function revokeInvitation(
+  workspaceId: string,
+  invitationId: string
+): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `UPDATE invitation
+     SET revoked_at = COALESCE(revoked_at, now())
+     WHERE id = $1 AND workspace_id = $2`,
+    [invitationId, workspaceId]
+  );
+  return rowCount === 1;
+}
