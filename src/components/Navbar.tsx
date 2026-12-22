@@ -45,6 +45,12 @@ export default function Navbar() {
           {!isPending &&
             (session ? (
               <>
+                <Link
+                  href="/workspaces"
+                  className="text-sm font-medium text-slate-600 hover:text-slate-900"
+                >
+                  My workspaces
+                </Link>
                 <span className="text-sm font-medium text-slate-700">
                   {session.user.name}
                 </span>
@@ -93,13 +99,22 @@ export default function Navbar() {
             ))}
             {!isPending &&
               (session ? (
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="rounded-lg px-2 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  Sign out ({session.user.name})
-                </button>
+                <>
+                  <Link
+                    href="/workspaces"
+                    onClick={() => setOpen(false)}
+                    className="rounded-lg px-2 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    My workspaces
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="rounded-lg px-2 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Sign out ({session.user.name})
+                  </button>
+                </>
               ) : (
                 <Link
                   href="/login"
