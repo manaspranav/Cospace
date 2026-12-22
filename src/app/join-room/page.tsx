@@ -5,16 +5,22 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { FormEvent } from "react";
 
-function extractRoomId(input: string): string | null {
+// Turns what was typed into a page on our own site, or null if it isn't recognised.
+function destinationFor(input: string): string | null {
   const text = input.trim();
+
+  const invite = text.match(/\/invite\/([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/);
+  if (invite) {
+    return `/invite/${invite[1]}`;
+  }
 
   const fromLink = text.match(/\/room\/([A-Za-z0-9_-]+)/);
   if (fromLink) {
-    return fromLink[1];
+    return `/room/${fromLink[1]}`;
   }
 
   if (/^[A-Za-z0-9_-]{3,64}$/.test(text)) {
-    return text;
+    return `/room/${text}`;
   }
 
   return null;
@@ -28,15 +34,15 @@ export default function JoinRoomPage() {
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    const roomId = extractRoomId(roomInput);
+    const destination = destinationFor(roomInput);
 
-    if (!roomId) {
+    if (!destination) {
       setError("Enter a valid room ID or invitation link.");
       return;
     }
 
     setError("");
-    router.push(`/room/${roomId}`);
+    router.push(destination);
   }
 
   return (
