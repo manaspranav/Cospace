@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { pool } from "@/lib/db";
+import { getWorkspaceRole } from "@/server/invitations";
+import InvitePanel from "./InvitePanel";
 
 export default async function RoomPage({
   params,
@@ -22,11 +23,8 @@ export default async function RoomPage({
 
   // Deny by default: only members get in. A missing room and a room you
   // are not a member of look exactly the same from the outside.
-  const { rowCount } = await pool.query(
-    "SELECT 1 FROM workspace_member WHERE workspace_id = $1 AND user_id = $2",
-    [roomId, session.user.id]
-  );
-  if (!rowCount) {
+  const role = await getWorkspaceRole(roomId, session.user.id);
+  if (role === null) {
     notFound();
   }
 
@@ -40,6 +38,7 @@ export default async function RoomPage({
         <p className="mt-3 inline-block rounded-lg bg-slate-100 px-3 py-1.5 font-mono text-sm text-slate-800">
           {roomId}
         </p>
+        {role === "owner" && <InvitePanel roomId={roomId} />}
         <p className="mt-6 text-xs text-slate-500">
           The whiteboard is built in a later milestone.
         </p>
