@@ -31,3 +31,9 @@ export async function renameWorkspace(workspaceId: string, name: string): Promis
   ]);
   return rowCount === 1;
 }
+
+// A room's name. The caller must already have checked membership.
+export async function getWorkspaceName(workspaceId: string): Promise<string | null> {
+  const { rows } = await pool.query("SELECT name FROM workspace WHERE id = $1", [workspaceId]);
+  return rows[0]?.name ?? null;
+}
