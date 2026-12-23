@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { cloneAll, withGroups } from "@/lib/board-groups";
 import { boundsOf, center, fitTo, resizeBox, type Point } from "@/lib/board-geometry";
+import { around, snap, type Guides } from "@/lib/board-guides";
 import { inLayerOrder, topLayer } from "@/lib/board-layers";
 import { mergeChanges } from "@/lib/board-merge";
 import type { ShapeName } from "@/lib/board-shapes";
@@ -48,6 +49,7 @@ export default function Board({
   // Several objects while they are being dragged together.
   const [dragged, setDragged] = useState<BoardElement[]>([]);
   const draggedRef = useRef<BoardElement[]>([]);
+  const [guides, setGuides] = useState<Guides>({});
   const [tool, setTool] = useState<Tool>("select");
   const [color, setColor] = useState("#6d28d9");
   const [shape, setShape] = useState<ShapeName>("rectangle");
@@ -493,9 +495,11 @@ export default function Board({
       return;
     }
     if (drag.kind === "many") {
-      const moved = x === fromX && y === fromY ? [] : drag.originals.map((item) => {
+      const still = x === fromX && y === fromY;
+      const [dx, dy] = still ? [0, 0] : movement(drag.originals, x - fromX, y - fromY, e.altKey);
+      const moved = still ? [] : drag.originals.map((item) => {
         const box = boundsOf(item);
-        return fitTo(item, box, { ...box, x: box.x + x - fromX, y: box.y + y - fromY });
+        return fitTo(item, box, { ...box, x: box.x + dx, y: box.y + dy });
       });
       draggedRef.current = moved;
       setDragged(moved);
@@ -505,7 +509,8 @@ export default function Board({
     const box = boundsOf(original);
     if (drag.kind === "move") {
       if (x === fromX && y === fromY) return showDraft(null);
-      showDraft(fitTo(original, box, { ...box, x: box.x + x - fromX, y: box.y + y - fromY }));
+      const [dx, dy] = movement([original], x - fromX, y - fromY, e.altKey);
+      showDraft(fitTo(original, box, { ...box, x: box.x + dx, y: box.y + dy }));
     } else if (drag.kind === "rotate") {
       const [cx, cy] = center(box);
       let degrees = Math.round((Math.atan2(y - cy, x - cx) * 180) / Math.PI) + 90;
@@ -517,12 +522,23 @@ export default function Board({
     }
   }
 
+  // Where the dragged objects should go: the pointer's movement, nudged to line up
+  // with other objects. Holding Alt turns the nudging off.
+  function movement(originals: BoardElement[], dx: number, dy: number, free: boolean) {
+    const moving = around(originals.map(boundsOf));
+    const others = latest.current.filter((item) => !originals.some((o) => o.id === item.id)).map(boundsOf);
+    const result = snap({ ...moving, x: moving.x + dx, y: moving.y + dy }, free ? [] : others, 6 / view.zoom);
+    setGuides(result.guides);
+    return [dx + result.dx, dy + result.dy];
+  }
+
   function finish(e: PointerEvent<SVGSVGElement>) {
     const drag = dragRef.current;
     if (!drag || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
     const result = draftRef.current;
     dragRef.current = null;
     showDraft(null);
+    setGuides({});
     if (drag.kind === "many") {
       const moved = new Map(draggedRef.current.map((item) => [item.id, item]));
       draggedRef.current = [];
@@ -656,6 +672,10 @@ export default function Board({
               />
             );
           })}
+        <g stroke="#ec4899" strokeWidth={unit} pointerEvents="none">
+          {guides.x !== undefined && <line x1={guides.x} x2={guides.x} y1={view.y} y2={view.y + size.h / view.zoom} />}
+          {guides.y !== undefined && <line y1={guides.y} y2={guides.y} x1={view.x} x2={view.x + size.w / view.zoom} />}
+        </g>
         {chosen && box && (
           <g transform={`rotate(${chosen.rotation ?? 0} ${center(box).join(" ")})`} stroke="#6d28d9" strokeWidth={1.5 * unit} fill="#fff">
             <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="none" pointerEvents="none" />
