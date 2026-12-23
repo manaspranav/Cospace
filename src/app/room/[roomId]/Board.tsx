@@ -2,80 +2,67 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { boundsOf, center, fitTo, resizeBox, type Point } from "@/lib/board-geometry";
+import { inLayerOrder, topLayer } from "@/lib/board-layers";
 import { mergeChanges } from "@/lib/board-merge";
 import type { BoardElement } from "@/lib/validation/board";
 
-type Point = [number, number];
-type Tool = "pen" | "rect" | "text" | "move";
+type Tool = "select" | "hand" | "pen" | "rect" | "text";
 type Step = { before: BoardElement[]; after: BoardElement[] };
+type Drag =
+  | { kind: "pan"; client: Point; origin: Point }
+  | { kind: "draw"; from: Point }
+  | { kind: "move" | "rotate" | "nw" | "ne" | "sw" | "se"; from: Point; original: BoardElement };
 
-const TOOLS: { id: Tool; label: string }[] = [
-  { id: "pen", label: "Pen" },
-  { id: "rect", label: "Rectangle" },
-  { id: "text", label: "Text" },
-  { id: "move", label: "Move" },
+const TOOLS: { id: Tool; label: string; key: string }[] = [
+  { id: "select", label: "Select", key: "v" },
+  { id: "hand", label: "Hand", key: "h" },
+  { id: "pen", label: "Pen", key: "p" },
+  { id: "rect", label: "Rectangle", key: "r" },
+  { id: "text", label: "Text", key: "t" },
 ];
 
-const COLORS = [
-  { name: "Black", value: "#0f172a" },
-  { name: "Red", value: "#dc2626" },
-  { name: "Blue", value: "#2563eb" },
-  { name: "Green", value: "#16a34a" },
-];
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const clampZoom = (zoom: number) => Math.min(Math.max(zoom, 0.1), 4);
 
-function newId() {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-// A copy of the element shifted by (dx, dy).
-function moved(element: BoardElement, dx: number, dy: number): BoardElement {
-  if (element.type === "path") {
-    return { ...element, points: element.points.map(([x, y]): Point => [x + dx, y + dy]) };
-  }
-  return { ...element, x: element.x + dx, y: element.y + dy };
-}
-
-// Draws one element. In move mode, a wide invisible outline makes it easier to grab.
-function Shape({ element, grabbable }: { element: BoardElement; grabbable: boolean }) {
-  if (element.type === "text") {
-    return (
-      <text x={element.x} y={element.y} fontSize={element.size} fill={element.color} className="select-none">
-        {element.text}
-      </text>
-    );
-  }
-
-  const outline = (stroke: string, width: number) =>
-    element.type === "rect" ? (
-      <rect
-        x={element.x}
-        y={element.y}
-        width={Math.max(element.w, 0)}
-        height={Math.max(element.h, 0)}
-        fill="none"
-        stroke={stroke}
-        strokeWidth={width}
-      />
-    ) : (
-      <polyline
-        // A single point is doubled so that a click leaves a dot.
-        points={(element.points.length === 1
-          ? [element.points[0], element.points[0]]
-          : element.points
-        ).join(" ")}
-        fill="none"
-        stroke={stroke}
-        strokeWidth={width}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    );
-
+function Shape({ element }: { element: BoardElement }) {
+  const box = boundsOf(element);
+  const [cx, cy] = center(box);
   return (
-    <>
-      {outline(element.color, element.width)}
-      {grabbable && outline("transparent", 16)}
-    </>
+    <g
+      data-id={element.id}
+      opacity={element.opacity ?? 1}
+      transform={`rotate(${element.rotation ?? 0} ${cx} ${cy})`}
+    >
+      {element.type === "text" ? (
+        <text x={element.x} y={element.y} fontSize={element.size} fill={element.color} className="select-none">
+          {element.text}
+        </text>
+      ) : element.type === "rect" ? (
+        <rect
+          x={box.x}
+          y={box.y}
+          width={Math.max(box.w, 0)}
+          height={Math.max(box.h, 0)}
+          fill={element.fill ?? "transparent"}
+          stroke={element.color}
+          strokeWidth={element.width}
+        />
+      ) : (
+        [element.color, "transparent"].map((stroke) => (
+          // The second, wider line is invisible and makes thin strokes easy to click.
+          <polyline
+            key={stroke}
+            points={(element.points.length === 1 ? [element.points[0], element.points[0]] : element.points).join(" ")}
+            fill="none"
+            stroke={stroke}
+            strokeWidth={stroke === "transparent" ? 16 : element.width}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))
+      )}
+    </g>
   );
 }
 
@@ -89,16 +76,21 @@ export default function Board({
   initialVersion: number;
 }) {
   const [elements, setElements] = useState(initialElements);
-  const [history, setHistory] = useState<Step[]>([]);
+  const [past, setPast] = useState<Step[]>([]);
+  const [future, setFuture] = useState<Step[]>([]);
   const [draft, setDraft] = useState<BoardElement | null>(null);
-  const [tool, setTool] = useState<Tool>("pen");
-  const [color, setColor] = useState(COLORS[0].value);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [tool, setTool] = useState<Tool>("select");
+  const [color, setColor] = useState("#6d28d9");
+  const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
+  const [size, setSize] = useState({ w: 800, h: 500 });
   const [status, setStatus] = useState("Saved");
   const [lost, setLost] = useState(false);
 
   // Refs hold the newest values, which background saving and checking need.
   const draftRef = useRef<BoardElement | null>(null);
-  const dragRef = useRef<{ from: Point; original: BoardElement | null } | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const latest = useRef(initialElements);
   const saved = useRef(initialElements);
   const version = useRef(initialVersion);
@@ -203,27 +195,132 @@ export default function Board({
     timer.current = setTimeout(save, 500);
   }
 
+  // Zooms and moves so that everything on the board is visible.
+  const fit = useCallback((w: number, h: number) => {
+    const boxes = latest.current.map(boundsOf);
+    if (boxes.length === 0) return setView({ x: 0, y: 0, zoom: 1 });
+    const left = Math.min(...boxes.map((b) => b.x)) - 40;
+    const top = Math.min(...boxes.map((b) => b.y)) - 40;
+    const width = Math.max(...boxes.map((b) => b.x + b.w)) + 40 - left;
+    const height = Math.max(...boxes.map((b) => b.y + b.h)) + 40 - top;
+    const zoom = clampZoom(Math.min(w / width, h / height, 1.5));
+    setView({ x: left - (w / zoom - width) / 2, y: top - (h / zoom - height) / 2, zoom });
+  }, []);
+
+  // Zooms while keeping one spot on the screen (px, py) still.
+  const zoomAt = useCallback((factor: number, px: number, py: number) => {
+    setView((v) => {
+      const zoom = clampZoom(v.zoom * factor);
+      return { x: v.x + px / v.zoom - px / zoom, y: v.y + py / v.zoom - py / zoom, zoom };
+    });
+  }, []);
+
+  useEffect(() => {
+    const svg = svgRef.current!;
+    let first = true;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width: w, height: h } = entry.contentRect;
+      setSize({ w, h });
+      if (first) fit(w, h);
+      first = false;
+    });
+    observer.observe(svg);
+
+    // Ctrl + wheel (or pinch) zooms; the wheel alone pans.
+    function wheel(e: WheelEvent) {
+      e.preventDefault();
+      const box = svg.getBoundingClientRect();
+      if (e.ctrlKey || e.metaKey) {
+        zoomAt(Math.exp(-e.deltaY / 300), e.clientX - box.left, e.clientY - box.top);
+      } else {
+        setView((v) => ({ ...v, x: v.x + e.deltaX / v.zoom, y: v.y + e.deltaY / v.zoom }));
+      }
+    }
+    svg.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      observer.disconnect();
+      svg.removeEventListener("wheel", wheel);
+    };
+  }, [fit, zoomAt]);
+
   // A new change: remember it so Undo can reverse it.
   function change(next: BoardElement[]) {
+    if (lost) return;
     const step = { before: latest.current, after: next };
-    setHistory((steps) => [...steps.slice(-49), step]);
+    setPast((steps) => [...steps.slice(-49), step]);
+    setFuture([]);
     apply(next);
   }
 
-  // Reverses only my last change, keeping what others have done since.
+  // Undo and redo only touch my own change, keeping what others have done since.
   function undo() {
-    const step = history.at(-1);
-    if (!step || dragRef.current) return;
-    setHistory(history.slice(0, -1));
+    const step = past.at(-1);
+    if (!step || lost || dragRef.current) return;
+    setPast(past.slice(0, -1));
+    setFuture([...future, step]);
     apply(mergeChanges(step.after, step.before, latest.current));
   }
 
-  // Converts a screen position to the board's own 800 x 500 coordinates.
-  function pointFrom(e: PointerEvent<SVGSVGElement>): Point {
-    const box = e.currentTarget.getBoundingClientRect();
-    const x = Math.round(((e.clientX - box.left) * 800) / box.width);
-    const y = Math.round(((e.clientY - box.top) * 500) / box.height);
-    return [Math.min(Math.max(x, 0), 800), Math.min(Math.max(y, 0), 500)];
+  function redo() {
+    const step = future.at(-1);
+    if (!step || lost || dragRef.current) return;
+    setFuture(future.slice(0, -1));
+    setPast([...past, step]);
+    apply(mergeChanges(step.before, step.after, latest.current));
+  }
+
+  function add(element: BoardElement) {
+    if (latest.current.length >= 2000) return setStatus("The board is full.");
+    change([...latest.current, { ...element, z: topLayer(latest.current) }]);
+    setSelected(element.id);
+  }
+
+  function replace(element: BoardElement) {
+    change(latest.current.map((item) => (item.id === element.id ? element : item)));
+  }
+
+  function remove() {
+    if (!latest.current.some((item) => item.id === selected)) return;
+    change(latest.current.filter((item) => item.id !== selected));
+    setSelected(null);
+  }
+
+  function duplicate() {
+    const original = latest.current.find((item) => item.id === selected);
+    if (!original) return;
+    const box = boundsOf(original);
+    add({ ...fitTo(original, box, { ...box, x: box.x + 20, y: box.y + 20 }), id: newId() });
+  }
+
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      // Never steal keys from a form, such as the ones in the Share panel.
+      if ((e.target as Element).closest?.("input, textarea, select, [role=dialog]")) return;
+      const k = e.key.toLowerCase();
+      if (e.ctrlKey || e.metaKey) {
+        if (k === "z") (e.shiftKey ? redo : undo)();
+        else if (k === "y") redo();
+        else if (k === "d") duplicate();
+        else return;
+        e.preventDefault();
+      } else if (k === "delete" || k === "backspace") remove();
+      else if (k === "escape") setSelected(null);
+      else {
+        const next = TOOLS.find((option) => option.key === k);
+        if (next) setTool(next.id);
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+
+  // Converts a screen position to a position on the board.
+  function pointFrom(e: { clientX: number; clientY: number }): Point {
+    const box = svgRef.current!.getBoundingClientRect();
+    return [
+      Math.round(view.x + (e.clientX - box.left) / view.zoom),
+      Math.round(view.y + (e.clientY - box.top) / view.zoom),
+    ];
   }
 
   function showDraft(element: BoardElement | null) {
@@ -231,58 +328,79 @@ export default function Board({
     setDraft(element);
   }
 
-  function start(e: PointerEvent<SVGSVGElement>) {
-    if (e.button !== 0 || dragRef.current || lost) return;
-    const point = pointFrom(e);
-    const full = latest.current.length >= 2000;
-    let original: BoardElement | null = null;
+  function askText(current = "") {
+    return window.prompt("Text:", current)?.trim().slice(0, 500);
+  }
 
-    if (tool === "move") {
-      const id = (e.target as Element).closest("[data-id]")?.getAttribute("data-id");
-      original = latest.current.find((element) => element.id === id) ?? null;
-      if (!original) return;
-    } else if (full) {
-      setStatus("The board is full.");
+  function start(e: PointerEvent<SVGSVGElement>) {
+    if (dragRef.current || (e.button !== 0 && e.button !== 1)) return;
+    const from = pointFrom(e);
+    const target = e.target as Element;
+
+    if (tool === "hand" || e.button === 1) {
+      dragRef.current = { kind: "pan", client: [e.clientX, e.clientY], origin: [view.x, view.y] };
+    } else if (lost) {
       return;
+    } else if (tool === "select") {
+      const handle = target.closest("[data-handle]")?.getAttribute("data-handle");
+      const id = handle ? selected : target.closest("[data-id]")?.getAttribute("data-id");
+      const original = latest.current.find((item) => item.id === id);
+      setSelected(original?.id ?? null);
+      if (!original) return;
+      dragRef.current = { kind: (handle ?? "move") as "move", from, original };
     } else if (tool === "text") {
       e.preventDefault();
-      const text = window.prompt("Text to add:")?.trim().slice(0, 500);
-      if (text) {
-        change([
-          ...latest.current,
-          { id: newId(), type: "text", color, size: 20, x: point[0], y: point[1], text },
-        ]);
-      }
+      const text = askText();
+      if (text) add({ id: newId(), type: "text", color, size: 24, x: from[0], y: from[1], text });
+      setTool("select");
       return;
-    } else if (tool === "pen") {
-      showDraft({ id: newId(), type: "path", color, width: 3, points: [point] });
     } else {
-      showDraft({ id: newId(), type: "rect", color, width: 3, x: point[0], y: point[1], w: 0, h: 0 });
+      showDraft(
+        tool === "pen"
+          ? { id: newId(), type: "path", color, width: 3, points: [from] }
+          : { id: newId(), type: "rect", color, width: 3, x: from[0], y: from[1], w: 0, h: 0 }
+      );
+      dragRef.current = { kind: "draw", from };
     }
-
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = { from: point, original };
   }
 
   function move(e: PointerEvent<SVGSVGElement>) {
     const drag = dragRef.current;
     if (!drag || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    if (drag.kind === "pan") {
+      const [x, y] = drag.origin;
+      setView((v) => ({
+        ...v,
+        x: x - (e.clientX - drag.client[0]) / v.zoom,
+        y: y - (e.clientY - drag.client[1]) / v.zoom,
+      }));
+      return;
+    }
     const [x, y] = pointFrom(e);
     const [fromX, fromY] = drag.from;
-    const current = draftRef.current;
-
-    if (drag.original) {
-      showDraft(moved(drag.original, x - fromX, y - fromY));
-    } else if (current?.type === "path" && current.points.length < 5000) {
-      showDraft({ ...current, points: [...current.points, [x, y]] });
-    } else if (current?.type === "rect") {
-      showDraft({
-        ...current,
-        x: Math.min(fromX, x),
-        y: Math.min(fromY, y),
-        w: Math.abs(x - fromX),
-        h: Math.abs(y - fromY),
-      });
+    if (drag.kind === "draw") {
+      const current = draftRef.current;
+      if (current?.type === "path" && current.points.length < 5000) {
+        showDraft({ ...current, points: [...current.points, [x, y]] });
+      } else if (current?.type === "rect") {
+        showDraft({ ...current, x: Math.min(fromX, x), y: Math.min(fromY, y), w: Math.abs(x - fromX), h: Math.abs(y - fromY) });
+      }
+      return;
+    }
+    const { original } = drag;
+    const box = boundsOf(original);
+    if (drag.kind === "move") {
+      if (x === fromX && y === fromY) return showDraft(null);
+      showDraft(fitTo(original, box, { ...box, x: box.x + x - fromX, y: box.y + y - fromY }));
+    } else if (drag.kind === "rotate") {
+      const [cx, cy] = center(box);
+      let degrees = Math.round((Math.atan2(y - cy, x - cx) * 180) / Math.PI) + 90;
+      if (degrees > 180) degrees -= 360;
+      if (e.shiftKey) degrees = Math.round(degrees / 15) * 15;
+      showDraft({ ...original, rotation: degrees });
+    } else {
+      showDraft(fitTo(original, box, resizeBox(box, drag.kind, [x, y], original.rotation ?? 0)));
     }
   }
 
@@ -292,54 +410,59 @@ export default function Board({
     const result = draftRef.current;
     dragRef.current = null;
     showDraft(null);
-
-    if (!result) return; // clicked an object without moving it
-    if (drag.original) {
-      change(latest.current.map((element) => (element.id === result.id ? result : element)));
-    } else if (result.type !== "rect" || result.w > 2 || result.h > 2) {
-      change([...latest.current, result]);
-    }
+    if (!result || drag.kind === "pan") return;
+    if (drag.kind !== "draw") replace(result);
+    else if (result.type !== "rect" || result.w > 2 || result.h > 2) add(result);
   }
 
   // While dragging, show the draft in place of the element it came from.
-  const visible = elements.map((element) => (draft?.id === element.id ? draft : element));
-  if (draft && !elements.some((element) => element.id === draft.id)) visible.push(draft);
+  const visible = elements.map((item) => (draft?.id === item.id ? draft : item));
+  if (draft && !elements.some((item) => item.id === draft.id)) visible.push(draft);
+  const chosen = tool === "select" ? visible.find((item) => item.id === selected) : undefined;
+  const box = chosen && boundsOf(chosen);
+  const unit = 1 / view.zoom; // one screen pixel, in board units
 
-  const button = "rounded-lg border px-3 py-1.5 text-sm font-medium disabled:opacity-60";
-  const plain = `${button} border-slate-300 text-slate-800 hover:bg-slate-50`;
+  const button = "rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-40";
+  const plain = `${button} text-slate-800 hover:bg-violet-50`;
+  const bar = "flex flex-wrap items-center gap-1 rounded-2xl bg-white p-1.5 shadow-md";
 
   return (
-    <div className="mt-6">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="relative pt-4">
+      <div className={bar}>
         {TOOLS.map((option) => (
           <button
             key={option.id}
             type="button"
+            title={`${option.label} (${option.key.toUpperCase()})`}
             aria-pressed={tool === option.id}
             onClick={() => setTool(option.id)}
-            className={
-              tool === option.id ? `${button} border-indigo-600 bg-indigo-600 text-white` : plain
-            }
+            className={tool === option.id ? `${button} bg-violet-600 text-white` : plain}
           >
             {option.label}
           </button>
         ))}
-        {COLORS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-label={option.name}
-            aria-pressed={color === option.value}
-            onClick={() => setColor(option.value)}
-            style={{ backgroundColor: option.value }}
-            className={`h-7 w-7 rounded-full ${
-              color === option.value ? "ring-2 ring-indigo-500 ring-offset-2" : ""
-            }`}
-          />
-        ))}
-        <button type="button" onClick={undo} disabled={lost || history.length === 0} className={plain}>
-          Undo
-        </button>
+        <input
+          type="color"
+          aria-label="Colour"
+          value={chosen?.color ?? color}
+          onChange={(e) => setColor(e.target.value)}
+          // Recolour the selected object once, when the picker closes.
+          onBlur={() => chosen && color !== chosen.color && replace({ ...chosen, color })}
+          className="h-8 w-10 cursor-pointer"
+        />
+        {chosen && (
+          <>
+            {color !== chosen.color && (
+              <button type="button" onClick={() => replace({ ...chosen, color })} className={plain}>
+                Apply colour
+              </button>
+            )}
+            <button type="button" onClick={duplicate} className={plain}>Duplicate</button>
+            <button type="button" onClick={remove} className={`${button} text-red-700 hover:bg-red-50`}>Delete</button>
+          </>
+        )}
+        <button type="button" onClick={undo} disabled={lost || past.length === 0} className={plain}>Undo</button>
+        <button type="button" onClick={redo} disabled={lost || future.length === 0} className={plain}>Redo</button>
         <button
           type="button"
           onClick={() => window.confirm("Clear the whole board for everyone?") && change([])}
@@ -348,29 +471,62 @@ export default function Board({
         >
           Clear
         </button>
-        <span role="status" className="text-xs text-slate-500">
-          {status}
-        </span>
+        <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
       </div>
 
-      <div className="mt-3 overflow-hidden rounded-xl border border-slate-300 bg-white">
-        <svg
-          viewBox="0 0 800 500"
-          aria-label="Whiteboard"
-          onPointerDown={start}
-          onPointerMove={move}
-          onPointerUp={finish}
-          onPointerCancel={finish}
-          className={`block aspect-[8/5] w-full touch-none ${
-            tool === "move" ? "cursor-move" : "cursor-crosshair"
-          }`}
-        >
-          {visible.map((element) => (
-            <g key={element.id} data-id={element.id}>
-              <Shape element={element} grabbable={tool === "move"} />
-            </g>
-          ))}
-        </svg>
+      <svg
+        ref={svgRef}
+        viewBox={`${view.x} ${view.y} ${size.w / view.zoom} ${size.h / view.zoom}`}
+        aria-label="Whiteboard"
+        onPointerDown={start}
+        onPointerMove={move}
+        onPointerUp={finish}
+        onPointerCancel={finish}
+        onDoubleClick={(e) => {
+          const id = (e.target as Element).closest("[data-id]")?.getAttribute("data-id") ?? selected;
+          const item = latest.current.find((element) => element.id === id);
+          if (tool !== "select" || item?.type !== "text") return;
+          const text = askText(item.text);
+          if (text) replace({ ...item, text });
+        }}
+        className={`mt-3 block h-[calc(100dvh-13rem)] min-h-96 w-full touch-none rounded-xl border border-violet-100 ${
+          tool === "hand" ? "cursor-grab" : tool === "select" ? "cursor-default" : "cursor-crosshair"
+        }`}
+      >
+        <defs>
+          <pattern id="dots" width={24} height={24} patternUnits="userSpaceOnUse">
+            <circle cx={1.5} cy={1.5} r={1.5} fill="#d6ccf5" />
+          </pattern>
+        </defs>
+        <rect x={view.x} y={view.y} width={size.w / view.zoom} height={size.h / view.zoom} fill="url(#dots)" />
+        {inLayerOrder(visible).map((item) => (
+          <Shape key={item.id} element={item} />
+        ))}
+        {chosen && box && (
+          <g transform={`rotate(${chosen.rotation ?? 0} ${center(box).join(" ")})`} stroke="#6d28d9" strokeWidth={1.5 * unit} fill="#fff">
+            <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="none" pointerEvents="none" />
+            <circle data-handle="rotate" cx={box.x + box.w / 2} cy={box.y - 24 * unit} r={7 * unit} className="cursor-grab" />
+            {(["nw", "ne", "sw", "se"] as const).map((corner) => (
+              <rect
+                key={corner}
+                data-handle={corner}
+                x={(corner.includes("w") ? box.x : box.x + box.w) - 6 * unit}
+                y={(corner.includes("n") ? box.y : box.y + box.h) - 6 * unit}
+                width={12 * unit}
+                height={12 * unit}
+                rx={3 * unit}
+                className={corner === "nw" || corner === "se" ? "cursor-nwse-resize" : "cursor-nesw-resize"}
+              />
+            ))}
+          </g>
+        )}
+      </svg>
+
+      <div className={`${bar} absolute bottom-3 right-3`}>
+        <button type="button" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.2, size.w / 2, size.h / 2)} className={plain}>−</button>
+        <span className="w-12 text-center text-sm">{Math.round(view.zoom * 100)}%</span>
+        <button type="button" aria-label="Zoom in" onClick={() => zoomAt(1.2, size.w / 2, size.h / 2)} className={plain}>+</button>
+        <button type="button" onClick={() => fit(size.w, size.h)} className={plain}>Fit</button>
       </div>
     </div>
   );
