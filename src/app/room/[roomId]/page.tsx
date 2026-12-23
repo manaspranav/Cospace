@@ -9,6 +9,7 @@ import { getWorkspaceName, listMembers } from "@/server/workspaces";
 import Board from "./Board";
 import InvitePanel from "./InvitePanel";
 import MemberList from "./MemberList";
+import OnlineList from "./OnlineList";
 import RenameRoom from "./RenameRoom";
 
 export default async function RoomPage({
@@ -46,6 +47,7 @@ export default async function RoomPage({
           {name}
         </h1>
         <p className="mt-1 font-mono text-xs text-slate-500">{roomId}</p>
+        <OnlineList roomId={roomId} />
 
         <Board
           roomId={roomId}
