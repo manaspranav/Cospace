@@ -10,6 +10,23 @@ function arrowHead(tip: Point, from: Point, length: number) {
   return `${wing(0.5)} ${tip.join(",")} ${wing(-0.5)}`;
 }
 
+const FONTS = {
+  sans: undefined,
+  serif: "Georgia, serif",
+  mono: "Consolas, monospace",
+  hand: '"Segoe Print", "Comic Sans MS", cursive',
+};
+
+// The CSS for an object's text, used on the board and in the typing box.
+export function textCss(element: Exclude<BoardElement, { type: "path" }>) {
+  return {
+    fontFamily: FONTS[element.font ?? "sans"],
+    fontWeight: element.bold ? 700 : 400,
+    fontStyle: element.italic ? "italic" : "normal",
+    textDecoration: [element.underline && "underline", element.strike && "line-through"].filter(Boolean).join(" ") || "none",
+  };
+}
+
 // Draws one object from the board.
 export default function Shape({ element }: { element: BoardElement }) {
   const box = boundsOf(element);
@@ -18,7 +35,7 @@ export default function Shape({ element }: { element: BoardElement }) {
   let content;
   if (element.type === "text") {
     content = (
-      <text x={element.x} y={element.y} fontSize={element.size} fill={element.color} className="select-none">
+      <text x={element.x} y={element.y} fontSize={element.size} fill={element.color} style={textCss(element)} className="select-none">
         {element.text}
       </text>
     );
@@ -36,10 +53,10 @@ export default function Shape({ element }: { element: BoardElement }) {
         {element.text && (
           <foreignObject x={box.x} y={box.y} width={Math.max(box.w, 0)} height={Math.max(box.h, 0)} pointerEvents="none">
             <div
-              className="flex h-full select-none items-center justify-center overflow-hidden whitespace-pre-wrap break-words p-2 text-center leading-tight"
-              style={{ color: element.textColor ?? "#241c3d", fontSize: element.size ?? 18 }}
+              className="flex h-full select-none items-center overflow-hidden whitespace-pre-wrap break-words p-2 leading-tight"
+              style={{ ...textCss(element), color: element.textColor ?? "#241c3d", fontSize: element.size ?? 18 }}
             >
-              {element.text}
+              <span className="w-full" style={{ textAlign: element.align ?? "center" }}>{element.text}</span>
             </div>
           </foreignObject>
         )}

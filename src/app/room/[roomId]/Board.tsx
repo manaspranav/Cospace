@@ -7,7 +7,8 @@ import { inLayerOrder, topLayer } from "@/lib/board-layers";
 import { mergeChanges } from "@/lib/board-merge";
 import type { ShapeName } from "@/lib/board-shapes";
 import type { BoardElement } from "@/lib/validation/board";
-import Shape from "./editor/Shape";
+import Shape, { textCss } from "./editor/Shape";
+import TextBar, { type TextChange } from "./editor/TextBar";
 import ToolRail, { type Tool } from "./editor/ToolRail";
 
 type Step = { before: BoardElement[]; after: BoardElement[] };
@@ -241,6 +242,11 @@ export default function Board({
 
   function replace(element: BoardElement) {
     change(latest.current.map((item) => (item.id === element.id ? element : item)));
+  }
+
+  function restyle(id: string, style: TextChange) {
+    const item = latest.current.find((other) => other.id === id);
+    if (item && item.type !== "path") replace({ ...item, ...style });
   }
 
   function remove() {
@@ -485,6 +491,10 @@ export default function Board({
         <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
       </div>
 
+      {chosen && chosen.type !== "path" && (chosen.type === "text" || chosen.shape === "sticky" || chosen.text) && (
+        <TextBar element={chosen} onChange={(style) => restyle(chosen.id, style)} />
+      )}
+
       <div className="relative">
       <svg
         ref={svgRef}
@@ -550,7 +560,7 @@ export default function Board({
             e.currentTarget.blur();
           }}
           className={`absolute resize-none overflow-hidden rounded bg-transparent leading-tight outline-2 outline-violet-600 ${
-            typed.type === "rect" ? "p-2 text-center" : "whitespace-nowrap"
+            typed.type === "rect" ? "p-2" : "whitespace-nowrap"
           }`}
           style={{
             left: (typedBox.x - view.x) * view.zoom,
@@ -558,6 +568,8 @@ export default function Board({
             width: typed.type === "rect" ? typedBox.w * view.zoom : Math.max(typedBox.w * view.zoom, 240),
             height: typedBox.h * view.zoom,
             fontSize: (typed.size ?? 18) * view.zoom,
+            ...textCss(typed),
+            textAlign: typed.type === "rect" ? (typed.align ?? "center") : "left",
             color: typed.type === "rect" ? (typed.textColor ?? "#241c3d") : typed.color,
             transform: `rotate(${typed.rotation ?? 0}deg)`,
           }}
