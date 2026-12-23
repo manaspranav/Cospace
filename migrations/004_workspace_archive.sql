@@ -1,0 +1,1 @@
+ALTER TABLE public.workspace ADD COLUMN archived_at timestamptz;
