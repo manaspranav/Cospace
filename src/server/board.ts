@@ -3,16 +3,31 @@ import { pool } from "@/lib/db";
 export type Board = {
   elements: unknown[];
   version: number;
+  background?: string; // missing means the usual dots
 };
 
 // A room's drawing. Version 0 means nothing has been saved yet.
 // The caller must already have checked membership.
 export async function loadBoard(workspaceId: string): Promise<Board> {
   const { rows } = await pool.query(
-    "SELECT elements, version FROM board WHERE workspace_id = $1",
+    "SELECT elements, version, background FROM board WHERE workspace_id = $1",
     [workspaceId]
   );
-  return rows[0] ?? { elements: [], version: 0 };
+  if (!rows[0]) return { elements: [], version: 0 };
+  const { background, ...board } = rows[0];
+  return background ? { ...board, background } : board;
+}
+
+// Changes the background. The version goes up so that other people notice.
+// The caller must already have checked membership.
+export async function saveBackground(workspaceId: string, background: string): Promise<void> {
+  await pool.query(
+    `INSERT INTO board (workspace_id, elements, background)
+     VALUES ($1, '[]'::jsonb, $2)
+     ON CONFLICT (workspace_id)
+     DO UPDATE SET background = $2, version = board.version + 1, updated_at = now()`,
+    [workspaceId, background]
+  );
 }
 
 // Saves only if nobody else has saved since `baseVersion` was loaded.

@@ -1,13 +1,17 @@
 import { headers } from "next/headers";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { rejectUntrustedOrigin } from "@/lib/security/request";
 import { saveBoardSchema } from "@/lib/validation/board";
-import { loadBoard, saveBoard } from "@/server/board";
+import { loadBoard, saveBackground, saveBoard } from "@/server/board";
 import { getWorkspaceRole } from "@/server/invitations";
 
 type Context = { params: Promise<{ roomId: string }> };
 
 const MAX_BYTES = 1_000_000;
+const backgroundSchema = z.strictObject({
+  background: z.enum(["dots", "grid", "plain", "lavender", "cream", "mint"]),
+});
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
@@ -91,5 +95,34 @@ export async function PUT(request: Request, context: Context) {
   } catch (error) {
     console.error("[board] save failed", error);
     return fail(500, "Could not save the board.");
+  }
+}
+
+export async function PATCH(request: Request, context: Context) {
+  const blocked = rejectUntrustedOrigin(request);
+  if (blocked) return blocked;
+
+  try {
+    const roomId = await memberRoom(context);
+    if (roomId instanceof Response) return roomId;
+
+    const text = await readLimitedText(request);
+    if (text === null) return fail(413, "Invalid request.");
+
+    let data: unknown;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      return fail(400, "Invalid request.");
+    }
+
+    const parsed = backgroundSchema.safeParse(data);
+    if (!parsed.success) return fail(400, "Unknown background.");
+
+    await saveBackground(roomId, parsed.data.background);
+    return Response.json({ ok: true });
+  } catch (error) {
+    console.error("[board] background failed", error);
+    return fail(500, "Could not change the background.");
   }
 }
