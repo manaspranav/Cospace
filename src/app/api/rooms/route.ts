@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { auth } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { createRoomSchema } from "@/lib/validation/rooms";
+import { rateLimit } from "@/lib/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
 
 export async function POST(request: Request) {
@@ -16,6 +17,9 @@ export async function POST(request: Request) {
       { status: 401 }
     );
   }
+
+  const limited = await rateLimit(`create-room|${session.user.id}`, 10);
+  if (limited) return limited;
 
   const body = await readJsonBody(request);
   if (!body.ok) return body.response;
