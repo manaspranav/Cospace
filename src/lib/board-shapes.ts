@@ -12,6 +12,8 @@ export const SHAPES: { id: ShapeName; label: string }[] = [
   { id: "diamond", label: "Diamond" },
   { id: "star", label: "Star" },
   { id: "speech", label: "Speech bubble" },
+  { id: "pill", label: "Pill" },
+  { id: "parallelogram", label: "Parallelogram" },
 ];
 
 // The outline of a shape, stretched to fill its box, as SVG path data.
@@ -38,6 +40,16 @@ export function shapePath(shape: ShapeName, box: Box): string {
         `V ${y + r} Q ${x} ${y} ${x + r} ${y} Z`
       );
     }
+    case "pill": {
+      const r = Math.min(w, h) / 2;
+      const corner = (cx: number, cy: number) => `A ${r} ${r} 0 0 1 ${cx} ${cy}`;
+      return (
+        `M ${x + r} ${y} H ${x + w - r} ${corner(x + w, y + r)} V ${y + h - r} ${corner(x + w - r, y + h)} ` +
+        `H ${x + r} ${corner(x, y + h - r)} V ${y + r} ${corner(x + r, y)} Z`
+      );
+    }
+    case "parallelogram":
+      return polygon([[0.2, 0], [1, 0], [0.8, 1], [0, 1]]);
     case "triangle":
       return polygon([[0.5, 0], [1, 1], [0, 1]]);
     case "diamond":

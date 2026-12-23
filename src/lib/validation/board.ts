@@ -50,7 +50,7 @@ const elementSchema = z.discriminatedUnion("type", [
     w: coordinate,
     h: coordinate,
     shape: z
-      .enum(["rectangle", "rounded", "ellipse", "triangle", "diamond", "star", "speech", "sticky"])
+      .enum(["rectangle", "rounded", "ellipse", "triangle", "diamond", "star", "speech", "sticky", "pill", "parallelogram"])
       .optional(),
     fill: hexColor.optional(),
     text: words.optional(), // label inside the shape or sticky note
