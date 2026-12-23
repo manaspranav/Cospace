@@ -1,0 +1,90 @@
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import { rejectUntrustedOrigin } from "@/lib/security/request";
+import { saveBoardSchema } from "@/lib/validation/board";
+import { loadBoard, saveBoard } from "@/server/board";
+import { getWorkspaceRole } from "@/server/invitations";
+
+type Context = { params: Promise<{ roomId: string }> };
+
+const MAX_BYTES = 1_000_000;
+
+const fail = (status: number, error: string) => Response.json({ error }, { status });
+
+// Returns the room ID if the logged-in user is a member, otherwise the refusal.
+async function memberRoom({ params }: Context): Promise<string | Response> {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return fail(401, "Please log in.");
+
+  const { roomId } = await params;
+  if (!/^[a-f0-9]{12}$/.test(roomId)) return fail(404, "Room not found.");
+  if ((await getWorkspaceRole(roomId, session.user.id)) === null) {
+    return fail(404, "Room not found.");
+  }
+  return roomId;
+}
+
+// Reads the body, giving up as soon as it grows past the limit.
+async function readLimitedText(request: Request): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+export async function GET(request: Request, context: Context) {
+  try {
+    const roomId = await memberRoom(context);
+    if (roomId instanceof Response) return roomId;
+
+    return Response.json(await loadBoard(roomId), {
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch (error) {
+    console.error("[board] load failed", error);
+    return fail(500, "Could not load the board.");
+  }
+}
+
+export async function PUT(request: Request, context: Context) {
+  const blocked = rejectUntrustedOrigin(request);
+  if (blocked) return blocked;
+
+  try {
+    const roomId = await memberRoom(context);
+    if (roomId instanceof Response) return roomId;
+
+    const text = await readLimitedText(request);
+    if (text === null) return fail(413, "The board is too large to save.");
+
+    let data: unknown;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      return fail(400, "Invalid request.");
+    }
+
+    const parsed = saveBoardSchema.safeParse(data);
+    if (!parsed.success) return fail(400, "Invalid drawing data.");
+
+    const version = await saveBoard(roomId, parsed.data.elements, parsed.data.version);
+    if (version === null) {
+      return fail(409, "Someone else changed the board. Reload to see it.");
+    }
+    return Response.json({ version });
+  } catch (error) {
+    console.error("[board] save failed", error);
+    return fail(500, "Could not save the board.");
+  }
+}
