@@ -22,3 +22,12 @@ export async function listWorkspacesForUser(
   );
   return rows;
 }
+
+// Changes a room's name. The caller must already have checked ownership.
+export async function renameWorkspace(workspaceId: string, name: string): Promise<boolean> {
+  const { rowCount } = await pool.query("UPDATE workspace SET name = $1 WHERE id = $2", [
+    name,
+    workspaceId,
+  ]);
+  return rowCount === 1;
+}
