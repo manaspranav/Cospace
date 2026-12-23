@@ -18,7 +18,7 @@ const FONTS = {
 };
 
 // The CSS for an object's text, used on the board and in the typing box.
-export function textCss(element: Exclude<BoardElement, { type: "path" }>) {
+export function textCss(element: Extract<BoardElement, { type: "rect" | "text" }>) {
   return {
     fontFamily: FONTS[element.font ?? "sans"],
     fontWeight: element.bold ? 700 : 400,
@@ -28,12 +28,14 @@ export function textCss(element: Exclude<BoardElement, { type: "path" }>) {
 }
 
 // Draws one object from the board.
-export default function Shape({ element }: { element: BoardElement }) {
+export default function Shape({ roomId, element }: { roomId: string; element: BoardElement }) {
   const box = boundsOf(element);
   const [cx, cy] = center(box);
 
   let content;
-  if (element.type === "text") {
+  if (element.type === "image") {
+    content = <image href={`/api/rooms/${roomId}/images/${element.imageId}`} {...box} preserveAspectRatio="xMidYMid meet" />;
+  } else if (element.type === "text") {
     content = (
       <text x={element.x} y={element.y} fontSize={element.size} fill={element.color} style={textCss(element)} className="select-none">
         {element.text}

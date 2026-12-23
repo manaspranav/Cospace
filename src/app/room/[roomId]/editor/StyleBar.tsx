@@ -39,7 +39,7 @@ export default function StyleBar({ element, onChange }: { element: BoardElement;
         </>
       )}
 
-      {element.type !== "text" && (
+      {(element.type === "rect" || element.type === "path") && (
         <>
           {/* A border colour is only visible if the border has some thickness. */}
           <Swatches

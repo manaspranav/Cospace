@@ -8,6 +8,7 @@ import { around, snap, type Guides } from "@/lib/board-guides";
 import { inLayerOrder, topLayer } from "@/lib/board-layers";
 import { mergeChanges } from "@/lib/board-merge";
 import type { ShapeName } from "@/lib/board-shapes";
+import { MAX_IMAGE_BYTES } from "@/lib/image-type";
 import type { BoardElement } from "@/lib/validation/board";
 import Shape, { textCss } from "./editor/Shape";
 import StyleBar, { type StyleChange } from "./editor/StyleBar";
@@ -275,13 +276,40 @@ export default function Board({
     setSelected(element.id);
   }
 
+  // Uploads the file first, then places it in the middle of the screen.
+  async function addImage(file: File) {
+    if (lost) return;
+    if (file.size > MAX_IMAGE_BYTES) return setStatus("Images must be 5 MB or smaller.");
+    setStatus("Uploading image...");
+    try {
+      const picture = await createImageBitmap(file);
+      const res = await fetch(`/api/rooms/${roomId}/images`, { method: "POST", body: file });
+      const data = await res.json();
+      if (!res.ok) return setStatus(data.error ?? "Could not upload the image.");
+
+      // Shrink large pictures to at most 320 board units, keeping their shape.
+      const scale = Math.min(320 / Math.max(picture.width, picture.height), 1);
+      const w = Math.max(Math.round(picture.width * scale), 8);
+      const h = Math.max(Math.round(picture.height * scale), 8);
+      add({
+        id: newId(), type: "image", imageId: data.imageId, color: "#000000",
+        x: Math.round(view.x + size.w / view.zoom / 2 - w / 2),
+        y: Math.round(view.y + size.h / view.zoom / 2 - h / 2),
+        w, h,
+      });
+      setTool("select");
+    } catch {
+      setStatus("Could not upload the image.");
+    }
+  }
+
   function replace(element: BoardElement) {
     change(latest.current.map((item) => (item.id === element.id ? element : item)));
   }
 
   function restyle(id: string, style: TextChange) {
     const item = latest.current.find((other) => other.id === id);
-    if (item && item.type !== "path") replace({ ...item, ...style });
+    if (item && (item.type === "rect" || item.type === "text")) replace({ ...item, ...style });
   }
 
   function paint(id: string, style: StyleChange) {
@@ -608,7 +636,7 @@ export default function Board({
 
   return (
     <div className="flex gap-2 pt-4">
-      <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} background={background} onBackground={chooseBackground} />
+      <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} background={background} onBackground={chooseBackground} onImage={addImage} />
 
       <div className="relative min-w-0 flex-1">
       <div className={bar}>
@@ -657,7 +685,7 @@ export default function Board({
         <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
       </div>
 
-      {chosen && chosen.type !== "path" && (chosen.type === "text" || chosen.shape === "sticky" || chosen.text) && (
+      {chosen && (chosen.type === "rect" || chosen.type === "text") && (chosen.type === "text" || chosen.shape === "sticky" || chosen.text) && (
         <TextBar element={chosen} onChange={(style) => restyle(chosen.id, style)} />
       )}
 
@@ -675,7 +703,7 @@ export default function Board({
         onDoubleClick={(e) => {
           const id = (e.target as Element).closest("[data-id]")?.getAttribute("data-id") ?? selected;
           const item = latest.current.find((element) => element.id === id);
-          if (lost || tool !== "select" || !item || item.type === "path") return;
+          if (lost || tool !== "select" || (item?.type !== "rect" && item?.type !== "text")) return;
           type(item);
         }}
         className={`mt-3 block h-[calc(100dvh-13rem)] min-h-96 w-full touch-none rounded-xl border border-violet-100 ${
@@ -701,7 +729,7 @@ export default function Board({
           <rect x={view.x} y={view.y} width={size.w / view.zoom} height={size.h / view.zoom} fill={`url(#${background})`} />
         )}
         {inLayerOrder(visible).map((item) => (
-          <Shape key={item.id} element={item.id === typed?.id && item.type !== "path" ? { ...item, text: "" } : item} />
+          <Shape key={item.id} roomId={roomId} element={item.id === typed?.id && (item.type === "rect" || item.type === "text") ? { ...item, text: "" } : item} />
         ))}
         {tool === "select" && ids.length > 1 &&
           visible.filter((item) => ids.includes(item.id)).map((item) => {
@@ -746,7 +774,7 @@ export default function Board({
         )}
       </svg>
 
-      {typed && typedBox && typed.type !== "path" && (
+      {typed && typedBox && (typed.type === "rect" || typed.type === "text") && (
         <textarea
           key={typed.id}
           autoFocus

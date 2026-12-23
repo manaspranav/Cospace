@@ -1,13 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { IMAGE_TYPES, type ImageExtension } from "@/lib/image-type";
+import { IMAGE_ID, IMAGE_TYPES, type ImageExtension } from "@/lib/image-type";
 
 // Local-disk storage for development. To move to cloud storage, replace this file.
 const ROOT = path.join(process.cwd(), "uploads");
-
-// An ID we generated ourselves: a random UUID plus a known extension.
-const IMAGE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(png|jpg|gif|webp)$/;
 
 // The caller must already have checked membership, which also validates roomId.
 export async function saveImage(

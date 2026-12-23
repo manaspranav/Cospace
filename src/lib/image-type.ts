@@ -9,6 +9,9 @@ export const IMAGE_TYPES = {
 
 export type ImageExtension = keyof typeof IMAGE_TYPES;
 
+// An ID made by the server: a random UUID plus a known extension.
+export const IMAGE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(png|jpg|gif|webp)$/;
+
 // Works out the type from the file's first bytes, never from its name or the
 // browser's Content-Type. Returns null for anything else, including SVG.
 export function detectImageType(bytes: Uint8Array): ImageExtension | null {

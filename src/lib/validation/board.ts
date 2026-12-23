@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { IMAGE_ID } from "../image-type";
 
 const coordinate = z.number().min(-100000).max(100000);
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -67,6 +68,16 @@ const elementSchema = z.discriminatedUnion("type", [
     size: z.number().min(8).max(200),
     text: words.min(1),
     background: hexColor.optional(),
+  }),
+  // Only the ID of an uploaded file is stored, never the file or a web address.
+  z.strictObject({
+    ...base,
+    type: z.literal("image"),
+    imageId: z.string().regex(IMAGE_ID),
+    x: coordinate,
+    y: coordinate,
+    w: coordinate,
+    h: coordinate,
   }),
 ]);
 

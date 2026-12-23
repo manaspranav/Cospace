@@ -15,7 +15,7 @@ export function rotatePoint([x, y]: Point, [cx, cy]: Point, degrees: number): Po
 
 // The smallest upright box around an element, before rotation.
 export function boundsOf(element: BoardElement): Box {
-  if (element.type === "rect") {
+  if (element.type === "rect" || element.type === "image") {
     return { x: element.x, y: element.y, w: element.w, h: element.h };
   }
   if (element.type === "text") {
@@ -31,7 +31,7 @@ export function boundsOf(element: BoardElement): Box {
 
 // A copy of the element stretched from one box into another.
 export function fitTo(element: BoardElement, from: Box, to: Box): BoardElement {
-  if (element.type === "rect") return { ...element, ...to };
+  if (element.type === "rect" || element.type === "image") return { ...element, ...to };
   const sx = from.w ? to.w / from.w : 1;
   const sy = from.h ? to.h / from.h : 1;
   if (element.type === "text") {

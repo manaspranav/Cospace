@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { SHAPES, shapePath, type ShapeName } from "@/lib/board-shapes";
 import { TEMPLATES } from "@/lib/board-templates";
 import type { BoardElement } from "@/lib/validation/board";
@@ -34,6 +34,7 @@ export default function ToolRail({
   onTemplate,
   background,
   onBackground,
+  onImage,
 }: {
   tool: Tool;
   shape: ShapeName;
@@ -42,7 +43,9 @@ export default function ToolRail({
   onTemplate: (elements: BoardElement[]) => void;
   background: string;
   onBackground: (background: string) => void;
+  onImage: (file: File) => void;
 }) {
+  const fileInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [panel, setPanel] = useState<"templates" | "backgrounds" | null>(null);
   const open = !panel && (tool === "rect" || tool === "line" || tool === "arrow");
@@ -84,6 +87,25 @@ export default function ToolRail({
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          className="h-[62px] w-16 rounded-xl text-[11px] font-medium text-white hover:bg-white/10"
+        >
+          <span aria-hidden className="block text-xl">▣</span>
+          Image
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ""; // so the same file can be picked again
+            if (file) onImage(file);
+          }}
+        />
         {(
           [
             { id: "templates", label: "Templates", icon: "▦" },

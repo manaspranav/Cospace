@@ -21,6 +21,12 @@ describe("board objects", () => {
     expect(accepts({ ...text, font: "serif", align: "center", w: 200, background: "#ffffff" })).toBe(true);
   });
 
+  it("accepts an uploaded image but not a web address", () => {
+    const image = { id: "d", type: "image", color: "#000000", x: 0, y: 0, w: 10, h: 10 };
+    expect(accepts({ ...image, imageId: "123e4567-e89b-12d3-a456-426614174000.png" })).toBe(true);
+    expect(accepts({ ...image, imageId: "https://evil.example/a.png" })).toBe(false);
+  });
+
   it("rejects unknown or unsafe values", () => {
     expect(accepts({ ...rect, shape: "hexagon" })).toBe(false);
     expect(accepts({ ...rect, fill: "url(https://evil.example)" })).toBe(false);

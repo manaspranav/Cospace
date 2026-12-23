@@ -1,6 +1,6 @@
 import type { BoardElement } from "@/lib/validation/board";
 
-type Styled = Exclude<BoardElement, { type: "path" }>;
+type Styled = Exclude<BoardElement, { type: "path" | "image" }>;
 export type TextChange = Partial<
   Pick<Styled, "font" | "size" | "bold" | "italic" | "underline" | "strike" | "align">
 > & { color?: string; textColor?: string };
