@@ -9,7 +9,7 @@ import { SHAPES, type ShapeName } from "@/lib/board-shapes";
 import type { BoardElement } from "@/lib/validation/board";
 import Shape from "./editor/Shape";
 
-type Tool = "select" | "hand" | "pen" | "rect" | "text";
+type Tool = "select" | "hand" | "pen" | "line" | "arrow" | "rect" | "text";
 type Step = { before: BoardElement[]; after: BoardElement[] };
 type Drag =
   | { kind: "pan"; client: Point; origin: Point }
@@ -20,6 +20,8 @@ const TOOLS: { id: Tool; label: string; key: string }[] = [
   { id: "select", label: "Select", key: "v" },
   { id: "hand", label: "Hand", key: "h" },
   { id: "pen", label: "Pen", key: "p" },
+  { id: "line", label: "Line", key: "l" },
+  { id: "arrow", label: "Arrow", key: "a" },
   { id: "rect", label: "Shape", key: "r" },
   { id: "text", label: "Text", key: "t" },
 ];
@@ -334,9 +336,9 @@ export default function Board({
       return;
     } else {
       showDraft(
-        tool === "pen"
-          ? { id: newId(), type: "path", color, width: 3, points: [from] }
-          : { id: newId(), type: "rect", shape, color, width: 3, x: from[0], y: from[1], w: 0, h: 0 }
+        tool === "rect"
+          ? { id: newId(), type: "rect", shape, color, width: 3, x: from[0], y: from[1], w: 0, h: 0 }
+          : { id: newId(), type: "path", color, width: 3, points: [from], ...(tool === "arrow" && { endArrow: true }) }
       );
       dragRef.current = { kind: "draw", from };
     }
@@ -359,7 +361,10 @@ export default function Board({
     const [fromX, fromY] = drag.from;
     if (drag.kind === "draw") {
       const current = draftRef.current;
-      if (current?.type === "path" && current.points.length < 5000) {
+      if (current?.type === "path" && (tool === "line" || tool === "arrow")) {
+        // A straight line only needs its start and end.
+        showDraft({ ...current, points: [drag.from, [x, y]] });
+      } else if (current?.type === "path" && current.points.length < 5000) {
         showDraft({ ...current, points: [...current.points, [x, y]] });
       } else if (current?.type === "rect") {
         showDraft({ ...current, x: Math.min(fromX, x), y: Math.min(fromY, y), w: Math.abs(x - fromX), h: Math.abs(y - fromY) });
@@ -390,6 +395,8 @@ export default function Board({
     showDraft(null);
     if (!result || drag.kind === "pan") return;
     if (drag.kind !== "draw") replace(result);
+    // A click without dragging should not leave a dot behind.
+    else if ((tool === "line" || tool === "arrow") && result.type === "path" && result.points.length < 2) return;
     else if (result.type !== "rect" || result.w > 2 || result.h > 2) add(result);
   }
 

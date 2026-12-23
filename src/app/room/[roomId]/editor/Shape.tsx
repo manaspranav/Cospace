@@ -1,43 +1,59 @@
-import { boundsOf, center } from "@/lib/board-geometry";
+import { boundsOf, center, type Point } from "@/lib/board-geometry";
 import { shapePath } from "@/lib/board-shapes";
 import type { BoardElement } from "@/lib/validation/board";
+
+// The two wings of an arrow head at `tip`, pointing away from `from`.
+function arrowHead(tip: Point, from: Point, length: number) {
+  const angle = Math.atan2(tip[1] - from[1], tip[0] - from[0]);
+  const wing = (turn: number) =>
+    `${tip[0] - length * Math.cos(angle + turn)},${tip[1] - length * Math.sin(angle + turn)}`;
+  return `${wing(0.5)} ${tip.join(",")} ${wing(-0.5)}`;
+}
 
 // Draws one object from the board.
 export default function Shape({ element }: { element: BoardElement }) {
   const box = boundsOf(element);
   const [cx, cy] = center(box);
+
+  let content;
+  if (element.type === "text") {
+    content = (
+      <text x={element.x} y={element.y} fontSize={element.size} fill={element.color} className="select-none">
+        {element.text}
+      </text>
+    );
+  } else if (element.type === "rect") {
+    content = (
+      <path
+        d={shapePath(element.shape ?? "rectangle", box)}
+        fill={element.fill ?? "transparent"}
+        stroke={element.color}
+        strokeWidth={element.width}
+        strokeLinejoin="round"
+      />
+    );
+  } else {
+    const { points, width, color } = element;
+    const line = (points.length === 1 ? [points[0], points[0]] : points).join(" ");
+    const pen = { fill: "none", strokeWidth: width, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+    const heads: [Point, Point][] = [];
+    if (points.length > 1 && element.startArrow) heads.push([points[0], points[1]]);
+    if (points.length > 1 && element.endArrow) heads.push([points[points.length - 1], points[points.length - 2]]);
+    content = (
+      <>
+        <polyline points={line} stroke={color} strokeDasharray={element.dashed ? `${width * 3} ${width * 3}` : undefined} {...pen} />
+        {heads.map(([tip, from], i) => (
+          <polyline key={i} points={arrowHead(tip, from, 8 + width * 2)} stroke={color} {...pen} />
+        ))}
+        {/* A wider invisible line makes thin strokes easy to click. */}
+        <polyline points={line} stroke="transparent" {...pen} strokeWidth={16} />
+      </>
+    );
+  }
+
   return (
-    <g
-      data-id={element.id}
-      opacity={element.opacity ?? 1}
-      transform={`rotate(${element.rotation ?? 0} ${cx} ${cy})`}
-    >
-      {element.type === "text" ? (
-        <text x={element.x} y={element.y} fontSize={element.size} fill={element.color} className="select-none">
-          {element.text}
-        </text>
-      ) : element.type === "rect" ? (
-        <path
-          d={shapePath(element.shape ?? "rectangle", box)}
-          fill={element.fill ?? "transparent"}
-          stroke={element.color}
-          strokeWidth={element.width}
-          strokeLinejoin="round"
-        />
-      ) : (
-        [element.color, "transparent"].map((stroke) => (
-          // The second, wider line is invisible and makes thin strokes easy to click.
-          <polyline
-            key={stroke}
-            points={(element.points.length === 1 ? [element.points[0], element.points[0]] : element.points).join(" ")}
-            fill="none"
-            stroke={stroke}
-            strokeWidth={stroke === "transparent" ? 16 : element.width}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ))
-      )}
+    <g data-id={element.id} opacity={element.opacity ?? 1} transform={`rotate(${element.rotation ?? 0} ${cx} ${cy})`}>
+      {content}
     </g>
   );
 }
