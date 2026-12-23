@@ -48,7 +48,12 @@ export async function GET(request: Request, context: Context) {
     const roomId = await memberRoom(context);
     if (roomId instanceof Response) return roomId;
 
-    return Response.json(await loadBoard(roomId), {
+    const board = await loadBoard(roomId);
+    // ?since=N means "I already have version N": skip the drawing if nothing is newer.
+    const since = new URL(request.url).searchParams.get("since");
+    const unchanged = since !== null && Number(since) >= board.version;
+
+    return Response.json(unchanged ? { version: board.version } : board, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
