@@ -24,13 +24,26 @@ export default function Shape({ element }: { element: BoardElement }) {
     );
   } else if (element.type === "rect") {
     content = (
-      <path
-        d={shapePath(element.shape ?? "rectangle", box)}
-        fill={element.fill ?? "transparent"}
-        stroke={element.color}
-        strokeWidth={element.width}
-        strokeLinejoin="round"
-      />
+      <>
+        <path
+          d={shapePath(element.shape ?? "rectangle", box)}
+          fill={element.fill ?? "transparent"}
+          stroke={element.width ? element.color : "none"}
+          strokeWidth={element.width}
+          strokeLinejoin="round"
+          style={element.shape === "sticky" ? { filter: "drop-shadow(0 4px 6px rgb(36 28 61 / 0.2))" } : undefined}
+        />
+        {element.text && (
+          <foreignObject x={box.x} y={box.y} width={Math.max(box.w, 0)} height={Math.max(box.h, 0)} pointerEvents="none">
+            <div
+              className="flex h-full select-none items-center justify-center overflow-hidden whitespace-pre-wrap break-words p-2 text-center leading-tight"
+              style={{ color: element.textColor ?? "#241c3d", fontSize: element.size ?? 18 }}
+            >
+              {element.text}
+            </div>
+          </foreignObject>
+        )}
+      </>
     );
   } else {
     const { points, width, color } = element;

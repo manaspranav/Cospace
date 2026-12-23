@@ -17,7 +17,7 @@ type Drag =
   | { kind: "move" | "rotate" | "nw" | "ne" | "sw" | "se"; from: Point; original: BoardElement };
 
 const SHORTCUTS: Record<string, Tool> = {
-  v: "select", h: "hand", p: "pen", l: "line", a: "arrow", r: "rect", t: "text",
+  v: "select", h: "hand", p: "pen", l: "line", a: "arrow", r: "rect", t: "text", s: "sticky",
 };
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -47,6 +47,9 @@ export default function Board({
   const [size, setSize] = useState({ w: 800, h: 500 });
   const [status, setStatus] = useState("Saved");
   const [lost, setLost] = useState(false);
+  // The object being typed into. A new text object is only added once it has words.
+  const [editing, setEditing] = useState<{ element: BoardElement; isNew: boolean } | null>(null);
+  const cancelTyping = useRef(false);
 
   // Refs hold the newest values, which background saving and checking need.
   const draftRef = useRef<BoardElement | null>(null);
@@ -280,7 +283,9 @@ export default function Board({
     const input = colorRef.current!;
     function chooseColour() {
       const item = latest.current.find((element) => element.id === picking?.id);
-      if (item && item.color !== input.value) replace({ ...item, color: input.value });
+      // A sticky note has no border, so the picker changes its paper colour.
+      if (item?.type === "rect" && item.shape === "sticky") replace({ ...item, fill: input.value });
+      else if (item && item.color !== input.value) replace({ ...item, color: input.value });
       setPicking(null);
     }
     input.addEventListener("change", chooseColour);
@@ -301,12 +306,33 @@ export default function Board({
     setDraft(element);
   }
 
-  function askText(current = "") {
-    return window.prompt("Text:", current)?.trim().slice(0, 500);
+  function finishTyping(value: string) {
+    if (!editing) return;
+    setEditing(null);
+    if (cancelTyping.current) return;
+    const text = value.trim();
+    const { element, isNew } = editing;
+    if (isNew) {
+      if (element.type === "text" && text) add({ ...element, text });
+      return;
+    }
+    const item = latest.current.find((other) => other.id === element.id);
+    if (item?.type === "text" && text !== item.text) {
+      if (text) replace({ ...item, text });
+      else change(latest.current.filter((other) => other.id !== item.id));
+    } else if (item?.type === "rect" && text !== (item.text ?? "")) {
+      replace({ ...item, text: text || undefined });
+    }
+  }
+
+  function type(element: BoardElement, isNew = false) {
+    cancelTyping.current = false;
+    setEditing({ element, isNew });
   }
 
   function start(e: PointerEvent<SVGSVGElement>) {
-    if (dragRef.current || (e.button !== 0 && e.button !== 1)) return;
+    // While typing, a click on the board only finishes the text.
+    if (editing || dragRef.current || (e.button !== 0 && e.button !== 1)) return;
     const from = pointFrom(e);
     const target = e.target as Element;
 
@@ -323,8 +349,17 @@ export default function Board({
       dragRef.current = { kind: (handle ?? "move") as "move", from, original };
     } else if (tool === "text") {
       e.preventDefault();
-      const text = askText();
-      if (text) add({ id: newId(), type: "text", color, size: 24, x: from[0], y: from[1], text });
+      type({ id: newId(), type: "text", color, size: 24, x: from[0], y: from[1], text: "" }, true);
+      setTool("select");
+      return;
+    } else if (tool === "sticky") {
+      e.preventDefault();
+      const note: BoardElement = {
+        id: newId(), type: "rect", shape: "sticky", color: "#241c3d", fill: "#fde68a", width: 0,
+        x: from[0] - 90, y: from[1] - 90, w: 180, h: 180, size: 18,
+      };
+      add(note);
+      type(note);
       setTool("select");
       return;
     } else {
@@ -399,6 +434,8 @@ export default function Board({
   const chosen = tool === "select" ? visible.find((item) => item.id === selected) : undefined;
   const box = chosen && boundsOf(chosen);
   const unit = 1 / view.zoom; // one screen pixel, in board units
+  const typed = editing && (visible.find((item) => item.id === editing.element.id) ?? editing.element);
+  const typedBox = typed && boundsOf(typed);
 
   const button = "rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-40";
   const plain = `${button} text-slate-800 hover:bg-violet-50`;
@@ -414,7 +451,15 @@ export default function Board({
           ref={colorRef}
           type="color"
           aria-label="Colour"
-          value={chosen ? (picking?.id === chosen.id ? picking.color : chosen.color) : color}
+          value={
+            !chosen
+              ? color
+              : picking?.id === chosen.id
+                ? picking.color
+                : chosen.type === "rect" && chosen.shape === "sticky"
+                  ? (chosen.fill ?? "#fde68a")
+                  : chosen.color
+          }
           onChange={(e) => {
             setColor(e.target.value);
             if (chosen) setPicking({ id: chosen.id, color: e.target.value });
@@ -440,6 +485,7 @@ export default function Board({
         <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
       </div>
 
+      <div className="relative">
       <svg
         ref={svgRef}
         viewBox={`${view.x} ${view.y} ${size.w / view.zoom} ${size.h / view.zoom}`}
@@ -451,9 +497,8 @@ export default function Board({
         onDoubleClick={(e) => {
           const id = (e.target as Element).closest("[data-id]")?.getAttribute("data-id") ?? selected;
           const item = latest.current.find((element) => element.id === id);
-          if (tool !== "select" || item?.type !== "text") return;
-          const text = askText(item.text);
-          if (text) replace({ ...item, text });
+          if (lost || tool !== "select" || !item || item.type === "path") return;
+          type(item);
         }}
         className={`mt-3 block h-[calc(100dvh-13rem)] min-h-96 w-full touch-none rounded-xl border border-violet-100 ${
           tool === "hand" ? "cursor-grab" : tool === "select" ? "cursor-default" : "cursor-crosshair"
@@ -466,7 +511,7 @@ export default function Board({
         </defs>
         <rect x={view.x} y={view.y} width={size.w / view.zoom} height={size.h / view.zoom} fill="url(#dots)" />
         {inLayerOrder(visible).map((item) => (
-          <Shape key={item.id} element={item} />
+          <Shape key={item.id} element={item.id === typed?.id && item.type !== "path" ? { ...item, text: "" } : item} />
         ))}
         {chosen && box && (
           <g transform={`rotate(${chosen.rotation ?? 0} ${center(box).join(" ")})`} stroke="#6d28d9" strokeWidth={1.5 * unit} fill="#fff">
@@ -487,6 +532,38 @@ export default function Board({
           </g>
         )}
       </svg>
+
+      {typed && typedBox && typed.type !== "path" && (
+        <textarea
+          key={typed.id}
+          autoFocus
+          aria-label="Text on the board"
+          maxLength={500}
+          defaultValue={typed.text ?? ""}
+          onFocus={(e) => e.target.select()}
+          onBlur={(e) => finishTyping(e.target.value)}
+          onKeyDown={(e) => {
+            // Escape cancels. Enter finishes; in shapes, Shift + Enter adds a line.
+            if (e.key === "Escape") cancelTyping.current = true;
+            else if (e.key !== "Enter" || (e.shiftKey && typed.type === "rect") || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            e.currentTarget.blur();
+          }}
+          className={`absolute resize-none overflow-hidden rounded bg-transparent leading-tight outline-2 outline-violet-600 ${
+            typed.type === "rect" ? "p-2 text-center" : "whitespace-nowrap"
+          }`}
+          style={{
+            left: (typedBox.x - view.x) * view.zoom,
+            top: (typedBox.y - view.y) * view.zoom + 12, // 12px is the gap above the board
+            width: typed.type === "rect" ? typedBox.w * view.zoom : Math.max(typedBox.w * view.zoom, 240),
+            height: typedBox.h * view.zoom,
+            fontSize: (typed.size ?? 18) * view.zoom,
+            color: typed.type === "rect" ? (typed.textColor ?? "#241c3d") : typed.color,
+            transform: `rotate(${typed.rotation ?? 0}deg)`,
+          }}
+        />
+      )}
+      </div>
 
       <div className={`${bar} absolute bottom-3 right-3`}>
         <button type="button" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.2, size.w / 2, size.h / 2)} className={plain}>−</button>

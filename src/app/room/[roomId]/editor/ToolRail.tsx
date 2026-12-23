@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { SHAPES, shapePath, type ShapeName } from "@/lib/board-shapes";
 
-export type Tool = "select" | "hand" | "pen" | "line" | "arrow" | "rect" | "text";
+export type Tool = "select" | "hand" | "pen" | "line" | "arrow" | "rect" | "text" | "sticky";
 
 const RAIL: { id: Tool; label: string; icon: string; key: string }[] = [
   { id: "select", label: "Select", icon: "➤", key: "V" },
@@ -9,6 +9,7 @@ const RAIL: { id: Tool; label: string; icon: string; key: string }[] = [
   { id: "pen", label: "Draw", icon: "✎", key: "P" },
   { id: "rect", label: "Elements", icon: "◆", key: "R" },
   { id: "text", label: "Text", icon: "T", key: "T" },
+  { id: "sticky", label: "Sticky", icon: "▤", key: "S" },
 ];
 
 const tile = "flex h-20 flex-col items-center justify-center gap-1 rounded-xl text-[11px] text-slate-700";
