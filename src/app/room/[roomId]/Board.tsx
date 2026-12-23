@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { cloneAll, withGroups } from "@/lib/board-groups";
 import { boundsOf, center, fitTo, resizeBox, type Point } from "@/lib/board-geometry";
 import { inLayerOrder, topLayer } from "@/lib/board-layers";
 import { mergeChanges } from "@/lib/board-merge";
@@ -16,6 +17,7 @@ type Step = { before: BoardElement[]; after: BoardElement[] };
 type Drag =
   | { kind: "pan"; client: Point; origin: Point }
   | { kind: "draw"; from: Point }
+  | { kind: "many"; from: Point; originals: BoardElement[] }
   | { kind: "move" | "rotate" | "nw" | "ne" | "sw" | "se"; from: Point; original: BoardElement };
 
 const SHORTCUTS: Record<string, Tool> = {
@@ -38,7 +40,14 @@ export default function Board({
   const [past, setPast] = useState<Step[]>([]);
   const [future, setFuture] = useState<Step[]>([]);
   const [draft, setDraft] = useState<BoardElement | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selection, setSelection] = useState<string[]>([]);
+  // Selecting one object of a group selects all of it.
+  const ids = withGroups(elements, selection);
+  const selected = ids.length === 1 ? ids[0] : null; // for tools that need exactly one
+  const setSelected = (id: string | null) => setSelection(id ? [id] : []);
+  // Several objects while they are being dragged together.
+  const [dragged, setDragged] = useState<BoardElement[]>([]);
+  const draggedRef = useRef<BoardElement[]>([]);
   const [tool, setTool] = useState<Tool>("select");
   const [color, setColor] = useState("#6d28d9");
   const [shape, setShape] = useState<ShapeName>("rectangle");
@@ -46,7 +55,7 @@ export default function Board({
   const [picking, setPicking] = useState<{ id: string; color: string } | null>(null);
   const colorRef = useRef<HTMLInputElement>(null);
   // The last copied object. It stays on this page, not in the computer's clipboard.
-  const copied = useRef<BoardElement | null>(null);
+  const copied = useRef<BoardElement[]>([]);
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
   const [size, setSize] = useState({ w: 800, h: 500 });
   const [status, setStatus] = useState("Saved");
@@ -257,42 +266,70 @@ export default function Board({
     if (item) replace({ ...item, ...style } as BoardElement);
   }
 
+  // The selected objects, from the bottom layer to the top.
+  function picked() {
+    return inLayerOrder(latest.current.filter((item) => ids.includes(item.id)));
+  }
+
   function remove() {
-    if (!latest.current.some((item) => item.id === selected)) return;
-    change(latest.current.filter((item) => item.id !== selected));
-    setSelected(null);
+    if (picked().length === 0) return;
+    change(latest.current.filter((item) => !ids.includes(item.id)));
+    setSelection([]);
+  }
+
+  // Adds slightly offset copies on top, and selects them.
+  function addCopies(originals: BoardElement[]) {
+    if (lost || originals.length === 0) return [];
+    if (latest.current.length + originals.length > 2000) {
+      setStatus("The board is full.");
+      return [];
+    }
+    const top = topLayer(latest.current);
+    const copies = cloneAll(originals, newId).map((item, i) => {
+      const box = boundsOf(item);
+      return { ...fitTo(item, box, { ...box, x: box.x + 20, y: box.y + 20 }), z: top + i };
+    });
+    change([...latest.current, ...copies]);
+    setSelection(copies.map((item) => item.id));
+    setTool("select");
+    return copies;
   }
 
   function copy() {
-    const item = latest.current.find((other) => other.id === selected);
-    if (item) copied.current = item;
+    if (picked().length > 0) copied.current = picked();
   }
 
   function paste() {
-    const original = copied.current;
-    if (!original || lost) return;
-    const box = boundsOf(original);
-    const next = { ...fitTo(original, box, { ...box, x: box.x + 20, y: box.y + 20 }), id: newId() };
-    add(next);
-    copied.current = next; // so that pasting again steps further along
-    setTool("select");
-  }
-
-  // Moves the selected object above or below everything else.
-  function arrange(toFront: boolean) {
-    const item = latest.current.find((other) => other.id === selected);
-    if (!item) return;
-    const layers = latest.current.filter((other) => other.id !== item.id).map((other) => other.z ?? 0);
-    if (layers.length === 0) return;
-    const z = toFront ? Math.max(...layers) + 1 : Math.min(...layers) - 1;
-    replace({ ...item, z });
+    const copies = addCopies(copied.current);
+    if (copies.length > 0) copied.current = copies; // the next paste steps further along
   }
 
   function duplicate() {
-    const original = latest.current.find((item) => item.id === selected);
-    if (!original) return;
-    const box = boundsOf(original);
-    add({ ...fitTo(original, box, { ...box, x: box.x + 20, y: box.y + 20 }), id: newId() });
+    addCopies(picked());
+  }
+
+  // Changes every selected object in one step, so that one Undo reverses it.
+  function updatePicked(update: (item: BoardElement, index: number) => BoardElement) {
+    const next = new Map(picked().map((item, i) => [item.id, update(item, i)]));
+    if (next.size > 0) change(latest.current.map((item) => next.get(item.id) ?? item));
+  }
+
+  // Moves the selection above or below everything else, keeping its own order.
+  function arrange(toFront: boolean) {
+    const others = latest.current.filter((item) => !ids.includes(item.id)).map((item) => item.z ?? 0);
+    if (others.length === 0) return;
+    const start = toFront ? Math.max(...others) + 1 : Math.min(...others) - picked().length;
+    updatePicked((item, i) => ({ ...item, z: start + i }));
+  }
+
+  function group() {
+    if (picked().length < 2) return;
+    const groupId = newId();
+    updatePicked((item) => ({ ...item, groupId }));
+  }
+
+  function ungroup() {
+    updatePicked((item) => ({ ...item, groupId: undefined }));
   }
 
   useEffect(() => {
@@ -304,8 +341,9 @@ export default function Board({
         if (k === "z") (e.shiftKey ? redo : undo)();
         else if (k === "y") redo();
         else if (k === "d") duplicate();
-        else if (k === "c" && selected) copy();
-        else if (k === "v" && copied.current) paste();
+        else if (k === "c" && ids.length > 0) copy();
+        else if (k === "v" && copied.current.length > 0) paste();
+        else if (k === "g") (e.shiftKey ? ungroup : group)();
         else if (e.key === "]") arrange(true);
         else if (e.key === "[") arrange(false);
         else return;
@@ -387,8 +425,20 @@ export default function Board({
       const handle = target.closest("[data-handle]")?.getAttribute("data-handle");
       const id = handle ? selected : target.closest("[data-id]")?.getAttribute("data-id");
       const original = latest.current.find((item) => item.id === id);
-      setSelected(original?.id ?? null);
-      if (!original) return;
+      if (!original) return setSelection([]);
+      const family = withGroups(latest.current, [original.id]);
+      // Shift + click adds to the selection, or removes from it.
+      if (e.shiftKey && !handle) {
+        const has = ids.includes(original.id);
+        return setSelection(has ? ids.filter((other) => !family.includes(other)) : [...ids, ...family]);
+      }
+      const together = ids.includes(original.id) ? ids : family;
+      setSelection(together);
+      if (together.length > 1) {
+        dragRef.current = { kind: "many", from, originals: latest.current.filter((item) => together.includes(item.id)) };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        return;
+      }
       dragRef.current = { kind: (handle ?? "move") as "move", from, original };
     } else if (tool === "text") {
       e.preventDefault();
@@ -442,6 +492,15 @@ export default function Board({
       }
       return;
     }
+    if (drag.kind === "many") {
+      const moved = x === fromX && y === fromY ? [] : drag.originals.map((item) => {
+        const box = boundsOf(item);
+        return fitTo(item, box, { ...box, x: box.x + x - fromX, y: box.y + y - fromY });
+      });
+      draggedRef.current = moved;
+      setDragged(moved);
+      return;
+    }
     const { original } = drag;
     const box = boundsOf(original);
     if (drag.kind === "move") {
@@ -464,6 +523,13 @@ export default function Board({
     const result = draftRef.current;
     dragRef.current = null;
     showDraft(null);
+    if (drag.kind === "many") {
+      const moved = new Map(draggedRef.current.map((item) => [item.id, item]));
+      draggedRef.current = [];
+      setDragged([]);
+      if (moved.size > 0) change(latest.current.map((item) => moved.get(item.id) ?? item));
+      return;
+    }
     if (!result || drag.kind === "pan") return;
     if (drag.kind !== "draw") replace(result);
     // A click without dragging should not leave a dot behind.
@@ -472,7 +538,9 @@ export default function Board({
   }
 
   // While dragging, show the draft in place of the element it came from.
-  const visible = elements.map((item) => (draft?.id === item.id ? draft : item));
+  const visible = elements.map((item) =>
+    draft?.id === item.id ? draft : (dragged.find((other) => other.id === item.id) ?? item)
+  );
   if (draft && !elements.some((item) => item.id === draft.id)) visible.push(draft);
   const chosen = tool === "select" ? visible.find((item) => item.id === selected) : undefined;
   const box = chosen && boundsOf(chosen);
@@ -509,12 +577,16 @@ export default function Board({
           }}
           className="h-8 w-10 cursor-pointer"
         />
-        {chosen && (
+        {tool === "select" && ids.length > 0 && (
           <>
-            <button type="button" onClick={copy} title="Copy (Ctrl + C), then paste with Ctrl + V" className={plain}>Copy</button>
-            <button type="button" onClick={duplicate} className={plain}>Duplicate</button>
+            <button type="button" onClick={copy} title="Ctrl + C, then Ctrl + V" className={plain}>Copy</button>
+            <button type="button" onClick={duplicate} title="Ctrl + D" className={plain}>Duplicate</button>
             <button type="button" onClick={() => arrange(true)} title="Ctrl + ]" className={plain}>To front</button>
             <button type="button" onClick={() => arrange(false)} title="Ctrl + [" className={plain}>To back</button>
+            {ids.length > 1 && <button type="button" onClick={group} title="Ctrl + G" className={plain}>Group</button>}
+            {elements.some((item) => ids.includes(item.id) && item.groupId) && (
+              <button type="button" onClick={ungroup} title="Ctrl + Shift + G" className={plain}>Ungroup</button>
+            )}
             <button type="button" onClick={remove} className={`${button} text-red-700 hover:bg-red-50`}>Delete</button>
           </>
         )}
@@ -565,6 +637,25 @@ export default function Board({
         {inLayerOrder(visible).map((item) => (
           <Shape key={item.id} element={item.id === typed?.id && item.type !== "path" ? { ...item, text: "" } : item} />
         ))}
+        {tool === "select" && ids.length > 1 &&
+          visible.filter((item) => ids.includes(item.id)).map((item) => {
+            const outline = boundsOf(item);
+            return (
+              <rect
+                key={item.id}
+                x={outline.x}
+                y={outline.y}
+                width={outline.w}
+                height={outline.h}
+                transform={`rotate(${item.rotation ?? 0} ${center(outline).join(" ")})`}
+                fill="none"
+                stroke="#6d28d9"
+                strokeWidth={1.5 * unit}
+                strokeDasharray={5 * unit}
+                pointerEvents="none"
+              />
+            );
+          })}
         {chosen && box && (
           <g transform={`rotate(${chosen.rotation ?? 0} ${center(box).join(" ")})`} stroke="#6d28d9" strokeWidth={1.5 * unit} fill="#fff">
             <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="none" pointerEvents="none" />
