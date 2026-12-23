@@ -5,7 +5,9 @@ import type { PointerEvent } from "react";
 import { boundsOf, center, fitTo, resizeBox, type Point } from "@/lib/board-geometry";
 import { inLayerOrder, topLayer } from "@/lib/board-layers";
 import { mergeChanges } from "@/lib/board-merge";
+import { SHAPES, type ShapeName } from "@/lib/board-shapes";
 import type { BoardElement } from "@/lib/validation/board";
+import Shape from "./editor/Shape";
 
 type Tool = "select" | "hand" | "pen" | "rect" | "text";
 type Step = { before: BoardElement[]; after: BoardElement[] };
@@ -18,53 +20,12 @@ const TOOLS: { id: Tool; label: string; key: string }[] = [
   { id: "select", label: "Select", key: "v" },
   { id: "hand", label: "Hand", key: "h" },
   { id: "pen", label: "Pen", key: "p" },
-  { id: "rect", label: "Rectangle", key: "r" },
+  { id: "rect", label: "Shape", key: "r" },
   { id: "text", label: "Text", key: "t" },
 ];
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const clampZoom = (zoom: number) => Math.min(Math.max(zoom, 0.1), 4);
-
-function Shape({ element }: { element: BoardElement }) {
-  const box = boundsOf(element);
-  const [cx, cy] = center(box);
-  return (
-    <g
-      data-id={element.id}
-      opacity={element.opacity ?? 1}
-      transform={`rotate(${element.rotation ?? 0} ${cx} ${cy})`}
-    >
-      {element.type === "text" ? (
-        <text x={element.x} y={element.y} fontSize={element.size} fill={element.color} className="select-none">
-          {element.text}
-        </text>
-      ) : element.type === "rect" ? (
-        <rect
-          x={box.x}
-          y={box.y}
-          width={Math.max(box.w, 0)}
-          height={Math.max(box.h, 0)}
-          fill={element.fill ?? "transparent"}
-          stroke={element.color}
-          strokeWidth={element.width}
-        />
-      ) : (
-        [element.color, "transparent"].map((stroke) => (
-          // The second, wider line is invisible and makes thin strokes easy to click.
-          <polyline
-            key={stroke}
-            points={(element.points.length === 1 ? [element.points[0], element.points[0]] : element.points).join(" ")}
-            fill="none"
-            stroke={stroke}
-            strokeWidth={stroke === "transparent" ? 16 : element.width}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ))
-      )}
-    </g>
-  );
-}
 
 export default function Board({
   roomId,
@@ -82,6 +43,10 @@ export default function Board({
   const [selected, setSelected] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool>("select");
   const [color, setColor] = useState("#6d28d9");
+  const [shape, setShape] = useState<ShapeName>("rectangle");
+  // The colour being tried out in the picker for a selected object.
+  const [picking, setPicking] = useState<{ id: string; color: string } | null>(null);
+  const colorRef = useRef<HTMLInputElement>(null);
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
   const [size, setSize] = useState({ w: 800, h: 500 });
   const [status, setStatus] = useState("Saved");
@@ -314,6 +279,19 @@ export default function Board({
     return () => window.removeEventListener("keydown", key);
   });
 
+  // The browser's "change" event fires when a colour has been chosen. (React's
+  // onChange fires on every movement inside the picker, which is only a preview.)
+  useEffect(() => {
+    const input = colorRef.current!;
+    function chooseColour() {
+      const item = latest.current.find((element) => element.id === picking?.id);
+      if (item && item.color !== input.value) replace({ ...item, color: input.value });
+      setPicking(null);
+    }
+    input.addEventListener("change", chooseColour);
+    return () => input.removeEventListener("change", chooseColour);
+  });
+
   // Converts a screen position to a position on the board.
   function pointFrom(e: { clientX: number; clientY: number }): Point {
     const box = svgRef.current!.getBoundingClientRect();
@@ -358,7 +336,7 @@ export default function Board({
       showDraft(
         tool === "pen"
           ? { id: newId(), type: "path", color, width: 3, points: [from] }
-          : { id: newId(), type: "rect", color, width: 3, x: from[0], y: from[1], w: 0, h: 0 }
+          : { id: newId(), type: "rect", shape, color, width: 3, x: from[0], y: from[1], w: 0, h: 0 }
       );
       dragRef.current = { kind: "draw", from };
     }
@@ -442,21 +420,18 @@ export default function Board({
           </button>
         ))}
         <input
+          ref={colorRef}
           type="color"
           aria-label="Colour"
-          value={chosen?.color ?? color}
-          onChange={(e) => setColor(e.target.value)}
-          // Recolour the selected object once, when the picker closes.
-          onBlur={() => chosen && color !== chosen.color && replace({ ...chosen, color })}
+          value={chosen ? (picking?.id === chosen.id ? picking.color : chosen.color) : color}
+          onChange={(e) => {
+            setColor(e.target.value);
+            if (chosen) setPicking({ id: chosen.id, color: e.target.value });
+          }}
           className="h-8 w-10 cursor-pointer"
         />
         {chosen && (
           <>
-            {color !== chosen.color && (
-              <button type="button" onClick={() => replace({ ...chosen, color })} className={plain}>
-                Apply colour
-              </button>
-            )}
             <button type="button" onClick={duplicate} className={plain}>Duplicate</button>
             <button type="button" onClick={remove} className={`${button} text-red-700 hover:bg-red-50`}>Delete</button>
           </>
@@ -473,6 +448,22 @@ export default function Board({
         </button>
         <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
       </div>
+
+      {tool === "rect" && (
+        <div role="group" aria-label="Shapes" className={`${bar} mt-2`}>
+          {SHAPES.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={shape === option.id}
+              onClick={() => setShape(option.id)}
+              className={shape === option.id ? `${button} bg-violet-100 text-violet-800` : plain}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <svg
         ref={svgRef}
