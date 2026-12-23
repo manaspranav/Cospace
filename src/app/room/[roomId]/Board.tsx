@@ -297,6 +297,23 @@ export default function Board({
     return copies;
   }
 
+  // Puts a template in the middle of what is on screen, ready to be dragged.
+  function insert(template: BoardElement[]) {
+    if (lost) return;
+    if (latest.current.length + template.length > 2000) return setStatus("The board is full.");
+    const whole = around(template.map(boundsOf));
+    const dx = Math.round(view.x + size.w / view.zoom / 2 - whole.x - whole.w / 2);
+    const dy = Math.round(view.y + size.h / view.zoom / 2 - whole.y - whole.h / 2);
+    const top = topLayer(latest.current);
+    const added = cloneAll(template, newId).map((item, i) => {
+      const box = boundsOf(item);
+      return { ...fitTo(item, box, { ...box, x: box.x + dx, y: box.y + dy }), z: top + i };
+    });
+    change([...latest.current, ...added]);
+    setSelection(added.map((item) => item.id));
+    setTool("select");
+  }
+
   function copy() {
     if (picked().length > 0) copied.current = picked();
   }
@@ -570,7 +587,7 @@ export default function Board({
 
   return (
     <div className="flex gap-2 pt-4">
-      <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} />
+      <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} />
 
       <div className="relative min-w-0 flex-1">
       <div className={bar}>

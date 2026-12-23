@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { SHAPES, shapePath, type ShapeName } from "@/lib/board-shapes";
+import { TEMPLATES } from "@/lib/board-templates";
+import type { BoardElement } from "@/lib/validation/board";
 
 export type Tool = "select" | "hand" | "pen" | "line" | "arrow" | "rect" | "text" | "sticky";
 
@@ -20,14 +22,17 @@ export default function ToolRail({
   shape,
   onTool,
   onShape,
+  onTemplate,
 }: {
   tool: Tool;
   shape: ShapeName;
   onTool: (tool: Tool) => void;
   onShape: (shape: ShapeName) => void;
+  onTemplate: (elements: BoardElement[]) => void;
 }) {
   const [search, setSearch] = useState("");
-  const open = tool === "rect" || tool === "line" || tool === "arrow";
+  const [templates, setTemplates] = useState(false);
+  const open = !templates && (tool === "rect" || tool === "line" || tool === "arrow");
 
   const items = [
     ...SHAPES.map((option) => ({
@@ -48,14 +53,17 @@ export default function ToolRail({
     <div className="flex shrink-0 gap-2">
       <nav aria-label="Tools" className="flex w-[76px] flex-col items-center gap-1 rounded-2xl bg-[#221a3a] py-2">
         {RAIL.map((item) => {
-          const active = item.id === "rect" ? open : tool === item.id;
+          const active = !templates && (item.id === "rect" ? open : tool === item.id);
           return (
             <button
               key={item.id}
               type="button"
               title={`${item.label} (${item.key})`}
               aria-pressed={active}
-              onClick={() => onTool(item.id)}
+              onClick={() => {
+                setTemplates(false);
+                onTool(item.id);
+              }}
               className={`h-[62px] w-16 rounded-xl text-[11px] font-medium text-white ${active ? "bg-violet-700" : "hover:bg-white/10"}`}
             >
               <span aria-hidden className="block text-xl">{item.icon}</span>
@@ -63,7 +71,38 @@ export default function ToolRail({
             </button>
           );
         })}
+        <button
+          type="button"
+          aria-pressed={templates}
+          onClick={() => {
+            setTemplates(!templates);
+            onTool("select");
+          }}
+          className={`h-[62px] w-16 rounded-xl text-[11px] font-medium text-white ${templates ? "bg-violet-700" : "hover:bg-white/10"}`}
+        >
+          <span aria-hidden className="block text-xl">▦</span>
+          Templates
+        </button>
       </nav>
+
+      {templates && (
+        <div className="flex w-56 flex-col gap-2 rounded-2xl border border-[#e6e1f3] bg-white p-3">
+          <h3 className="text-sm font-semibold text-slate-900">Templates</h3>
+          {TEMPLATES.map((template) => (
+            <button
+              key={template.name}
+              type="button"
+              onClick={() => {
+                setTemplates(false);
+                onTemplate(template.elements);
+              }}
+              className="rounded-xl bg-[#f4f1fc] p-4 text-left text-sm font-medium text-slate-800 hover:bg-violet-100"
+            >
+              {template.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {open && (
         <div className="w-56 overflow-y-auto rounded-2xl border border-[#e6e1f3] bg-white p-3">
