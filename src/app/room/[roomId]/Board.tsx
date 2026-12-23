@@ -12,7 +12,7 @@ import type { BoardElement } from "@/lib/validation/board";
 import Shape, { textCss } from "./editor/Shape";
 import StyleBar, { type StyleChange } from "./editor/StyleBar";
 import TextBar, { type TextChange } from "./editor/TextBar";
-import ToolRail, { type Tool } from "./editor/ToolRail";
+import ToolRail, { BACKGROUNDS, type Tool } from "./editor/ToolRail";
 
 type Step = { before: BoardElement[]; after: BoardElement[] };
 type Drag =
@@ -32,11 +32,14 @@ export default function Board({
   roomId,
   initialElements,
   initialVersion,
+  initialBackground = "dots",
 }: {
   roomId: string;
   initialElements: BoardElement[];
   initialVersion: number;
+  initialBackground?: string;
 }) {
+  const [background, setBackground] = useState(initialBackground);
   const [elements, setElements] = useState(initialElements);
   const [past, setPast] = useState<Step[]>([]);
   const [future, setFuture] = useState<Step[]>([]);
@@ -103,6 +106,7 @@ export default function Board({
       version.current = data.version;
       latest.current = next;
       setElements(next);
+      setBackground(data.background ?? "dots");
       return true;
     },
     [roomId]
@@ -163,6 +167,23 @@ export default function Board({
       setStatus("Not saved. Check your connection, then make a change to retry.");
     } finally {
       saving.current = false;
+    }
+  }
+
+  async function chooseBackground(next: string) {
+    if (lost || next === background) return;
+    const before = background;
+    setBackground(next);
+    try {
+      const res = await fetch(`/api/rooms/${roomId}/board`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ background: next }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      setBackground(before);
+      setStatus("Could not change the background.");
     }
   }
 
@@ -587,7 +608,7 @@ export default function Board({
 
   return (
     <div className="flex gap-2 pt-4">
-      <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} />
+      <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} background={background} onBackground={chooseBackground} />
 
       <div className="relative min-w-0 flex-1">
       <div className={bar}>
@@ -665,8 +686,20 @@ export default function Board({
           <pattern id="dots" width={24} height={24} patternUnits="userSpaceOnUse">
             <circle cx={1.5} cy={1.5} r={1.5} fill="#d6ccf5" />
           </pattern>
+          <pattern id="grid" width={24} height={24} patternUnits="userSpaceOnUse">
+            <path d="M 24 0 H 0 V 24" fill="none" stroke="#e6e1f3" strokeWidth={1} />
+          </pattern>
         </defs>
-        <rect x={view.x} y={view.y} width={size.w / view.zoom} height={size.h / view.zoom} fill="url(#dots)" />
+        <rect
+          x={view.x}
+          y={view.y}
+          width={size.w / view.zoom}
+          height={size.h / view.zoom}
+          fill={BACKGROUNDS.find((option) => option.id === background)?.color}
+        />
+        {(background === "dots" || background === "grid") && (
+          <rect x={view.x} y={view.y} width={size.w / view.zoom} height={size.h / view.zoom} fill={`url(#${background})`} />
+        )}
         {inLayerOrder(visible).map((item) => (
           <Shape key={item.id} element={item.id === typed?.id && item.type !== "path" ? { ...item, text: "" } : item} />
         ))}

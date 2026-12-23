@@ -76,6 +76,7 @@ export default async function RoomPage({
               roomId={roomId}
               initialElements={board.elements as BoardElement[]}
               initialVersion={board.version}
+              initialBackground={board.background}
             />
           </div>
         </section>

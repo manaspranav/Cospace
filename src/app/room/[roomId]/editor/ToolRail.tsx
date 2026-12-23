@@ -14,6 +14,15 @@ const RAIL: { id: Tool; label: string; icon: string; key: string }[] = [
   { id: "sticky", label: "Sticky", icon: "▤", key: "S" },
 ];
 
+export const BACKGROUNDS = [
+  { id: "dots", label: "Dots", color: "#faf9ff" },
+  { id: "grid", label: "Grid", color: "#faf9ff" },
+  { id: "plain", label: "Plain white", color: "#ffffff" },
+  { id: "lavender", label: "Lavender", color: "#ece7fb" },
+  { id: "cream", label: "Cream", color: "#fdf6dc" },
+  { id: "mint", label: "Mint", color: "#e3f6ea" },
+];
+
 const tile = "flex h-20 flex-col items-center justify-center gap-1 rounded-xl text-[11px] text-slate-700";
 
 // The dark tool rail, plus the Elements panel when a shape or line tool is active.
@@ -23,16 +32,20 @@ export default function ToolRail({
   onTool,
   onShape,
   onTemplate,
+  background,
+  onBackground,
 }: {
   tool: Tool;
   shape: ShapeName;
   onTool: (tool: Tool) => void;
   onShape: (shape: ShapeName) => void;
   onTemplate: (elements: BoardElement[]) => void;
+  background: string;
+  onBackground: (background: string) => void;
 }) {
   const [search, setSearch] = useState("");
-  const [templates, setTemplates] = useState(false);
-  const open = !templates && (tool === "rect" || tool === "line" || tool === "arrow");
+  const [panel, setPanel] = useState<"templates" | "backgrounds" | null>(null);
+  const open = !panel && (tool === "rect" || tool === "line" || tool === "arrow");
 
   const items = [
     ...SHAPES.map((option) => ({
@@ -53,7 +66,7 @@ export default function ToolRail({
     <div className="flex shrink-0 gap-2">
       <nav aria-label="Tools" className="flex w-[76px] flex-col items-center gap-1 rounded-2xl bg-[#221a3a] py-2">
         {RAIL.map((item) => {
-          const active = !templates && (item.id === "rect" ? open : tool === item.id);
+          const active = !panel && (item.id === "rect" ? open : tool === item.id);
           return (
             <button
               key={item.id}
@@ -61,7 +74,7 @@ export default function ToolRail({
               title={`${item.label} (${item.key})`}
               aria-pressed={active}
               onClick={() => {
-                setTemplates(false);
+                setPanel(null);
                 onTool(item.id);
               }}
               className={`h-[62px] w-16 rounded-xl text-[11px] font-medium text-white ${active ? "bg-violet-700" : "hover:bg-white/10"}`}
@@ -71,21 +84,29 @@ export default function ToolRail({
             </button>
           );
         })}
-        <button
-          type="button"
-          aria-pressed={templates}
-          onClick={() => {
-            setTemplates(!templates);
-            onTool("select");
-          }}
-          className={`h-[62px] w-16 rounded-xl text-[11px] font-medium text-white ${templates ? "bg-violet-700" : "hover:bg-white/10"}`}
-        >
-          <span aria-hidden className="block text-xl">▦</span>
-          Templates
-        </button>
+        {(
+          [
+            { id: "templates", label: "Templates", icon: "▦" },
+            { id: "backgrounds", label: "Backgrounds", icon: "▨" },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={panel === item.id}
+            onClick={() => {
+              setPanel(panel === item.id ? null : item.id);
+              onTool("select");
+            }}
+            className={`h-[62px] w-16 rounded-xl text-[10px] font-medium text-white ${panel === item.id ? "bg-violet-700" : "hover:bg-white/10"}`}
+          >
+            <span aria-hidden className="block text-xl">{item.icon}</span>
+            {item.label}
+          </button>
+        ))}
       </nav>
 
-      {templates && (
+      {panel === "templates" && (
         <div className="flex w-56 flex-col gap-2 rounded-2xl border border-[#e6e1f3] bg-white p-3">
           <h3 className="text-sm font-semibold text-slate-900">Templates</h3>
           {TEMPLATES.map((template) => (
@@ -93,12 +114,30 @@ export default function ToolRail({
               key={template.name}
               type="button"
               onClick={() => {
-                setTemplates(false);
+                setPanel(null);
                 onTemplate(template.elements);
               }}
               className="rounded-xl bg-[#f4f1fc] p-4 text-left text-sm font-medium text-slate-800 hover:bg-violet-100"
             >
               {template.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {panel === "backgrounds" && (
+        <div className="flex w-56 flex-col gap-2 rounded-2xl border border-[#e6e1f3] bg-white p-3">
+          <h3 className="text-sm font-semibold text-slate-900">Background for everyone</h3>
+          {BACKGROUNDS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={background === option.id}
+              onClick={() => onBackground(option.id)}
+              style={{ backgroundColor: option.color }}
+              className={`rounded-xl border border-[#e6e1f3] p-3 text-left text-sm font-medium text-slate-800 ${background === option.id ? "ring-2 ring-violet-600" : ""}`}
+            >
+              {option.label}
             </button>
           ))}
         </div>
