@@ -2,8 +2,9 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getWorkspaceRole } from "@/server/invitations";
-import { getWorkspaceName } from "@/server/workspaces";
+import { getWorkspaceName, listMembers } from "@/server/workspaces";
 import InvitePanel from "./InvitePanel";
+import MemberList from "./MemberList";
 import RenameRoom from "./RenameRoom";
 
 export default async function RoomPage({
@@ -31,6 +32,7 @@ export default async function RoomPage({
   }
 
   const name = (await getWorkspaceName(roomId)) ?? "Workspace";
+  const members = await listMembers(roomId);
 
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-16">
@@ -43,7 +45,9 @@ export default async function RoomPage({
           {roomId}
         </p>
         {role === "owner" && <RenameRoom roomId={roomId} currentName={name} />}
-        {role === "owner" && <InvitePanel roomId={roomId} />}
+        <MemberList roomId={roomId} members={members} canRemove={role === "owner"} />
+        {/* The key clears the link on screen when the member count changes. */}
+        {role === "owner" && <InvitePanel key={members.length} roomId={roomId} />}
         <p className="mt-6 text-xs text-slate-500">
           The whiteboard is built in a later milestone.
         </p>
