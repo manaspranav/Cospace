@@ -1,0 +1,98 @@
+import { useState } from "react";
+import { SHAPES, shapePath, type ShapeName } from "@/lib/board-shapes";
+
+export type Tool = "select" | "hand" | "pen" | "line" | "arrow" | "rect" | "text";
+
+const RAIL: { id: Tool; label: string; icon: string; key: string }[] = [
+  { id: "select", label: "Select", icon: "➤", key: "V" },
+  { id: "hand", label: "Hand", icon: "✋", key: "H" },
+  { id: "pen", label: "Draw", icon: "✎", key: "P" },
+  { id: "rect", label: "Elements", icon: "◆", key: "R" },
+  { id: "text", label: "Text", icon: "T", key: "T" },
+];
+
+const tile = "flex h-20 flex-col items-center justify-center gap-1 rounded-xl text-[11px] text-slate-700";
+
+// The dark tool rail, plus the Elements panel when a shape or line tool is active.
+export default function ToolRail({
+  tool,
+  shape,
+  onTool,
+  onShape,
+}: {
+  tool: Tool;
+  shape: ShapeName;
+  onTool: (tool: Tool) => void;
+  onShape: (shape: ShapeName) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const open = tool === "rect" || tool === "line" || tool === "arrow";
+
+  const items = [
+    ...SHAPES.map((option) => ({
+      id: option.id as string,
+      label: option.label,
+      path: shapePath(option.id, { x: 4, y: 4, w: 32, h: option.id === "pill" ? 20 : 32 }),
+      active: tool === "rect" && shape === option.id,
+      pick: () => {
+        onShape(option.id);
+        onTool("rect");
+      },
+    })),
+    { id: "line", label: "Line", path: "M 6 34 L 34 6", active: tool === "line", pick: () => onTool("line") },
+    { id: "arrow", label: "Arrow", path: "M 6 34 L 34 6 M 20 6 H 34 V 20", active: tool === "arrow", pick: () => onTool("arrow") },
+  ].filter((item) => item.label.toLowerCase().includes(search.trim().toLowerCase()));
+
+  return (
+    <div className="flex shrink-0 gap-2">
+      <nav aria-label="Tools" className="flex w-[76px] flex-col items-center gap-1 rounded-2xl bg-[#221a3a] py-2">
+        {RAIL.map((item) => {
+          const active = item.id === "rect" ? open : tool === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              title={`${item.label} (${item.key})`}
+              aria-pressed={active}
+              onClick={() => onTool(item.id)}
+              className={`h-[62px] w-16 rounded-xl text-[11px] font-medium text-white ${active ? "bg-violet-700" : "hover:bg-white/10"}`}
+            >
+              <span aria-hidden className="block text-xl">{item.icon}</span>
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {open && (
+        <div className="w-56 overflow-y-auto rounded-2xl border border-[#e6e1f3] bg-white p-3">
+          <input
+            aria-label="Search elements"
+            placeholder="Search elements"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-9 w-full rounded-lg border border-[#e6e1f3] px-3 text-sm text-slate-900"
+          />
+          <h3 className="my-3 text-sm font-semibold text-slate-900">Shapes and lines</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={item.active}
+                onClick={item.pick}
+                className={`${tile} ${item.active ? "bg-violet-100 ring-2 ring-violet-600" : "bg-[#f4f1fc] hover:bg-violet-100"}`}
+              >
+                <svg aria-hidden viewBox="0 0 40 40" className="h-10 w-10" fill="none" stroke="#6d28d9" strokeWidth={2.5}>
+                  <path d={item.path} strokeLinejoin="round" />
+                </svg>
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {items.length === 0 && <p className="text-sm text-slate-600">Nothing found.</p>}
+        </div>
+      )}
+    </div>
+  );
+}

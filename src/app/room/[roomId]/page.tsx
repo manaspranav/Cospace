@@ -71,8 +71,7 @@ export default async function RoomPage({
       <div className="flex flex-col gap-3 p-3 lg:min-h-0 lg:flex-1 lg:flex-row">
         {/* The dotted area around the board. */}
         <section className="min-w-0 flex-1 rounded-2xl bg-white bg-[radial-gradient(#c4b5fd_1px,transparent_1px)] bg-[size:20px_20px] px-4 pb-4 lg:overflow-auto">
-          {/* Narrows the board on short screens so that all of it stays in view. */}
-          <div className="mx-auto w-full max-w-[max(20rem,calc((100dvh-12rem)*1.6))]">
+          <div className="w-full">
             <Board
               roomId={roomId}
               initialElements={board.elements as BoardElement[]}

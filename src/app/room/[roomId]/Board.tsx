@@ -5,26 +5,20 @@ import type { PointerEvent } from "react";
 import { boundsOf, center, fitTo, resizeBox, type Point } from "@/lib/board-geometry";
 import { inLayerOrder, topLayer } from "@/lib/board-layers";
 import { mergeChanges } from "@/lib/board-merge";
-import { SHAPES, type ShapeName } from "@/lib/board-shapes";
+import type { ShapeName } from "@/lib/board-shapes";
 import type { BoardElement } from "@/lib/validation/board";
 import Shape from "./editor/Shape";
+import ToolRail, { type Tool } from "./editor/ToolRail";
 
-type Tool = "select" | "hand" | "pen" | "line" | "arrow" | "rect" | "text";
 type Step = { before: BoardElement[]; after: BoardElement[] };
 type Drag =
   | { kind: "pan"; client: Point; origin: Point }
   | { kind: "draw"; from: Point }
   | { kind: "move" | "rotate" | "nw" | "ne" | "sw" | "se"; from: Point; original: BoardElement };
 
-const TOOLS: { id: Tool; label: string; key: string }[] = [
-  { id: "select", label: "Select", key: "v" },
-  { id: "hand", label: "Hand", key: "h" },
-  { id: "pen", label: "Pen", key: "p" },
-  { id: "line", label: "Line", key: "l" },
-  { id: "arrow", label: "Arrow", key: "a" },
-  { id: "rect", label: "Shape", key: "r" },
-  { id: "text", label: "Text", key: "t" },
-];
+const SHORTCUTS: Record<string, Tool> = {
+  v: "select", h: "hand", p: "pen", l: "line", a: "arrow", r: "rect", t: "text",
+};
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const clampZoom = (zoom: number) => Math.min(Math.max(zoom, 0.1), 4);
@@ -273,8 +267,7 @@ export default function Board({
       } else if (k === "delete" || k === "backspace") remove();
       else if (k === "escape") setSelected(null);
       else {
-        const next = TOOLS.find((option) => option.key === k);
-        if (next) setTool(next.id);
+        if (Object.hasOwn(SHORTCUTS, k)) setTool(SHORTCUTS[k]);
       }
     }
     window.addEventListener("keydown", key);
@@ -412,20 +405,11 @@ export default function Board({
   const bar = "flex flex-wrap items-center gap-1 rounded-2xl bg-white p-1.5 shadow-md";
 
   return (
-    <div className="relative pt-4">
+    <div className="flex gap-2 pt-4">
+      <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} />
+
+      <div className="relative min-w-0 flex-1">
       <div className={bar}>
-        {TOOLS.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            title={`${option.label} (${option.key.toUpperCase()})`}
-            aria-pressed={tool === option.id}
-            onClick={() => setTool(option.id)}
-            className={tool === option.id ? `${button} bg-violet-600 text-white` : plain}
-          >
-            {option.label}
-          </button>
-        ))}
         <input
           ref={colorRef}
           type="color"
@@ -455,22 +439,6 @@ export default function Board({
         </button>
         <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
       </div>
-
-      {tool === "rect" && (
-        <div role="group" aria-label="Shapes" className={`${bar} mt-2`}>
-          {SHAPES.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={shape === option.id}
-              onClick={() => setShape(option.id)}
-              className={shape === option.id ? `${button} bg-violet-100 text-violet-800` : plain}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
 
       <svg
         ref={svgRef}
@@ -525,6 +493,7 @@ export default function Board({
         <span className="w-12 text-center text-sm">{Math.round(view.zoom * 100)}%</span>
         <button type="button" aria-label="Zoom in" onClick={() => zoomAt(1.2, size.w / 2, size.h / 2)} className={plain}>+</button>
         <button type="button" onClick={() => fit(size.w, size.h)} className={plain}>Fit</button>
+      </div>
       </div>
     </div>
   );
