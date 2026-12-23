@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { rateLimit } from "@/lib/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
 import { acceptInvitation } from "@/server/invitations";
 
@@ -17,6 +18,10 @@ export async function POST(request: Request) {
   if (!session) {
     return Response.json({ error: "Please log in." }, { status: 401 });
   }
+
+  // Counted before the token is checked, so guessing links is limited too.
+  const limited = await rateLimit(`accept-invite|${session.user.id}`, 10);
+  if (limited) return limited;
 
   const body = await readJsonBody(request);
   if (!body.ok) return body.response;

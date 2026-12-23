@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { rateLimit } from "@/lib/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/lib/security/request";
 import { createInvitation, getWorkspaceRole } from "@/server/invitations";
 
@@ -33,6 +34,9 @@ export async function POST(
         { status: 403 }
       );
     }
+
+    const limited = await rateLimit(`create-invite|${session.user.id}`, 10);
+    if (limited) return limited;
 
     const invitation = await createInvitation(roomId, session.user.id);
     const appUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
