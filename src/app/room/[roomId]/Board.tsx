@@ -8,6 +8,7 @@ import { mergeChanges } from "@/lib/board-merge";
 import type { ShapeName } from "@/lib/board-shapes";
 import type { BoardElement } from "@/lib/validation/board";
 import Shape, { textCss } from "./editor/Shape";
+import StyleBar, { type StyleChange } from "./editor/StyleBar";
 import TextBar, { type TextChange } from "./editor/TextBar";
 import ToolRail, { type Tool } from "./editor/ToolRail";
 
@@ -247,6 +248,11 @@ export default function Board({
   function restyle(id: string, style: TextChange) {
     const item = latest.current.find((other) => other.id === id);
     if (item && item.type !== "path") replace({ ...item, ...style });
+  }
+
+  function paint(id: string, style: StyleChange) {
+    const item = latest.current.find((other) => other.id === id);
+    if (item) replace({ ...item, ...style } as BoardElement);
   }
 
   function remove() {
@@ -494,6 +500,8 @@ export default function Board({
       {chosen && chosen.type !== "path" && (chosen.type === "text" || chosen.shape === "sticky" || chosen.text) && (
         <TextBar element={chosen} onChange={(style) => restyle(chosen.id, style)} />
       )}
+
+      {chosen && <StyleBar element={chosen} onChange={(style) => paint(chosen.id, style)} />}
 
       <div className="relative">
       <svg
