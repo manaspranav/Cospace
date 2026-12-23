@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import ArchiveButton from "@/components/ArchiveButton";
 import { auth } from "@/lib/auth";
 import { getWorkspaceRole } from "@/server/invitations";
 import { getWorkspaceName, listMembers } from "@/server/workspaces";
@@ -48,6 +49,11 @@ export default async function RoomPage({
         <MemberList roomId={roomId} members={members} canRemove={role === "owner"} />
         {/* The key clears the link on screen when the member count changes. */}
         {role === "owner" && <InvitePanel key={members.length} roomId={roomId} />}
+        {role === "owner" && (
+          <div className="mt-6 border-t border-slate-200 pt-6">
+            <ArchiveButton roomId={roomId} archived={false} />
+          </div>
+        )}
         <p className="mt-6 text-xs text-slate-500">
           The whiteboard is built in a later milestone.
         </p>
