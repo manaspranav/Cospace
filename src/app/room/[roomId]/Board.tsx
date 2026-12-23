@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { mergeChanges } from "@/lib/board-merge";
 import type { BoardElement } from "@/lib/validation/board";
 
 type Point = [number, number];
 type Tool = "pen" | "rect" | "text" | "move";
+type Step = { before: BoardElement[]; after: BoardElement[] };
 
 const TOOLS: { id: Tool; label: string }[] = [
   { id: "pen", label: "Pen" },
@@ -87,14 +89,14 @@ export default function Board({
   initialVersion: number;
 }) {
   const [elements, setElements] = useState(initialElements);
-  const [history, setHistory] = useState<BoardElement[][]>([]);
+  const [history, setHistory] = useState<Step[]>([]);
   const [draft, setDraft] = useState<BoardElement | null>(null);
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState(COLORS[0].value);
   const [status, setStatus] = useState("Saved");
-  const [conflict, setConflict] = useState(false);
+  const [lost, setLost] = useState(false);
 
-  // Refs hold the newest values, which a save running in the background needs.
+  // Refs hold the newest values, which background saving and checking need.
   const draftRef = useRef<BoardElement | null>(null);
   const dragRef = useRef<{ from: Point; original: BoardElement | null } | null>(null);
   const latest = useRef(initialElements);
@@ -102,6 +104,55 @@ export default function Board({
   const version = useRef(initialVersion);
   const saving = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Fetches the server's board and combines it with anything not yet saved.
+  const pull = useCallback(
+    async (duringSave: boolean) => {
+      const res = await fetch(`/api/rooms/${roomId}/board?since=${version.current}`, {
+        cache: "no-store",
+      });
+      if (res.status === 401 || res.status === 404) {
+        setLost(true);
+        setStatus("You no longer have access to this board. Reload the page.");
+        return false;
+      }
+      if (!res.ok) return false;
+      const data = await res.json();
+
+      // Ignore old answers, and ones that arrive in the middle of a save.
+      if ((saving.current && !duringSave) || !data.elements || data.version <= version.current) {
+        return true;
+      }
+      const theirs = data.elements as BoardElement[];
+      const next =
+        saved.current === latest.current
+          ? theirs
+          : mergeChanges(saved.current, latest.current, theirs);
+      saved.current = theirs;
+      version.current = data.version;
+      latest.current = next;
+      setElements(next);
+      return true;
+    },
+    [roomId]
+  );
+
+  // Look for other people's changes every 2 seconds while the tab is visible.
+  useEffect(() => {
+    if (lost) return;
+    let waiting = false;
+    const interval = setInterval(async () => {
+      if (waiting || saving.current || document.hidden) return;
+      waiting = true;
+      try {
+        await pull(false);
+      } catch {
+        // Offline for a moment: the next check will try again.
+      }
+      waiting = false;
+    }, 2000);
+    return () => clearInterval(interval);
+  }, [pull, lost]);
 
   // Warn before closing the tab while something is still unsaved.
   useEffect(() => {
@@ -116,6 +167,7 @@ export default function Board({
   async function save() {
     if (saving.current) return;
     saving.current = true;
+    let conflicts = 0;
     try {
       while (saved.current !== latest.current) {
         setStatus("Saving...");
@@ -126,8 +178,9 @@ export default function Board({
           body: JSON.stringify({ elements: sending, version: version.current }),
         });
         const data = await res.json();
+        // Someone saved first: combine their changes with ours and try again.
+        if (res.status === 409 && conflicts++ < 5 && (await pull(true))) continue;
         if (!res.ok) {
-          if (res.status === 409) setConflict(true);
           setStatus(data.error ?? "Could not save.");
           return;
         }
@@ -147,21 +200,22 @@ export default function Board({
     setElements(next);
     setStatus("Unsaved changes");
     clearTimeout(timer.current);
-    timer.current = setTimeout(save, 800);
+    timer.current = setTimeout(save, 500);
   }
 
-  // A new change: remember the previous drawing so Undo can bring it back.
+  // A new change: remember it so Undo can reverse it.
   function change(next: BoardElement[]) {
-    const previous = latest.current;
-    setHistory((items) => [...items.slice(-49), previous]);
+    const step = { before: latest.current, after: next };
+    setHistory((steps) => [...steps.slice(-49), step]);
     apply(next);
   }
 
+  // Reverses only my last change, keeping what others have done since.
   function undo() {
-    const previous = history.at(-1);
-    if (!previous || dragRef.current) return;
+    const step = history.at(-1);
+    if (!step || dragRef.current) return;
     setHistory(history.slice(0, -1));
-    apply(previous);
+    apply(mergeChanges(step.after, step.before, latest.current));
   }
 
   // Converts a screen position to the board's own 800 x 500 coordinates.
@@ -178,7 +232,7 @@ export default function Board({
   }
 
   function start(e: PointerEvent<SVGSVGElement>) {
-    if (e.button !== 0 || dragRef.current || conflict) return;
+    if (e.button !== 0 || dragRef.current || lost) return;
     const point = pointFrom(e);
     const full = latest.current.length >= 2000;
     let original: BoardElement | null = null;
@@ -283,13 +337,13 @@ export default function Board({
             }`}
           />
         ))}
-        <button type="button" onClick={undo} disabled={conflict || history.length === 0} className={plain}>
+        <button type="button" onClick={undo} disabled={lost || history.length === 0} className={plain}>
           Undo
         </button>
         <button
           type="button"
           onClick={() => window.confirm("Clear the whole board for everyone?") && change([])}
-          disabled={conflict || elements.length === 0}
+          disabled={lost || elements.length === 0}
           className={plain}
         >
           Clear
