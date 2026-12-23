@@ -45,6 +45,8 @@ export default function Board({
   // The colour being tried out in the picker for a selected object.
   const [picking, setPicking] = useState<{ id: string; color: string } | null>(null);
   const colorRef = useRef<HTMLInputElement>(null);
+  // The last copied object. It stays on this page, not in the computer's clipboard.
+  const copied = useRef<BoardElement | null>(null);
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
   const [size, setSize] = useState({ w: 800, h: 500 });
   const [status, setStatus] = useState("Saved");
@@ -261,6 +263,31 @@ export default function Board({
     setSelected(null);
   }
 
+  function copy() {
+    const item = latest.current.find((other) => other.id === selected);
+    if (item) copied.current = item;
+  }
+
+  function paste() {
+    const original = copied.current;
+    if (!original || lost) return;
+    const box = boundsOf(original);
+    const next = { ...fitTo(original, box, { ...box, x: box.x + 20, y: box.y + 20 }), id: newId() };
+    add(next);
+    copied.current = next; // so that pasting again steps further along
+    setTool("select");
+  }
+
+  // Moves the selected object above or below everything else.
+  function arrange(toFront: boolean) {
+    const item = latest.current.find((other) => other.id === selected);
+    if (!item) return;
+    const layers = latest.current.filter((other) => other.id !== item.id).map((other) => other.z ?? 0);
+    if (layers.length === 0) return;
+    const z = toFront ? Math.max(...layers) + 1 : Math.min(...layers) - 1;
+    replace({ ...item, z });
+  }
+
   function duplicate() {
     const original = latest.current.find((item) => item.id === selected);
     if (!original) return;
@@ -277,6 +304,10 @@ export default function Board({
         if (k === "z") (e.shiftKey ? redo : undo)();
         else if (k === "y") redo();
         else if (k === "d") duplicate();
+        else if (k === "c" && selected) copy();
+        else if (k === "v" && copied.current) paste();
+        else if (e.key === "]") arrange(true);
+        else if (e.key === "[") arrange(false);
         else return;
         e.preventDefault();
       } else if (k === "delete" || k === "backspace") remove();
@@ -480,7 +511,10 @@ export default function Board({
         />
         {chosen && (
           <>
+            <button type="button" onClick={copy} title="Copy (Ctrl + C), then paste with Ctrl + V" className={plain}>Copy</button>
             <button type="button" onClick={duplicate} className={plain}>Duplicate</button>
+            <button type="button" onClick={() => arrange(true)} title="Ctrl + ]" className={plain}>To front</button>
+            <button type="button" onClick={() => arrange(false)} title="Ctrl + [" className={plain}>To back</button>
             <button type="button" onClick={remove} className={`${button} text-red-700 hover:bg-red-50`}>Delete</button>
           </>
         )}
