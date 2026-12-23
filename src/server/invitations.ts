@@ -1,3 +1,10 @@
+import { randomUUID } from "node:crypto";
+import { pool } from "@/lib/db";
+import { generateInviteToken, hashInviteToken } from "@/lib/security/invite-token";
+
+export const INVITE_LIFETIME_DAYS = 7;
+export const INVITE_MAX_USES = 10;
+
 // The user's role in an active workspace, or null if they are not a member
 // or the workspace is archived.
 export async function getWorkspaceRole(
@@ -12,4 +19,114 @@ export async function getWorkspaceRole(
     [workspaceId, userId]
   );
   return rows[0]?.role ?? null;
+}
+
+// Saves a new invitation. The caller must already have checked ownership.
+// The raw token is returned once and is never stored.
+export async function createInvitation(workspaceId: string, createdBy: string) {
+  const id = randomUUID();
+  const { token, tokenHash } = generateInviteToken();
+
+  const { rows } = await pool.query(
+    `INSERT INTO invitation
+       (id, workspace_id, token_hash, created_by, expires_at, max_uses)
+     VALUES ($1, $2, $3, $4, now() + make_interval(days => $5), $6)
+     RETURNING expires_at AS "expiresAt"`,
+    [id, workspaceId, tokenHash, createdBy, INVITE_LIFETIME_DAYS, INVITE_MAX_USES]
+  );
+
+  return {
+    id,
+    token,
+    expiresAt: rows[0].expiresAt as Date,
+    maxUses: INVITE_MAX_USES,
+  };
+}
+
+// Marks an invitation as revoked. The row is kept as a record.
+// Matching on workspace_id too stops an owner of one room touching another room's link.
+// Returns false if this room has no invitation with that ID.
+export async function revokeInvitation(
+  workspaceId: string,
+  invitationId: string
+): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `UPDATE invitation
+     SET revoked_at = COALESCE(revoked_at, now())
+     WHERE id = $1 AND workspace_id = $2`,
+    [invitationId, workspaceId]
+  );
+  return rowCount === 1;
+}
+
+export type AcceptResult = {
+  workspaceId: string;
+  alreadyMember: boolean;
+};
+
+// Adds the user to the invitation's workspace as a member.
+// Returns null if the link is unknown, expired, revoked or used up.
+export async function acceptInvitation(
+  token: string,
+  userId: string
+): Promise<AcceptResult | null> {
+  // A transaction must run on a single connection, so borrow one from the pool.
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // FOR UPDATE locks this row, so two people can't both take the last use.
+    const { rows } = await client.query(
+      `SELECT id, workspace_id AS "workspaceId",
+              (revoked_at IS NULL
+                AND expires_at > now()
+                AND use_count < max_uses) AS usable
+       FROM invitation
+       WHERE token_hash = $1
+       FOR UPDATE`,
+      [hashInviteToken(token)]
+    );
+    const invitation = rows[0];
+
+    let result: AcceptResult | null = null;
+
+    if (invitation) {
+      const { workspaceId } = invitation;
+      const membership = await client.query(
+        "SELECT 1 FROM workspace_member WHERE workspace_id = $1 AND user_id = $2",
+        [workspaceId, userId]
+      );
+
+      if (membership.rowCount) {
+        // Already in: nothing to add, and no use is consumed.
+        result = { workspaceId, alreadyMember: true };
+      } else if (invitation.usable) {
+        const inserted = await client.query(
+          `INSERT INTO workspace_member (workspace_id, user_id, role)
+           VALUES ($1, $2, 'member')
+           ON CONFLICT DO NOTHING`,
+          [workspaceId, userId]
+        );
+
+        // Count a use only if a membership was really added.
+        if (inserted.rowCount) {
+          await client.query(
+            "UPDATE invitation SET use_count = use_count + 1 WHERE id = $1",
+            [invitation.id]
+          );
+        }
+        result = { workspaceId, alreadyMember: !inserted.rowCount };
+      }
+    }
+
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    // Undo everything, so a failed join never uses up a slot.
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
