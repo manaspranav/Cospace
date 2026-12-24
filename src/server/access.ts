@@ -1,0 +1,93 @@
+import { pool } from "@/lib/db";
+
+// Who may edit a room's board, and who is blocked from it.
+
+// False for view-only members, strangers and archived rooms.
+export async function canEditBoard(workspaceId: string, userId: string): Promise<boolean> {
+  const { rows } = await pool.query(
+    `SELECT 1 FROM workspace_member m
+     JOIN workspace w ON w.id = m.workspace_id
+     WHERE m.workspace_id = $1 AND m.user_id = $2 AND w.archived_at IS NULL
+       AND (m.role = 'owner' OR m.can_edit)`,
+    [workspaceId, userId]
+  );
+  return rows.length > 0;
+}
+
+// The functions below assume the caller has already checked ownership.
+
+export async function getAccessList(workspaceId: string) {
+  const viewers = await pool.query(
+    "SELECT user_id FROM workspace_member WHERE workspace_id = $1 AND role <> 'owner' AND NOT can_edit",
+    [workspaceId]
+  );
+  const blocked = await pool.query(
+    `SELECT u.id AS "userId", u.name FROM workspace_block b
+     JOIN "user" u ON u.id = b.user_id
+     WHERE b.workspace_id = $1 ORDER BY u.name`,
+    [workspaceId]
+  );
+  return {
+    viewOnly: viewers.rows.map((row) => row.user_id as string),
+    blocked: blocked.rows as { userId: string; name: string }[],
+  };
+}
+
+export async function setMemberCanEdit(
+  workspaceId: string,
+  userId: string,
+  canEdit: boolean
+): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `UPDATE workspace_member SET can_edit = $3
+     WHERE workspace_id = $1 AND user_id = $2 AND role <> 'owner'`,
+    [workspaceId, userId, canEdit]
+  );
+  return rowCount === 1;
+}
+
+// Changes all current members, and what future members get.
+export async function setEveryoneCanEdit(workspaceId: string, canEdit: boolean): Promise<void> {
+  // One statement, so both changes happen or neither does.
+  await pool.query(
+    `WITH defaults AS (UPDATE workspace SET new_members_can_edit = $2 WHERE id = $1)
+     UPDATE workspace_member SET can_edit = $2 WHERE workspace_id = $1 AND role <> 'owner'`,
+    [workspaceId, canEdit]
+  );
+}
+
+// Removes a member and stops them rejoining. Returns false if they are not a member.
+export async function blockMember(workspaceId: string, userId: string): Promise<boolean> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    // Waits for any join in progress to finish, and holds back new ones.
+    await client.query("SELECT 1 FROM invitation WHERE workspace_id = $1 FOR UPDATE", [workspaceId]);
+    const { rowCount } = await client.query(
+      "DELETE FROM workspace_member WHERE workspace_id = $1 AND user_id = $2 AND role <> 'owner'",
+      [workspaceId, userId]
+    );
+    if (rowCount) {
+      await client.query(
+        "INSERT INTO workspace_block (workspace_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        [workspaceId, userId]
+      );
+    }
+    await client.query("COMMIT");
+    return rowCount === 1;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+// Unblocking does not add them back: they need an invite link again.
+export async function unblockUser(workspaceId: string, userId: string): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    "DELETE FROM workspace_block WHERE workspace_id = $1 AND user_id = $2",
+    [workspaceId, userId]
+  );
+  return rowCount === 1;
+}

@@ -6,13 +6,20 @@ import { useRouter } from "next/navigation";
 
 export default function RenameRoom({ roomId, currentName }: { roomId: string; currentName: string }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState(currentName);
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const length = name.trim().length;
+  const valid = length >= 3 && length <= 80; // same limits as the server
+
+  const close = () => !saving && setOpen(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setMessage("");
+    if (!valid || saving) return;
+    setError("");
     setSaving(true);
     try {
       const res = await fetch(`/api/rooms/${roomId}`, {
@@ -22,43 +29,58 @@ export default function RenameRoom({ roomId, currentName }: { roomId: string; cu
       });
       const data = await res.json();
       if (res.ok) {
-        setName(data.roomName);
-        setMessage("Name saved.");
+        setOpen(false);
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2500);
         router.refresh(); // reload the server-rendered heading
       } else {
-        setMessage(data.error ?? "Could not rename the room.");
+        setError(data.error ?? "Could not rename the room.");
       }
     } catch {
-      setMessage("Network problem. Please try again.");
+      setError("Network problem. Please try again.");
     }
     setSaving(false);
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 text-left">
-      <label htmlFor="rename-room" className="block text-sm font-medium text-slate-700">
-        Room name
-      </label>
-      <div className="mt-1 flex gap-2">
-        <input
-          id="rename-room"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
-        />
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
-        >
-          {saving ? "Saving..." : "Rename"}
-        </button>
-      </div>
-      {message && (
-        <p role="status" className="mt-2 text-sm text-slate-600">
-          {message}
-        </p>
+    <div className="relative" onKeyDown={(e) => e.key === "Escape" && close()}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          setName(currentName);
+          setError("");
+          setOpen(!open);
+        }}
+        className="cs-btn cs-secondary px-3 text-xs"
+      >
+        ✎ Rename
+      </button>
+      {saved && <span role="status" className="absolute left-0 top-10 z-20 whitespace-nowrap rounded-lg bg-[#202A2E] px-3 py-1.5 text-xs text-white">✓ Name saved</span>}
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={close} />
+          <form onSubmit={handleSubmit} className="fixed left-3 right-3 top-16 z-20 rounded-xl border border-[#e4e1d8] bg-white p-4 shadow-xl sm:absolute sm:left-0 sm:right-auto sm:top-10 sm:w-80">
+            <label htmlFor="rename-room" className="block text-sm font-semibold">Rename room</label>
+            <input
+              id="rename-room"
+              autoFocus
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              aria-invalid={!valid}
+              className="mt-2 h-10 w-full rounded-lg border border-[#e4e1d8] px-3 text-sm outline-none focus:border-[#3D8277] focus:ring-2 focus:ring-[#DDEBE5]"
+            />
+            <p role={error ? "alert" : undefined} className={`mt-2 text-xs ${error ? "text-[#a8482f]" : "text-slate-500"}`}>
+              {error || "Use 3 to 80 characters."}
+            </p>
+            <div className="mt-3 flex justify-end gap-2">
+              <button type="button" onClick={close} disabled={saving} className="cs-btn px-3 text-sm disabled:opacity-50">Cancel</button>
+              <button type="submit" disabled={!valid || saving} className="cs-btn cs-primary px-4 text-sm">{saving ? "Saving…" : "Rename"}</button>
+            </div>
+          </form>
+        </>
       )}
-    </form>
+    </div>
   );
 }

@@ -5,7 +5,7 @@ export type TextChange = Partial<
   Pick<Styled, "font" | "size" | "bold" | "italic" | "underline" | "strike" | "align">
 > & { color?: string; textColor?: string };
 
-const COLORS = ["#241c3d", "#ffffff", "#6d28d9", "#dc2626", "#16a34a", "#2563eb"];
+const COLORS = ["#202A2E", "#ffffff", "#3D8277", "#dc2626", "#16a34a", "#2563eb"];
 const TOGGLES = [
   { key: "bold", label: "B", name: "Bold", look: "font-bold" },
   { key: "italic", label: "I", name: "Italic", look: "italic" },
@@ -18,7 +18,7 @@ const button = "h-8 min-w-8 rounded-lg px-2 text-sm text-slate-800";
 // Formatting for the selected text, shape or sticky note.
 export default function TextBar({ element, onChange }: { element: Styled; onChange: (change: TextChange) => void }) {
   const size = element.size ?? 18;
-  const look = (on: boolean) => `${button} ${on ? "bg-violet-600 !text-white" : "hover:bg-violet-50"}`;
+  const look = (on: boolean) => `${button} ${on ? "bg-[#3D8277] !text-white" : "hover:bg-[#F5F3ED]"}`;
   const resize = (step: number) => onChange({ size: Math.min(Math.max(size + step, 8), 200) });
 
   return (
@@ -27,7 +27,7 @@ export default function TextBar({ element, onChange }: { element: Styled; onChan
         aria-label="Font"
         value={element.font ?? "sans"}
         onChange={(e) => onChange({ font: e.target.value as Styled["font"] })}
-        className="h-8 rounded-lg border border-[#e6e1f3] px-2 text-sm text-slate-900"
+        className="h-8 rounded-lg border border-[#e4e1d8] px-2 text-sm text-slate-900"
       >
         <option value="sans">Sans</option>
         <option value="serif">Serif</option>

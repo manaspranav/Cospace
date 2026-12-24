@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import ArchiveButton from "@/components/ArchiveButton";
 import { auth } from "@/lib/auth";
 import type { BoardElement } from "@/lib/validation/board";
+import { canEditBoard, getAccessList } from "@/server/access";
 import { loadBoard } from "@/server/board";
 import { getWorkspaceRole } from "@/server/invitations";
 import { getWorkspaceName, listMembers } from "@/server/workspaces";
@@ -41,23 +42,32 @@ export default async function RoomPage({
   const name = (await getWorkspaceName(roomId)) ?? "Workspace";
   const members = await listMembers(roomId);
   const board = await loadBoard(roomId);
+  const canEdit = await canEditBoard(roomId, session.user.id);
+  const access = role === "owner" ? await getAccessList(roomId) : undefined;
 
   return (
     // Covers the whole window, including the site's navbar and footer.
-    <main className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-violet-50 lg:overflow-hidden">
-      <header className="m-3 mb-0 flex items-center gap-3 rounded-2xl bg-white px-4 py-2 shadow-sm">
-        <Link
-          href="/workspaces"
-          aria-label="Back to my workspaces"
-          className="rounded-lg px-2 py-1 text-lg text-slate-600 hover:bg-slate-100"
-        >
-          ←
-        </Link>
-        <span className="hidden font-bold text-violet-700 sm:inline">CoSpace</span>
-        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{name}</h1>
+    <main className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#F5F3ED] text-[#202A2E] lg:overflow-hidden">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[#e4e1d8] bg-white px-3">
+        <Link href="/workspaces" aria-label="Back to my workspaces" className="cs-btn px-2.5 py-1">←</Link>
+        <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-[#3D8277] text-sm font-bold text-white">C</span>
+        <span className="hidden text-base font-semibold tracking-tight sm:inline">CoSpace</span>
+        <div className="flex min-w-0 flex-1 items-center gap-2 border-l border-[#e4e1d8] pl-3">
+          <h1 className="truncate text-sm font-medium">{name}</h1>
+          {role === "owner" && (
+            <RenameRoom roomId={roomId} currentName={name} />
+          )}
+        </div>
+        <ul aria-label="Room members" className="hidden -space-x-2 sm:flex">
+          {members.slice(0, 4).map((member) => (
+            <li key={member.userId} title={member.name} className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#DDEBE5] text-xs font-semibold text-[#2c6158]">
+              {member.name.slice(0, 1).toUpperCase()}
+            </li>
+          ))}
+          {members.length > 4 && <li className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#F5F3ED] text-xs">+{members.length - 4}</li>}
+        </ul>
         <SharePanel>
-          {role === "owner" && <RenameRoom roomId={roomId} currentName={name} />}
-          <MemberList roomId={roomId} members={members} canRemove={role === "owner"} />
+          <MemberList roomId={roomId} members={members} access={access} />
           {/* The key clears the link on screen when the member count changes. */}
           {role === "owner" && <InvitePanel key={members.length} roomId={roomId} />}
           {role === "owner" && (
@@ -68,22 +78,21 @@ export default async function RoomPage({
         </SharePanel>
       </header>
 
-      <div className="flex flex-col gap-3 p-3 lg:min-h-0 lg:flex-1 lg:flex-row">
-        {/* The dotted area around the board. */}
-        <section className="min-w-0 flex-1 rounded-2xl bg-white bg-[radial-gradient(#c4b5fd_1px,transparent_1px)] bg-[size:20px_20px] px-4 pb-4 lg:overflow-auto">
-          <div className="w-full">
+      <div className="flex flex-col lg:min-h-0 lg:flex-1 lg:flex-row">
+        <section className="h-[calc(100dvh-3.5rem)] min-w-0 shrink-0 lg:h-auto lg:flex-1">
             <Board
               roomId={roomId}
+              initialCanEdit={canEdit}
               initialElements={board.elements as BoardElement[]}
               initialVersion={board.version}
               initialBackground={board.background}
+              initialEditors={board.editors}
             />
-          </div>
         </section>
 
         {/* People now; the video call will join this panel later. */}
-        <aside className="rounded-2xl bg-white p-4 shadow-sm lg:w-64 lg:overflow-y-auto">
-          <h2 className="text-sm font-semibold text-slate-900">People here</h2>
+        <aside className="border-l border-[#e4e1d8] bg-white p-4 lg:w-60 lg:overflow-y-auto">
+          <h2 className="text-sm font-semibold text-slate-900">Collaborating now</h2>
           <OnlineList roomId={roomId} />
         </aside>
       </div>

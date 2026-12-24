@@ -2,8 +2,8 @@ import type { BoardElement } from "@/lib/validation/board";
 
 export type StyleChange = { color?: string; fill?: string; width?: number; opacity?: number; dashed?: true };
 
-const COLORS = ["#241c3d", "#ffffff", "#6d28d9", "#dc2626", "#16a34a", "#2563eb", "#fde68a", "#fbcfe8", "#bfdbfe", "#bbf7d0"];
-const select = "h-8 rounded-lg border border-[#e6e1f3] px-2 text-sm text-slate-900";
+const COLORS = ["#202A2E", "#ffffff", "#3D8277", "#dc2626", "#16a34a", "#2563eb", "#fde68a", "#fbcfe8", "#bfdbfe", "#bbf7d0"];
+const select = "h-8 rounded-lg border border-[#e4e1d8] px-2 text-sm text-slate-900";
 
 function Swatches({ name, value, onPick }: { name: string; value?: string; onPick: (color: string) => void }) {
   return (
@@ -17,7 +17,7 @@ function Swatches({ name, value, onPick }: { name: string; value?: string; onPic
           aria-pressed={value === color}
           onClick={() => onPick(color)}
           style={{ backgroundColor: color }}
-          className={`h-5 w-5 rounded-full border border-slate-300 ${value === color ? "ring-2 ring-violet-600" : ""}`}
+          className={`h-5 w-5 rounded-full border border-slate-300 ${value === color ? "ring-2 ring-[#3D8277]" : ""}`}
         />
       ))}
     </span>
@@ -33,7 +33,7 @@ export default function StyleBar({ element, onChange }: { element: BoardElement;
       {element.type === "rect" && (
         <>
           <Swatches name="Fill" value={element.fill} onPick={(fill) => onChange({ fill })} />
-          <button type="button" onClick={() => onChange({ fill: undefined })} className="rounded-lg px-2 py-1 text-xs text-slate-800 hover:bg-violet-50">
+          <button type="button" onClick={() => onChange({ fill: undefined })} className="rounded-lg px-2 py-1 text-xs text-slate-800 hover:bg-[#F5F3ED]">
             No fill
           </button>
         </>

@@ -20,7 +20,7 @@ export default function SharePanel({ children }: { children: ReactNode }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="rounded-xl bg-violet-600 px-5 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+        className="h-9 rounded-lg bg-[#3D8277] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#326b62]"
       >
         Share
       </button>
@@ -31,7 +31,7 @@ export default function SharePanel({ children }: { children: ReactNode }) {
         <aside
           role="dialog"
           aria-label="Share and settings"
-          className="absolute inset-y-0 right-0 w-full max-w-sm overflow-y-auto bg-white p-6 text-center shadow-2xl"
+          className="absolute inset-y-0 right-0 w-full max-w-sm overflow-y-auto bg-white p-6 shadow-2xl"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-900">Share and settings</h2>

@@ -56,7 +56,7 @@ export default function Shape({ roomId, element }: { roomId: string; element: Bo
           <foreignObject x={box.x} y={box.y} width={Math.max(box.w, 0)} height={Math.max(box.h, 0)} pointerEvents="none">
             <div
               className="flex h-full select-none items-center overflow-hidden whitespace-pre-wrap break-words p-2 leading-tight"
-              style={{ ...textCss(element), color: element.textColor ?? "#241c3d", fontSize: element.size ?? 18 }}
+              style={{ ...textCss(element), color: element.textColor ?? "#202A2E", fontSize: element.size ?? 18 }}
             >
               <span className="w-full" style={{ textAlign: element.align ?? "center" }}>{element.text}</span>
             </div>

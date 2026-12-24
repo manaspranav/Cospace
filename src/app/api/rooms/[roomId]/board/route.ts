@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { rejectUntrustedOrigin } from "@/lib/security/request";
 import { saveBoardSchema } from "@/lib/validation/board";
 import { loadBoard, saveBackground, saveBoard } from "@/server/board";
+import { canEditBoard } from "@/server/access";
 import { getWorkspaceRole } from "@/server/invitations";
 
 type Context = { params: Promise<{ roomId: string }> };
@@ -24,6 +25,17 @@ async function memberRoom({ params }: Context): Promise<string | Response> {
   if (!/^[a-f0-9]{12}$/.test(roomId)) return fail(404, "Room not found.");
   if ((await getWorkspaceRole(roomId, session.user.id)) === null) {
     return fail(404, "Room not found.");
+  }
+  return roomId;
+}
+
+// Like memberRoom, but also refuses view-only members.
+async function editorRoom(context: Context): Promise<string | Response> {
+  const roomId = await memberRoom(context);
+  if (roomId instanceof Response) return roomId;
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session || !(await canEditBoard(roomId, session.user.id))) {
+    return fail(403, "You can view this board but not edit it.");
   }
   return roomId;
 }
@@ -52,13 +64,15 @@ export async function GET(request: Request, context: Context) {
     const roomId = await memberRoom(context);
     if (roomId instanceof Response) return roomId;
 
+    const session = await auth.api.getSession({ headers: await headers() });
+    const canEdit = !!session && (await canEditBoard(roomId, session.user.id));
     const board = await loadBoard(roomId);
     // ?since=N means "I already have version N": skip the drawing if nothing is newer.
     const since = new URL(request.url).searchParams.get("since");
     const unchanged = since !== null && Number(since) >= board.version;
 
     return Response.json(unchanged ? { version: board.version } : board, {
-      headers: { "Cache-Control": "no-store" },
+      headers: { "Cache-Control": "no-store", "X-Can-Edit": String(canEdit) },
     });
   } catch (error) {
     console.error("[board] load failed", error);
@@ -71,7 +85,7 @@ export async function PUT(request: Request, context: Context) {
   if (blocked) return blocked;
 
   try {
-    const roomId = await memberRoom(context);
+    const roomId = await editorRoom(context);
     if (roomId instanceof Response) return roomId;
 
     const text = await readLimitedText(request);
@@ -87,11 +101,13 @@ export async function PUT(request: Request, context: Context) {
     const parsed = saveBoardSchema.safeParse(data);
     if (!parsed.success) return fail(400, "Invalid drawing data.");
 
-    const version = await saveBoard(roomId, parsed.data.elements, parsed.data.version);
+    const session = await auth.api.getSession({ headers: await headers() });
+    const version = await saveBoard(roomId, parsed.data.elements, parsed.data.version, session?.user.name);
     if (version === null) {
       return fail(409, "Someone else changed the board. Reload to see it.");
     }
-    return Response.json({ version });
+    const { editors } = await loadBoard(roomId);
+    return Response.json({ version, ...(editors && { editors }) });
   } catch (error) {
     console.error("[board] save failed", error);
     return fail(500, "Could not save the board.");
@@ -103,7 +119,7 @@ export async function PATCH(request: Request, context: Context) {
   if (blocked) return blocked;
 
   try {
-    const roomId = await memberRoom(context);
+    const roomId = await editorRoom(context);
     if (roomId instanceof Response) return roomId;
 
     const text = await readLimitedText(request);

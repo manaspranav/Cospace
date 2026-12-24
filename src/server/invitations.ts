@@ -101,10 +101,17 @@ export async function acceptInvitation(
       if (membership.rowCount) {
         // Already in: nothing to add, and no use is consumed.
         result = { workspaceId, alreadyMember: true };
-      } else if (invitation.usable) {
+      } else if (
+        invitation.usable &&
+        // A blocked user gets the same answer as for a bad link.
+        !(await client.query("SELECT 1 FROM workspace_block WHERE workspace_id = $1 AND user_id = $2", [
+          workspaceId,
+          userId,
+        ])).rowCount
+      ) {
         const inserted = await client.query(
-          `INSERT INTO workspace_member (workspace_id, user_id, role)
-           VALUES ($1, $2, 'member')
+          `INSERT INTO workspace_member (workspace_id, user_id, role, can_edit)
+           SELECT id, $2, 'member', new_members_can_edit FROM workspace WHERE id = $1
            ON CONFLICT DO NOTHING`,
           [workspaceId, userId]
         );

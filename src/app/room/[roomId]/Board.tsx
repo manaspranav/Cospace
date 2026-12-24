@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import type { Editors } from "@/lib/board-editors";
 import { cloneAll, withGroups } from "@/lib/board-groups";
 import { boundsOf, center, fitTo, resizeBox, type Point } from "@/lib/board-geometry";
 import { around, snap, type Guides } from "@/lib/board-guides";
@@ -10,6 +11,8 @@ import { mergeChanges } from "@/lib/board-merge";
 import type { ShapeName } from "@/lib/board-shapes";
 import { MAX_IMAGE_BYTES } from "@/lib/image-type";
 import type { BoardElement } from "@/lib/validation/board";
+import EditorTag from "./editor/EditorTag";
+import HistoryPanel from "./editor/HistoryPanel";
 import Shape, { textCss } from "./editor/Shape";
 import StyleBar, { type StyleChange } from "./editor/StyleBar";
 import TextBar, { type TextChange } from "./editor/TextBar";
@@ -34,11 +37,15 @@ export default function Board({
   initialElements,
   initialVersion,
   initialBackground = "dots",
+  initialCanEdit,
+  initialEditors = {},
 }: {
   roomId: string;
   initialElements: BoardElement[];
   initialVersion: number;
   initialBackground?: string;
+  initialCanEdit: boolean;
+  initialEditors?: Editors;
 }) {
   const [background, setBackground] = useState(initialBackground);
   const [elements, setElements] = useState(initialElements);
@@ -55,7 +62,7 @@ export default function Board({
   const draggedRef = useRef<BoardElement[]>([]);
   const [guides, setGuides] = useState<Guides>({});
   const [tool, setTool] = useState<Tool>("select");
-  const [color, setColor] = useState("#6d28d9");
+  const [color, setColor] = useState("#3D8277");
   const [shape, setShape] = useState<ShapeName>("rectangle");
   // The colour being tried out in the picker for a selected object.
   const [picking, setPicking] = useState<{ id: string; color: string } | null>(null);
@@ -64,11 +71,16 @@ export default function Board({
   const copied = useRef<BoardElement[]>([]);
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
   const [size, setSize] = useState({ w: 800, h: 500 });
-  const [status, setStatus] = useState("Saved");
+  const [status, setStatus] = useState(initialCanEdit ? "Saved" : "View only");
   const [lost, setLost] = useState(false);
   // The object being typed into. A new text object is only added once it has words.
   const [editing, setEditing] = useState<{ element: BoardElement; isNew: boolean } | null>(null);
   const cancelTyping = useRef(false);
+  // The owner can change this at any time. The server enforces it as well.
+  const [canEdit, setCanEdit] = useState(initialCanEdit);
+  const locked = lost || !canEdit;
+  const [editors, setEditors] = useState(initialEditors);
+  const [showHistory, setShowHistory] = useState(false);
 
   // Refs hold the newest values, which background saving and checking need.
   const draftRef = useRef<BoardElement | null>(null);
@@ -92,6 +104,25 @@ export default function Board({
         return false;
       }
       if (!res.ok) return false;
+      const allowed = res.headers.get("X-Can-Edit") !== "false";
+      setCanEdit(allowed);
+      if (!allowed) {
+        // Drop anything unsaved or half done: it can no longer be saved.
+        clearTimeout(timer.current);
+        latest.current = saved.current;
+        setElements(saved.current);
+        dragRef.current = null;
+        draftRef.current = null;
+        setDraft(null);
+        setDragged([]);
+        setSelection([]);
+        setEditing(null);
+        setPast([]);
+        setFuture([]);
+        setStatus("View only");
+      } else {
+        setStatus((status) => (status === "View only" ? "Saved" : status));
+      }
       const data = await res.json();
 
       // Ignore old answers, and ones that arrive in the middle of a save.
@@ -108,6 +139,7 @@ export default function Board({
       latest.current = next;
       setElements(next);
       setBackground(data.background ?? "dots");
+      setEditors(data.editors ?? {});
       return true;
     },
     [roomId]
@@ -162,6 +194,7 @@ export default function Board({
         }
         version.current = data.version;
         saved.current = sending;
+        setEditors(data.editors ?? {});
       }
       setStatus("Saved");
     } catch {
@@ -172,7 +205,7 @@ export default function Board({
   }
 
   async function chooseBackground(next: string) {
-    if (lost || next === background) return;
+    if (locked || next === background) return;
     const before = background;
     setBackground(next);
     try {
@@ -246,7 +279,7 @@ export default function Board({
 
   // A new change: remember it so Undo can reverse it.
   function change(next: BoardElement[]) {
-    if (lost) return;
+    if (locked) return;
     const step = { before: latest.current, after: next };
     setPast((steps) => [...steps.slice(-49), step]);
     setFuture([]);
@@ -256,7 +289,7 @@ export default function Board({
   // Undo and redo only touch my own change, keeping what others have done since.
   function undo() {
     const step = past.at(-1);
-    if (!step || lost || dragRef.current) return;
+    if (!step || locked || dragRef.current) return;
     setPast(past.slice(0, -1));
     setFuture([...future, step]);
     apply(mergeChanges(step.after, step.before, latest.current));
@@ -264,7 +297,7 @@ export default function Board({
 
   function redo() {
     const step = future.at(-1);
-    if (!step || lost || dragRef.current) return;
+    if (!step || locked || dragRef.current) return;
     setFuture(future.slice(0, -1));
     setPast([...past, step]);
     apply(mergeChanges(step.before, step.after, latest.current));
@@ -278,7 +311,7 @@ export default function Board({
 
   // Uploads the file first, then places it in the middle of the screen.
   async function addImage(file: File) {
-    if (lost) return;
+    if (locked) return;
     if (file.size > MAX_IMAGE_BYTES) return setStatus("Images must be 5 MB or smaller.");
     setStatus("Uploading image...");
     try {
@@ -330,7 +363,7 @@ export default function Board({
 
   // Adds slightly offset copies on top, and selects them.
   function addCopies(originals: BoardElement[]) {
-    if (lost || originals.length === 0) return [];
+    if (locked || originals.length === 0) return [];
     if (latest.current.length + originals.length > 2000) {
       setStatus("The board is full.");
       return [];
@@ -348,11 +381,16 @@ export default function Board({
 
   // Puts a template in the middle of what is on screen, ready to be dragged.
   function insert(template: BoardElement[]) {
-    if (lost) return;
+    if (locked) return;
     if (latest.current.length + template.length > 2000) return setStatus("The board is full.");
     const whole = around(template.map(boundsOf));
-    const dx = Math.round(view.x + size.w / view.zoom / 2 - whole.x - whole.w / 2);
-    const dy = Math.round(view.y + size.h / view.zoom / 2 - whole.y - whole.h / 2);
+    // Empty board: the middle of the screen. Otherwise to the right of everything,
+    // so existing work is never covered.
+    const used = latest.current.length > 0 ? around(latest.current.map(boundsOf)) : null;
+    const dx = Math.round(used ? used.x + used.w + 120 - whole.x : view.x + size.w / view.zoom / 2 - whole.x - whole.w / 2);
+    const dy = Math.round(used ? used.y - whole.y : view.y + size.h / view.zoom / 2 - whole.y - whole.h / 2);
+    // Scroll to the new objects.
+    if (used) setView((v) => ({ ...v, x: whole.x + dx - 60, y: whole.y + dy - 100 }));
     const top = topLayer(latest.current);
     const added = cloneAll(template, newId).map((item, i) => {
       const box = boundsOf(item);
@@ -485,9 +523,9 @@ export default function Board({
     const from = pointFrom(e);
     const target = e.target as Element;
 
-    if (tool === "hand" || e.button === 1) {
+    if (tool === "hand" || e.button === 1 || !canEdit) {
       dragRef.current = { kind: "pan", client: [e.clientX, e.clientY], origin: [view.x, view.y] };
-    } else if (lost) {
+    } else if (locked) {
       return;
     } else if (tool === "select") {
       const handle = target.closest("[data-handle]")?.getAttribute("data-handle");
@@ -516,7 +554,7 @@ export default function Board({
     } else if (tool === "sticky") {
       e.preventDefault();
       const note: BoardElement = {
-        id: newId(), type: "rect", shape: "sticky", color: "#241c3d", fill: "#fde68a", width: 0,
+        id: newId(), type: "rect", shape: "sticky", color: "#202A2E", fill: "#fde68a", width: 0,
         x: from[0] - 90, y: from[1] - 90, w: 180, h: 180, size: 18,
       };
       add(note);
@@ -624,25 +662,31 @@ export default function Board({
     draft?.id === item.id ? draft : (dragged.find((other) => other.id === item.id) ?? item)
   );
   if (draft && !elements.some((item) => item.id === draft.id)) visible.push(draft);
-  const chosen = tool === "select" ? visible.find((item) => item.id === selected) : undefined;
+  const chosen = !locked && tool === "select" ? visible.find((item) => item.id === selected) : undefined;
   const box = chosen && boundsOf(chosen);
   const unit = 1 / view.zoom; // one screen pixel, in board units
   const typed = editing && (visible.find((item) => item.id === editing.element.id) ?? editing.element);
   const typedBox = typed && boundsOf(typed);
 
-  const button = "rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-40";
-  const plain = `${button} text-slate-800 hover:bg-violet-50`;
-  const bar = "flex flex-wrap items-center gap-1 rounded-2xl bg-white p-1.5 shadow-md";
+  const plain = "cs-btn px-3 py-1.5 text-sm disabled:opacity-40";
+  const bar = "flex flex-wrap items-center gap-1 rounded-xl border border-[#e4e1d8] bg-white p-1.5 shadow-md";
+  // Where the floating selection toolbar goes, in screen pixels.
+  const boxes = !locked && tool === "select" && dragged.length === 0 ? visible.filter((item) => ids.includes(item.id)).map((item) => boundsOf(item)) : [];
+  const pickedTop = (Math.min(...boxes.map((b) => b.y)) - view.y) * view.zoom;
+  const pickedBottom = (Math.max(...boxes.map((b) => b.y + b.h)) - view.y) * view.zoom;
+  const pickedLeft = (Math.min(...boxes.map((b) => b.x)) - view.x) * view.zoom;
+  const above = pickedTop > 190;
 
   return (
-    <div className="flex gap-2 pt-4">
-      <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} background={background} onBackground={chooseBackground} onImage={addImage} />
+    <div className="flex h-full min-h-[30rem]">
+      {canEdit && <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} background={background} onBackground={chooseBackground} onImage={addImage} />}
 
       <div className="relative min-w-0 flex-1">
-      <div className={bar}>
+      <div className={`${bar} absolute left-3 top-3 z-[2] max-w-[calc(100%-1.5rem)]`}>
         <input
           ref={colorRef}
           type="color"
+          disabled={locked}
           aria-label="Colour"
           value={
             !chosen
@@ -659,39 +703,23 @@ export default function Board({
           }}
           className="h-8 w-10 cursor-pointer"
         />
-        {tool === "select" && ids.length > 0 && (
-          <>
-            <button type="button" onClick={copy} title="Ctrl + C, then Ctrl + V" className={plain}>Copy</button>
-            <button type="button" onClick={duplicate} title="Ctrl + D" className={plain}>Duplicate</button>
-            <button type="button" onClick={() => arrange(true)} title="Ctrl + ]" className={plain}>To front</button>
-            <button type="button" onClick={() => arrange(false)} title="Ctrl + [" className={plain}>To back</button>
-            {ids.length > 1 && <button type="button" onClick={group} title="Ctrl + G" className={plain}>Group</button>}
-            {elements.some((item) => ids.includes(item.id) && item.groupId) && (
-              <button type="button" onClick={ungroup} title="Ctrl + Shift + G" className={plain}>Ungroup</button>
-            )}
-            <button type="button" onClick={remove} className={`${button} text-red-700 hover:bg-red-50`}>Delete</button>
-          </>
-        )}
-        <button type="button" onClick={undo} disabled={lost || past.length === 0} className={plain}>Undo</button>
-        <button type="button" onClick={redo} disabled={lost || future.length === 0} className={plain}>Redo</button>
+        <button type="button" onClick={undo} disabled={locked || past.length === 0} className={plain}>Undo</button>
+        <button type="button" onClick={redo} disabled={locked || future.length === 0} className={plain}>Redo</button>
         <button
-          type="button"
+          type="button" data-danger
           onClick={() => window.confirm("Clear the whole board for everyone?") && change([])}
-          disabled={lost || elements.length === 0}
+          disabled={locked || elements.length === 0}
           className={plain}
         >
           Clear
         </button>
+        <button type="button" aria-pressed={showHistory} onClick={() => setShowHistory(!showHistory)} className={`${plain} cs-toggle`}>
+          {showHistory ? "✓ Hide edit history" : "Show edit history"}
+        </button>
         <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
       </div>
 
-      {chosen && (chosen.type === "rect" || chosen.type === "text") && (chosen.type === "text" || chosen.shape === "sticky" || chosen.text) && (
-        <TextBar element={chosen} onChange={(style) => restyle(chosen.id, style)} />
-      )}
-
-      {chosen && <StyleBar element={chosen} onChange={(style) => paint(chosen.id, style)} />}
-
-      <div className="relative">
+      <div className="relative h-full overflow-hidden">
       <svg
         ref={svgRef}
         viewBox={`${view.x} ${view.y} ${size.w / view.zoom} ${size.h / view.zoom}`}
@@ -703,19 +731,19 @@ export default function Board({
         onDoubleClick={(e) => {
           const id = (e.target as Element).closest("[data-id]")?.getAttribute("data-id") ?? selected;
           const item = latest.current.find((element) => element.id === id);
-          if (lost || tool !== "select" || (item?.type !== "rect" && item?.type !== "text")) return;
+          if (locked || tool !== "select" || (item?.type !== "rect" && item?.type !== "text")) return;
           type(item);
         }}
-        className={`mt-3 block h-[calc(100dvh-13rem)] min-h-96 w-full touch-none rounded-xl border border-violet-100 ${
+        className={`block h-full w-full touch-none ${
           tool === "hand" ? "cursor-grab" : tool === "select" ? "cursor-default" : "cursor-crosshair"
         }`}
       >
         <defs>
           <pattern id="dots" width={24} height={24} patternUnits="userSpaceOnUse">
-            <circle cx={1.5} cy={1.5} r={1.5} fill="#d6ccf5" />
+            <circle cx={1.5} cy={1.5} r={1.5} fill="#d5d1c4" />
           </pattern>
           <pattern id="grid" width={24} height={24} patternUnits="userSpaceOnUse">
-            <path d="M 24 0 H 0 V 24" fill="none" stroke="#e6e1f3" strokeWidth={1} />
+            <path d="M 24 0 H 0 V 24" fill="none" stroke="#e9e6dc" strokeWidth={1} />
           </pattern>
         </defs>
         <rect
@@ -728,9 +756,16 @@ export default function Board({
         {(background === "dots" || background === "grid") && (
           <rect x={view.x} y={view.y} width={size.w / view.zoom} height={size.h / view.zoom} fill={`url(#${background})`} />
         )}
-        {inLayerOrder(visible).map((item) => (
-          <Shape key={item.id} roomId={roomId} element={item.id === typed?.id && (item.type === "rect" || item.type === "text") ? { ...item, text: "" } : item} />
-        ))}
+        {inLayerOrder(visible).map((item) => {
+          const by = editors[item.id];
+          return (
+            <g key={item.id}>
+              {/* Shown by the browser when the pointer rests on the object. */}
+              {by && <title suppressHydrationWarning>{`Last edited by ${by.name}, ${new Date(by.at).toLocaleString()}`}</title>}
+              <Shape roomId={roomId} element={item.id === typed?.id && (item.type === "rect" || item.type === "text") ? { ...item, text: "" } : item} />
+            </g>
+          );
+        })}
         {tool === "select" && ids.length > 1 &&
           visible.filter((item) => ids.includes(item.id)).map((item) => {
             const outline = boundsOf(item);
@@ -743,19 +778,19 @@ export default function Board({
                 height={outline.h}
                 transform={`rotate(${item.rotation ?? 0} ${center(outline).join(" ")})`}
                 fill="none"
-                stroke="#6d28d9"
+                stroke="#3D8277"
                 strokeWidth={1.5 * unit}
                 strokeDasharray={5 * unit}
                 pointerEvents="none"
               />
             );
           })}
-        <g stroke="#ec4899" strokeWidth={unit} pointerEvents="none">
+        <g stroke="#D98265" strokeWidth={unit} pointerEvents="none">
           {guides.x !== undefined && <line x1={guides.x} x2={guides.x} y1={view.y} y2={view.y + size.h / view.zoom} />}
           {guides.y !== undefined && <line y1={guides.y} y2={guides.y} x1={view.x} x2={view.x + size.w / view.zoom} />}
         </g>
         {chosen && box && (
-          <g transform={`rotate(${chosen.rotation ?? 0} ${center(box).join(" ")})`} stroke="#6d28d9" strokeWidth={1.5 * unit} fill="#fff">
+          <g transform={`rotate(${chosen.rotation ?? 0} ${center(box).join(" ")})`} stroke="#3D8277" strokeWidth={1.5 * unit} fill="#fff">
             <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="none" pointerEvents="none" />
             <circle data-handle="rotate" cx={box.x + box.w / 2} cy={box.y - 24 * unit} r={7 * unit} className="cursor-grab" />
             {(["nw", "ne", "sw", "se"] as const).map((corner) => (
@@ -772,7 +807,54 @@ export default function Board({
             ))}
           </g>
         )}
+        {/* Floating name tags, drawn last so that nothing covers them. */}
+        {visible.map((item) => {
+          const by = editors[item.id];
+          if (!by || !showHistory) return null;
+          const tag = boundsOf(item);
+          return <EditorTag key={item.id} name={by.name} x={tag.x + tag.w} y={tag.y} unit={unit} />;
+        })}
       </svg>
+
+      {boxes.length > 0 && !typed && (
+        <div
+          className="absolute z-[1] flex w-max max-w-[min(30rem,100%)] flex-col items-start gap-1"
+          style={{
+            left: Math.max(8, Math.min(pickedLeft, size.w - 480)),
+            top: above ? pickedTop - 48 : Math.max(70, Math.min(pickedBottom + 16, size.h - 170)),
+            transform: above ? "translateY(-100%)" : undefined,
+          }}
+        >
+          <div className={bar}>
+            <button type="button" onClick={copy} title="Ctrl + C, then Ctrl + V" className={plain}>Copy</button>
+            <button type="button" onClick={duplicate} title="Ctrl + D" className={plain}>Duplicate</button>
+            <button type="button" onClick={() => arrange(true)} title="Ctrl + ]" className={plain}>To front</button>
+            <button type="button" onClick={() => arrange(false)} title="Ctrl + [" className={plain}>To back</button>
+            {ids.length > 1 && <button type="button" onClick={group} title="Ctrl + G" className={plain}>Group</button>}
+            {elements.some((item) => ids.includes(item.id) && item.groupId) && (
+              <button type="button" onClick={ungroup} title="Ctrl + Shift + G" className={plain}>Ungroup</button>
+            )}
+            <button type="button" onClick={remove} data-danger className={plain}>Delete</button>
+          </div>
+      {chosen && (chosen.type === "rect" || chosen.type === "text") && (chosen.type === "text" || chosen.shape === "sticky" || chosen.text) && (
+        <TextBar element={chosen} onChange={(style) => restyle(chosen.id, style)} />
+      )}
+
+      {chosen && <StyleBar element={chosen} onChange={(style) => paint(chosen.id, style)} />}
+
+        </div>
+      )}
+
+      {showHistory && (
+        <HistoryPanel
+          elements={elements}
+          editors={editors}
+          onPick={(picked) => {
+            setTool("select");
+            setSelection(picked);
+          }}
+        />
+      )}
 
       {typed && typedBox && (typed.type === "rect" || typed.type === "text") && (
         <textarea
@@ -790,18 +872,18 @@ export default function Board({
             e.preventDefault();
             e.currentTarget.blur();
           }}
-          className={`absolute resize-none overflow-hidden rounded bg-transparent leading-tight outline-2 outline-violet-600 ${
+          className={`absolute resize-none overflow-hidden rounded bg-transparent leading-tight outline-2 outline-[#3D8277] ${
             typed.type === "rect" ? "p-2" : "whitespace-nowrap"
           }`}
           style={{
             left: (typedBox.x - view.x) * view.zoom,
-            top: (typedBox.y - view.y) * view.zoom + 12, // 12px is the gap above the board
+            top: (typedBox.y - view.y) * view.zoom,
             width: typed.type === "rect" ? typedBox.w * view.zoom : Math.max(typedBox.w * view.zoom, 240),
             height: typedBox.h * view.zoom,
             fontSize: (typed.size ?? 18) * view.zoom,
             ...textCss(typed),
             textAlign: typed.type === "rect" ? (typed.align ?? "center") : "left",
-            color: typed.type === "rect" ? (typed.textColor ?? "#241c3d") : typed.color,
+            color: typed.type === "rect" ? (typed.textColor ?? "#202A2E") : typed.color,
             transform: `rotate(${typed.rotation ?? 0}deg)`,
           }}
         />

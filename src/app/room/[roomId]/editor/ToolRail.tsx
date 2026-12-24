@@ -1,22 +1,24 @@
 import { useRef, useState } from "react";
+import Icon from "./Icon";
 import { SHAPES, shapePath, type ShapeName } from "@/lib/board-shapes";
-import { TEMPLATES } from "@/lib/board-templates";
+import TemplateGallery from "./TemplateGallery";
 import type { BoardElement } from "@/lib/validation/board";
 
 export type Tool = "select" | "hand" | "pen" | "line" | "arrow" | "rect" | "text" | "sticky";
 
-const RAIL: { id: Tool; label: string; icon: string; key: string }[] = [
-  { id: "select", label: "Select", icon: "➤", key: "V" },
-  { id: "hand", label: "Hand", icon: "✋", key: "H" },
-  { id: "pen", label: "Draw", icon: "✎", key: "P" },
-  { id: "rect", label: "Elements", icon: "◆", key: "R" },
-  { id: "text", label: "Text", icon: "T", key: "T" },
-  { id: "sticky", label: "Sticky", icon: "▤", key: "S" },
+const RAIL: { id: Tool; label: string; key: string }[] = [
+  { id: "select", label: "Select", key: "V" },
+  { id: "hand", label: "Hand", key: "H" },
+  { id: "pen", label: "Draw", key: "P" },
+  { id: "rect", label: "Elements", key: "R" },
+  { id: "arrow", label: "Arrow", key: "A" },
+  { id: "text", label: "Text", key: "T" },
+  { id: "sticky", label: "Sticky", key: "S" },
 ];
 
 export const BACKGROUNDS = [
-  { id: "dots", label: "Dots", color: "#faf9ff" },
-  { id: "grid", label: "Grid", color: "#faf9ff" },
+  { id: "dots", label: "Dots", color: "#FBFAF6" },
+  { id: "grid", label: "Grid", color: "#FBFAF6" },
   { id: "plain", label: "Plain white", color: "#ffffff" },
   { id: "lavender", label: "Lavender", color: "#ece7fb" },
   { id: "cream", label: "Cream", color: "#fdf6dc" },
@@ -63,13 +65,20 @@ export default function ToolRail({
     })),
     { id: "line", label: "Line", path: "M 6 34 L 34 6", active: tool === "line", pick: () => onTool("line") },
     { id: "arrow", label: "Arrow", path: "M 6 34 L 34 6 M 20 6 H 34 V 20", active: tool === "arrow", pick: () => onTool("arrow") },
+      ...(["pen", "text", "sticky"] as const).map((id) => ({
+      id: id as string,
+      label: { pen: "Draw", text: "Text", sticky: "Sticky note" }[id],
+      path: { pen: "M6 30C12 6 20 40 34 10", text: "M8 10V7h24v3M20 7v27", sticky: "M7 7h26v18l-8 8H7z" }[id],
+      active: tool === id,
+      pick: () => onTool(id),
+    })),
   ].filter((item) => item.label.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
-    <div className="flex shrink-0 gap-2">
-      <nav aria-label="Tools" className="flex w-[76px] flex-col items-center gap-1 rounded-2xl bg-[#221a3a] py-2">
+    <div className="flex shrink-0">
+      <nav aria-label="Tools" className="flex w-[72px] flex-col items-center gap-1 overflow-y-auto bg-[#202A2E] py-3">
         {RAIL.map((item) => {
-          const active = !panel && (item.id === "rect" ? open : tool === item.id);
+          const active = !panel && (item.id === "rect" ? open && tool !== "arrow" : tool === item.id);
           return (
             <button
               key={item.id}
@@ -80,9 +89,9 @@ export default function ToolRail({
                 setPanel(null);
                 onTool(item.id);
               }}
-              className={`h-[62px] w-16 rounded-xl text-[11px] font-medium text-white ${active ? "bg-violet-700" : "hover:bg-white/10"}`}
+              className={`h-14 w-16 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-white ${active ? "bg-[#DDEBE5] !text-[#202A2E]" : "hover:bg-white/10"}`}
             >
-              <span aria-hidden className="block text-xl">{item.icon}</span>
+              <Icon name={item.id as "select"} />
               {item.label}
             </button>
           );
@@ -90,9 +99,9 @@ export default function ToolRail({
         <button
           type="button"
           onClick={() => fileInput.current?.click()}
-          className="h-[62px] w-16 rounded-xl text-[11px] font-medium text-white hover:bg-white/10"
+          className="h-14 w-16 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-white hover:bg-white/10"
         >
-          <span aria-hidden className="block text-xl">▣</span>
+          <Icon name="image" />
           Image
         </button>
         <input
@@ -108,8 +117,8 @@ export default function ToolRail({
         />
         {(
           [
-            { id: "templates", label: "Templates", icon: "▦" },
-            { id: "backgrounds", label: "Backgrounds", icon: "▨" },
+            { id: "templates", label: "Templates" },
+            { id: "backgrounds", label: "Backgrounds" },
           ] as const
         ).map((item) => (
           <button
@@ -120,35 +129,26 @@ export default function ToolRail({
               setPanel(panel === item.id ? null : item.id);
               onTool("select");
             }}
-            className={`h-[62px] w-16 rounded-xl text-[10px] font-medium text-white ${panel === item.id ? "bg-violet-700" : "hover:bg-white/10"}`}
+            className={`h-14 w-16 shrink-0 rounded-lg transition-colors text-[10px] font-medium text-white ${panel === item.id ? "bg-[#DDEBE5] !text-[#202A2E]" : "hover:bg-white/10"}`}
           >
-            <span aria-hidden className="block text-xl">{item.icon}</span>
+            <Icon name={item.id as "select"} />
             {item.label}
           </button>
         ))}
       </nav>
 
       {panel === "templates" && (
-        <div className="flex w-56 flex-col gap-2 rounded-2xl border border-[#e6e1f3] bg-white p-3">
-          <h3 className="text-sm font-semibold text-slate-900">Templates</h3>
-          {TEMPLATES.map((template) => (
-            <button
-              key={template.name}
-              type="button"
-              onClick={() => {
-                setPanel(null);
-                onTemplate(template.elements);
-              }}
-              className="rounded-xl bg-[#f4f1fc] p-4 text-left text-sm font-medium text-slate-800 hover:bg-violet-100"
-            >
-              {template.name}
-            </button>
-          ))}
-        </div>
+        <TemplateGallery
+          onClose={() => setPanel(null)}
+          onUse={(template) => {
+            setPanel(null);
+            onTemplate(template.elements);
+          }}
+        />
       )}
 
       {panel === "backgrounds" && (
-        <div className="flex w-56 flex-col gap-2 rounded-2xl border border-[#e6e1f3] bg-white p-3">
+        <div className="flex w-56 flex-col gap-2 overflow-y-auto border-r border-[#e4e1d8] bg-white p-3">
           <h3 className="text-sm font-semibold text-slate-900">Background for everyone</h3>
           {BACKGROUNDS.map((option) => (
             <button
@@ -157,7 +157,7 @@ export default function ToolRail({
               aria-pressed={background === option.id}
               onClick={() => onBackground(option.id)}
               style={{ backgroundColor: option.color }}
-              className={`rounded-xl border border-[#e6e1f3] p-3 text-left text-sm font-medium text-slate-800 ${background === option.id ? "ring-2 ring-violet-600" : ""}`}
+              className={`rounded-xl border border-[#e4e1d8] p-3 text-left text-sm font-medium text-slate-800 ${background === option.id ? "ring-2 ring-[#3D8277]" : ""}`}
             >
               {option.label}
             </button>
@@ -166,15 +166,15 @@ export default function ToolRail({
       )}
 
       {open && (
-        <div className="w-56 overflow-y-auto rounded-2xl border border-[#e6e1f3] bg-white p-3">
+        <div className="w-56 overflow-y-auto border-r border-[#e4e1d8] bg-white p-3">
           <input
-            aria-label="Search elements"
-            placeholder="Search elements"
+            aria-label="Search shapes and tools"
+            placeholder="Search shapes and tools"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-9 w-full rounded-lg border border-[#e6e1f3] px-3 text-sm text-slate-900"
+            className="h-9 w-full rounded-lg border border-[#e4e1d8] px-3 text-sm text-slate-900"
           />
-          <h3 className="my-3 text-sm font-semibold text-slate-900">Shapes and lines</h3>
+          <h3 className="my-3 text-sm font-semibold text-slate-900">Shapes and tools</h3>
           <div className="grid grid-cols-2 gap-2">
             {items.map((item) => (
               <button
@@ -182,9 +182,9 @@ export default function ToolRail({
                 type="button"
                 aria-pressed={item.active}
                 onClick={item.pick}
-                className={`${tile} ${item.active ? "bg-violet-100 ring-2 ring-violet-600" : "bg-[#f4f1fc] hover:bg-violet-100"}`}
+                className={`${tile} ${item.active ? "bg-[#DDEBE5] ring-2 ring-[#3D8277]" : "bg-[#F5F3ED] hover:bg-[#DDEBE5]"}`}
               >
-                <svg aria-hidden viewBox="0 0 40 40" className="h-10 w-10" fill="none" stroke="#6d28d9" strokeWidth={2.5}>
+                <svg aria-hidden viewBox="0 0 40 40" className="h-10 w-10" fill="none" stroke="#3D8277" strokeWidth={2.5}>
                   <path d={item.path} strokeLinejoin="round" />
                 </svg>
                 {item.label}

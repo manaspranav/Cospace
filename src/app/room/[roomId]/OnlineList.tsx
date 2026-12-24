@@ -54,27 +54,27 @@ export default function OnlineList({ roomId }: { roomId: string }) {
 
   return (
     <div className="mt-3">
-      <ul aria-label="Online now" className="flex flex-wrap gap-2">
+      <ul aria-label="Online now" className="space-y-1">
         {people.map((person) => (
-          <li
-            key={person.userId}
-            className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700"
-          >
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-green-500" />
-            {person.name}
-            {person.reaction && <span className="text-base">{person.reaction}</span>}
+          <li key={person.userId} className="flex items-center gap-2.5 py-1 text-sm">
+            <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#DDEBE5] text-xs font-semibold text-[#2c6158]">
+              {person.name.slice(0, 1).toUpperCase()}
+              <span aria-label="online" className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#3D8277]" />
+            </span>
+            <span className="min-w-0 flex-1 truncate">{person.name}</span>
+            {person.reaction && <span>{person.reaction}</span>}
           </li>
         ))}
       </ul>
 
-      <div className="mt-2 flex gap-2">
+      <div className="mt-4 flex justify-between border-t border-[#e4e1d8] pt-3">
         {REACTIONS.map((reaction) => (
           <button
             key={reaction}
             type="button"
             aria-label={`React ${reaction}`}
             onClick={() => react(reaction)}
-            className="rounded-lg border border-slate-300 px-2.5 py-1 text-base hover:bg-slate-50"
+            className="cs-btn px-2.5 py-1 text-base"
           >
             {reaction}
           </button>

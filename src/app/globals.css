@@ -18,3 +18,19 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+/* Studio buttons: white by default, sage on hover or when pressed, coral-red for destructive. */
+.cs-btn { min-height: 2rem; border-radius: 8px; font-weight: 500; color: #202a2e; transition: background-color 0.15s; }
+.cs-btn:hover:not(:disabled), .cs-btn[aria-pressed="true"] { background: #ddebe5; }
+.cs-btn[data-danger] { color: #a8482f; }
+.cs-btn[data-danger]:hover:not(:disabled) { background: #f8e6df; }
+.cs-secondary { border: 1px solid #e4e1d8; background: #fff; box-shadow: 0 1px 2px rgb(32 42 46 / 0.08); }
+.cs-btn.cs-primary { background: #3d8277; color: #fff; }
+.cs-btn.cs-primary:hover:not(:disabled) { background: #326b62; }
+.cs-btn.cs-primary:disabled { opacity: 0.5; }
+.cs-btn.cs-toggle[aria-pressed="true"] { background: #202a2e; color: #fff; }
+.cs-btn:active:not(:disabled) { transform: translateY(1px); }
+.cs-btn:focus-visible { outline: 2px solid #3d8277; outline-offset: 1px; }
+
+.cs-float { animation: cs-float 2.4s ease-in-out infinite; }
+@keyframes cs-float { 50% { transform: translate(2px, -4px); } }
+@media (prefers-reduced-motion: reduce) { .cs-float { animation: none; } .cs-btn { transition: none; } }

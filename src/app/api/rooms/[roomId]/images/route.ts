@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { detectImageType, MAX_IMAGE_BYTES } from "@/lib/image-type";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/lib/security/request";
+import { canEditBoard } from "@/server/access";
 import { getWorkspaceRole } from "@/server/invitations";
 import { saveImage } from "@/server/storage";
 
@@ -42,6 +43,10 @@ export async function POST(request: Request, { params }: Context) {
     if (!/^[a-f0-9]{12}$/.test(roomId)) return fail(404, "Room not found.");
     if ((await getWorkspaceRole(roomId, session.user.id)) === null) {
       return fail(404, "Room not found.");
+    }
+
+    if (!(await canEditBoard(roomId, session.user.id))) {
+      return fail(403, "You can view this board but not edit it.");
     }
 
     const limited = await rateLimit(`upload-image|${session.user.id}`, 20);
