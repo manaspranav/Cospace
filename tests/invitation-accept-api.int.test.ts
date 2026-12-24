@@ -61,8 +61,8 @@ describe("POST /api/invitations/accept", () => {
   it("lets a logged-in user join with a valid token", async () => {
     const response = await post(JSON.stringify({ token }));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ roomId, alreadyMember: false });
-    expect(await isMember()).toBe(true);
+    expect(await response.json()).toEqual({ roomId, alreadyMember: false, waiting: true });
+    expect(await isMember()).toBe(false); // waiting for the owner
   });
 
   it("refuses a logged-out visitor", async () => {

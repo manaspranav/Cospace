@@ -62,9 +62,10 @@ export async function revokeInvitation(
 export type AcceptResult = {
   workspaceId: string;
   alreadyMember: boolean;
+  waiting?: boolean; // true until the owner admits them
 };
 
-// Adds the user to the invitation's workspace as a member.
+// Members go straight in. Anyone else is put in the waiting room.
 // Returns null if the link is unknown, expired, revoked or used up.
 export async function acceptInvitation(
   token: string,
@@ -101,29 +102,29 @@ export async function acceptInvitation(
       if (membership.rowCount) {
         // Already in: nothing to add, and no use is consumed.
         result = { workspaceId, alreadyMember: true };
-      } else if (
-        invitation.usable &&
+      } else {
         // A blocked user gets the same answer as for a bad link.
-        !(await client.query("SELECT 1 FROM workspace_block WHERE workspace_id = $1 AND user_id = $2", [
-          workspaceId,
-          userId,
-        ])).rowCount
-      ) {
-        const inserted = await client.query(
-          `INSERT INTO workspace_member (workspace_id, user_id, role, can_edit)
-           SELECT id, $2, 'member', new_members_can_edit FROM workspace WHERE id = $1
-           ON CONFLICT DO NOTHING`,
+        const blocked = await client.query(
+          "SELECT 1 FROM workspace_block WHERE workspace_id = $1 AND user_id = $2",
           [workspaceId, userId]
         );
-
-        // Count a use only if a membership was really added.
-        if (inserted.rowCount) {
-          await client.query(
-            "UPDATE invitation SET use_count = use_count + 1 WHERE id = $1",
-            [invitation.id]
+        const pending = await client.query(
+          "SELECT 1 FROM join_request WHERE workspace_id = $1 AND user_id = $2",
+          [workspaceId, userId]
+        );
+        if (!blocked.rowCount && (pending.rowCount || invitation.usable)) {
+          const inserted = await client.query(
+            "INSERT INTO join_request (workspace_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+            [workspaceId, userId]
           );
+          // Count a use only for a new request.
+          if (inserted.rowCount) {
+            await client.query("UPDATE invitation SET use_count = use_count + 1 WHERE id = $1", [
+              invitation.id,
+            ]);
+          }
+          result = { workspaceId, alreadyMember: false, waiting: true };
         }
-        result = { workspaceId, alreadyMember: !inserted.rowCount };
       }
     }
 

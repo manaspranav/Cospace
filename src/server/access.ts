@@ -108,3 +108,41 @@ export async function getSharingDetails(workspaceId: string) {
     emails: Object.fromEntries(emails.rows.map((r) => [r.id, r.email])) as Record<string, string>,
   };
 }
+
+// The waiting room. Owner-only functions assume ownership was already checked.
+export async function listJoinRequests(workspaceId: string) {
+  const { rows } = await pool.query(
+    `SELECT u.id AS "userId", u.name, u.email FROM join_request r
+     JOIN "user" u ON u.id = r.user_id
+     WHERE r.workspace_id = $1 ORDER BY r.created_at`,
+    [workspaceId]
+  );
+  return rows as { userId: string; name: string; email: string }[];
+}
+
+// Admits or denies someone. One statement, so a request can only be answered once.
+export async function answerJoinRequest(workspaceId: string, userId: string, admit: boolean) {
+  const { rowCount } = await pool.query(
+    admit
+      ? `WITH r AS (DELETE FROM join_request WHERE workspace_id = $1 AND user_id = $2 RETURNING *)
+         INSERT INTO workspace_member (workspace_id, user_id, role, can_edit)
+         SELECT r.workspace_id, r.user_id, 'member', w.new_members_can_edit
+         FROM r JOIN workspace w ON w.id = r.workspace_id
+         ON CONFLICT DO NOTHING`
+      : "DELETE FROM join_request WHERE workspace_id = $1 AND user_id = $2",
+    [workspaceId, userId]
+  );
+  return rowCount === 1;
+}
+
+// What the person waiting is told. It only ever describes their own request.
+export async function getJoinStatus(workspaceId: string, userId: string) {
+  const { rows } = await pool.query(
+    `SELECT CASE
+       WHEN EXISTS (SELECT 1 FROM workspace_member WHERE workspace_id = $1 AND user_id = $2) THEN 'member'
+       WHEN EXISTS (SELECT 1 FROM join_request WHERE workspace_id = $1 AND user_id = $2) THEN 'waiting'
+       ELSE 'none' END AS status`,
+    [workspaceId, userId]
+  );
+  return rows[0].status as "member" | "waiting" | "none";
+}

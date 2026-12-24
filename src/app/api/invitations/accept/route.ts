@@ -40,6 +40,7 @@ export async function POST(request: Request) {
     return Response.json({
       roomId: result.workspaceId,
       alreadyMember: result.alreadyMember,
+      waiting: result.waiting ?? false,
     });
   } catch (error) {
     // The token is a secret, so it is never written to the log.

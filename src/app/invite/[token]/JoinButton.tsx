@@ -27,7 +27,7 @@ export default function JoinButton({ token }: { token: string }) {
 
       const data = await res.json();
       if (res.ok) {
-        router.push(`/room/${data.roomId}`);
+        router.push(data.waiting ? `/waiting/${data.roomId}` : `/room/${data.roomId}`);
         return;
       }
       setError(data.error ?? "Could not join the room.");
@@ -51,7 +51,7 @@ export default function JoinButton({ token }: { token: string }) {
         disabled={joining}
         className="mt-6 w-full rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-60"
       >
-        {joining ? "Joining..." : "Join room"}
+        {joining ? "Asking..." : "Ask to join"}
       </button>
     </>
   );

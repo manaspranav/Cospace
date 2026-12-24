@@ -4,10 +4,17 @@ import { useState } from "react";
 
 type Invite = { id: string; inviteUrl: string; maxUses: number; expiresAt: string };
 
-export default function InvitePanel({ roomId }: { roomId: string }) {
+export default function InvitePanel({ roomId, memberCount }: { roomId: string; memberCount: number }) {
   const [invite, setInvite] = useState<Invite | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [count, setCount] = useState(memberCount);
+
+  // Removing someone revokes the links, so clear the one on screen.
+  if (count !== memberCount) {
+    setCount(memberCount);
+    if (memberCount < count) setInvite(null);
+  }
 
   async function createLink() {
     setMessage("");
@@ -58,7 +65,7 @@ export default function InvitePanel({ roomId }: { roomId: string }) {
   return (
     <section className="rounded-xl border border-[#e4e1d8] bg-white p-4">
       <h3 className="text-sm font-semibold">Invite link</h3>
-      <p className="mb-3 mt-1 text-xs text-slate-600">A link lasts 7 days and lets up to 10 people join. Copy it now: it is shown only once.</p>
+      <p className="mb-3 mt-1 text-xs text-slate-600">A link lasts 7 days and lets up to 10 people ask to join. You approve each one. Copy it now: it is shown only once.</p>
       {invite && (
         <div className="mb-3">
           <input

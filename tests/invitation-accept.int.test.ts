@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { pool } from "@/lib/db";
+import { answerJoinRequest, getJoinStatus } from "@/server/access";
 import { acceptInvitation, createInvitation } from "@/server/invitations";
 import { createUser, createWorkspace, deleteUsers } from "./helpers/db";
 
@@ -44,17 +45,33 @@ beforeEach(async () => {
     roomId,
     owner,
   ]);
+  await pool.query("DELETE FROM join_request WHERE workspace_id = $1", [roomId]);
   invite = await createInvitation(roomId, owner);
 });
 
 describe("acceptInvitation", () => {
-  it("adds the user as a member and counts one use", async () => {
+  it("makes a newcomer wait and counts one use", async () => {
     expect(await acceptInvitation(invite.token, guest)).toEqual({
       workspaceId: roomId,
       alreadyMember: false,
+      waiting: true,
     });
-    expect(await roleOf(guest)).toBe("member");
+    expect(await roleOf(guest)).toBeNull();
     expect(await useCount()).toBe(1);
+  });
+
+  it("lets them in once admitted, and straight back in later", async () => {
+    await acceptInvitation(invite.token, guest);
+    expect(await answerJoinRequest(roomId, guest, true)).toBe(true);
+    expect(await roleOf(guest)).toBe("member");
+    expect((await acceptInvitation(invite.token, guest))?.alreadyMember).toBe(true);
+  });
+
+  it("keeps a denied person out", async () => {
+    await acceptInvitation(invite.token, guest);
+    await answerJoinRequest(roomId, guest, false);
+    expect(await getJoinStatus(roomId, guest)).toBe("none");
+    expect(await answerJoinRequest(roomId, guest, true)).toBe(false);
   });
 
   it("rejects an unknown token", async () => {
@@ -102,8 +119,8 @@ describe("acceptInvitation", () => {
 
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(await useCount()).toBe(1);
-    const roles = [await roleOf(guest), await roleOf(secondGuest)];
-    expect(roles.filter(Boolean)).toHaveLength(1);
+    const states = [await getJoinStatus(roomId, guest), await getJoinStatus(roomId, secondGuest)];
+    expect(states.filter((s) => s === "waiting")).toHaveLength(1);
   });
 
   it("does not consume a use if adding the member fails", async () => {

@@ -10,6 +10,7 @@ import { getWorkspaceRole } from "@/server/invitations";
 import { getWorkspaceName, listMembers } from "@/server/workspaces";
 import Board from "./Board";
 import InvitePanel from "./InvitePanel";
+import JoinRequests from "./JoinRequests";
 import MemberList from "./MemberList";
 import OnlineList from "./OnlineList";
 import RenameRoom from "./RenameRoom";
@@ -67,10 +68,9 @@ export default async function RoomPage({
           ))}
           {members.length > 4 && <li className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#F5F3ED] text-xs">+{members.length - 4}</li>}
         </ul>
-        <SharePanel>
+        {role === "owner" && <JoinRequests roomId={roomId} />}
+        <SharePanel secondary label={role === "owner" ? "Settings" : "People"} title={role === "owner" ? "Room settings" : "People"} subtitle={role === "owner" ? "Members, access and archive" : "Who is in this room"}>
           <MemberList roomId={roomId} members={members} access={access} sharing={sharing} userId={session.user.id} />
-          {/* The key clears the link on screen when the member count changes. */}
-          {role === "owner" && <InvitePanel key={members.length} roomId={roomId} />}
           {role === "owner" && (
             <section className="rounded-xl border border-[#e4e1d8] bg-white p-4">
               <h3 className="text-sm font-semibold">Archive room</h3>
@@ -79,6 +79,11 @@ export default async function RoomPage({
             </section>
           )}
         </SharePanel>
+        {role === "owner" && (
+          <SharePanel label="Share" title="Share this room" subtitle="Invite people with a link">
+            <InvitePanel roomId={roomId} memberCount={members.length} />
+          </SharePanel>
+        )}
       </header>
 
       <div className="flex flex-col lg:min-h-0 lg:flex-1 lg:flex-row">
