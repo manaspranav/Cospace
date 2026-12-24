@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
 import { blockMember, setEveryoneCanEdit, setMemberCanEdit, unblockUser } from "@/server/access";
 import { getWorkspaceRole } from "@/server/invitations";
+import { disconnectFromMeeting } from "@/server/meeting";
 
 const userId = z.string().min(1).max(100);
 const bodySchema = z.discriminatedUnion("action", [
@@ -41,6 +42,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ro
     else if (change.action === "member") found = await setMemberCanEdit(roomId, change.userId, change.canEdit);
     else if (change.action === "block") found = await blockMember(roomId, change.userId);
     else found = await unblockUser(roomId, change.userId);
+
+    if (found && change.action === "block") await disconnectFromMeeting(roomId, change.userId);
 
     return found ? new Response(null, { status: 204 }) : fail(404, "Not found.");
   } catch (error) {

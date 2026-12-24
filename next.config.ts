@@ -11,6 +11,8 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
+  // Video meetings connect to LiveKit Cloud.
+  "connect-src 'self' https://*.livekit.cloud wss://*.livekit.cloud",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

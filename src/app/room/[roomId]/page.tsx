@@ -11,6 +11,7 @@ import { getWorkspaceName, listMembers } from "@/server/workspaces";
 import Board from "./Board";
 import InvitePanel from "./InvitePanel";
 import JoinRequests from "./JoinRequests";
+import Meeting from "./Meeting";
 import MemberList from "./MemberList";
 import OnlineList from "./OnlineList";
 import RenameRoom from "./RenameRoom";
@@ -68,6 +69,7 @@ export default async function RoomPage({
           ))}
           {members.length > 4 && <li className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#F5F3ED] text-xs">+{members.length - 4}</li>}
         </ul>
+        <Meeting roomId={roomId} />
         {role === "owner" && <JoinRequests roomId={roomId} />}
         <SharePanel secondary label={role === "owner" ? "Settings" : "People"} title={role === "owner" ? "Room settings" : "People"} subtitle={role === "owner" ? "Members, access and archive" : "Who is in this room"}>
           <MemberList roomId={roomId} members={members} access={access} sharing={sharing} userId={session.user.id} />

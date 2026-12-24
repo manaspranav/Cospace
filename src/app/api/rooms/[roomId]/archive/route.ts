@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { rejectUntrustedOrigin } from "@/lib/security/request";
 import { getWorkspaceRole } from "@/server/invitations";
+import { endMeeting } from "@/server/meeting";
 import { setWorkspaceArchived } from "@/server/workspaces";
 
 type Context = { params: Promise<{ roomId: string }> };
@@ -28,6 +29,7 @@ async function change(request: Request, { params }: Context, archived: boolean) 
 
     // The database only changes the room if this user owns it.
     if (!(await setWorkspaceArchived(roomId, session.user.id, archived))) return notFound();
+    if (archived) await endMeeting(roomId);
     return new Response(null, { status: 204 });
   } catch (error) {
     console.error("[rooms] archive change failed for room", roomId, error);

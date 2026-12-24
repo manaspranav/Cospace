@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { rejectUntrustedOrigin } from "@/lib/security/request";
 import { getWorkspaceRole } from "@/server/invitations";
+import { disconnectFromMeeting } from "@/server/meeting";
 import { removeMember } from "@/server/workspaces";
 
 export async function DELETE(
@@ -28,6 +29,7 @@ export async function DELETE(
     }
 
     if (!(await removeMember(roomId, userId))) return notFound();
+    await disconnectFromMeeting(roomId, userId);
     return new Response(null, { status: 204 });
   } catch (error) {
     console.error("[members] remove failed for room", roomId, error);
