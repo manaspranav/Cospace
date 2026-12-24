@@ -7,8 +7,33 @@ function config() {
   return url && key && secret ? { url, key, secret } : null;
 }
 
+// View-only members may talk and be seen, but not share their screen.
+const sources = (canShare: boolean) => [
+  TrackSource.CAMERA,
+  TrackSource.MICROPHONE,
+  ...(canShare ? [TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO] : []),
+];
+
+// Applies an edit-permission change to people already in the call.
+export async function setScreenShare(roomId: string, userId: string | null, allowed: boolean) {
+  const c = config();
+  if (!c) return;
+  const { rows } = await pool.query(
+    "SELECT user_id FROM workspace_member WHERE workspace_id = $1 AND role <> 'owner' AND ($2::text IS NULL OR user_id = $2)",
+    [roomId, userId]
+  );
+  const permission = { canSubscribe: true, canPublish: true, canPublishData: false, canPublishSources: sources(allowed) };
+  await Promise.all(
+    rows.map((r) =>
+      service(c)
+        .updateParticipant(roomId, r.user_id, { permission })
+        .catch((error) => console.warn("[meeting] permission update skipped", error.message))
+    )
+  );
+}
+
 // A short-lived pass for one person in one room. The caller must check membership first.
-export async function createMeetingToken(roomId: string, userId: string, name: string) {
+export async function createMeetingToken(roomId: string, userId: string, name: string, canShare: boolean) {
   const c = config();
   if (!c) return null;
   const token = new AccessToken(c.key, c.secret, { identity: userId, name, ttl: "2m" });
@@ -18,7 +43,7 @@ export async function createMeetingToken(roomId: string, userId: string, name: s
     canSubscribe: true,
     canPublish: true,
     canPublishData: false,
-    canPublishSources: [TrackSource.CAMERA, TrackSource.MICROPHONE],
+    canPublishSources: sources(canShare),
   });
   return { url: c.url, token: await token.toJwt() };
 }

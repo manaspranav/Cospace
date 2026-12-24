@@ -26,7 +26,7 @@ type Drag =
   | { kind: "move" | "rotate" | "nw" | "ne" | "sw" | "se"; from: Point; original: BoardElement };
 
 const SHORTCUTS: Record<string, Tool> = {
-  v: "select", h: "hand", p: "pen", l: "line", a: "arrow", r: "rect", t: "text", s: "sticky",
+  v: "select", h: "hand", p: "pen", l: "line", a: "arrow", r: "rect", t: "text", s: "sticky", e: "eraser",
 };
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -284,6 +284,14 @@ export default function Board({
     setPast((steps) => [...steps.slice(-49), step]);
     setFuture([]);
     apply(next);
+  }
+
+  // Removes whatever is under the pointer. Touch needs a lookup by position.
+  function erase(e: { clientX: number; clientY: number }) {
+    const id = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-id]")?.getAttribute("data-id");
+    if (!id || !latest.current.some((item) => item.id === id)) return;
+    setSelection([]);
+    change(latest.current.filter((item) => item.id !== id));
   }
 
   // Undo and redo only touch my own change, keeping what others have done since.
@@ -678,11 +686,10 @@ export default function Board({
   const above = pickedTop > 190;
 
   return (
-    <div className="flex h-full min-h-[30rem]">
+    <div className="flex h-full min-h-[30rem] flex-col">
+      <div className="relative z-[3] flex shrink-0 flex-wrap items-center justify-center gap-2 border-b border-[#e4e1d8] bg-white p-2">
       {canEdit && <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} background={background} onBackground={chooseBackground} onImage={addImage} />}
-
-      <div className="relative min-w-0 flex-1">
-      <div className={`${bar} absolute left-3 top-3 z-[2] max-w-[calc(100%-1.5rem)]`}>
+      <div className={`${bar} max-w-full`}>
         <input
           ref={colorRef}
           type="color"
@@ -719,13 +726,16 @@ export default function Board({
         <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
       </div>
 
+      </div>
+
+      <div className="relative min-h-0 flex-1">
       <div className="relative h-full overflow-hidden">
       <svg
         ref={svgRef}
         viewBox={`${view.x} ${view.y} ${size.w / view.zoom} ${size.h / view.zoom}`}
         aria-label="Whiteboard"
-        onPointerDown={start}
-        onPointerMove={move}
+        onPointerDown={(e) => (tool === "eraser" ? erase(e) : start(e))}
+        onPointerMove={(e) => (tool === "eraser" ? e.buttons === 1 && erase(e) : move(e))}
         onPointerUp={finish}
         onPointerCancel={finish}
         onDoubleClick={(e) => {

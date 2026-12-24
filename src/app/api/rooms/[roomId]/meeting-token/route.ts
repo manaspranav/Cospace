@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { canEditBoard } from "@/server/access";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/lib/security/request";
 import { getWorkspaceRole } from "@/server/invitations";
@@ -24,7 +25,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ roo
     const limited = await rateLimit(`meeting-token|${session.user.id}`, 20);
     if (limited) return limited;
 
-    const pass = await createMeetingToken(roomId, session.user.id, session.user.name);
+    const pass = await createMeetingToken(roomId, session.user.id, session.user.name, await canEditBoard(roomId, session.user.id));
     if (!pass) return fail(503, "Video meetings are not set up yet.");
     return Response.json(pass, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

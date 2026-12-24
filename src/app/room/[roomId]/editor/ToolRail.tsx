@@ -4,12 +4,13 @@ import { SHAPES, shapePath, type ShapeName } from "@/lib/board-shapes";
 import TemplateGallery from "./TemplateGallery";
 import type { BoardElement } from "@/lib/validation/board";
 
-export type Tool = "select" | "hand" | "pen" | "line" | "arrow" | "rect" | "text" | "sticky";
+export type Tool = "select" | "hand" | "pen" | "line" | "arrow" | "rect" | "text" | "sticky" | "eraser";
 
 const RAIL: { id: Tool; label: string; key: string }[] = [
   { id: "select", label: "Select", key: "V" },
   { id: "hand", label: "Hand", key: "H" },
   { id: "pen", label: "Draw", key: "P" },
+  { id: "eraser", label: "Eraser", key: "E" },
   { id: "rect", label: "Elements", key: "R" },
   { id: "arrow", label: "Arrow", key: "A" },
   { id: "text", label: "Text", key: "T" },
@@ -75,8 +76,8 @@ export default function ToolRail({
   ].filter((item) => item.label.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
-    <div className="flex shrink-0">
-      <nav aria-label="Tools" className="flex w-[72px] flex-col items-center gap-1 overflow-y-auto bg-[#202A2E] py-3">
+    <>
+      <nav aria-label="Tools" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-[#202A2E] p-1">
         {RAIL.map((item) => {
           const active = !panel && (item.id === "rect" ? open && tool !== "arrow" : tool === item.id);
           return (
@@ -89,7 +90,7 @@ export default function ToolRail({
                 setPanel(null);
                 onTool(item.id);
               }}
-              className={`h-14 w-16 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-white ${active ? "bg-[#DDEBE5] !text-[#202A2E]" : "hover:bg-white/10"}`}
+              className={`h-12 w-14 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-white ${active ? "bg-[#DDEBE5] !text-[#202A2E]" : "hover:bg-white/10"}`}
             >
               <Icon name={item.id as "select"} />
               {item.label}
@@ -99,7 +100,7 @@ export default function ToolRail({
         <button
           type="button"
           onClick={() => fileInput.current?.click()}
-          className="h-14 w-16 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-white hover:bg-white/10"
+          className="h-12 w-14 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-white hover:bg-white/10"
         >
           <Icon name="image" />
           Image
@@ -129,7 +130,7 @@ export default function ToolRail({
               setPanel(panel === item.id ? null : item.id);
               onTool("select");
             }}
-            className={`h-14 w-16 shrink-0 rounded-lg transition-colors text-[10px] font-medium text-white ${panel === item.id ? "bg-[#DDEBE5] !text-[#202A2E]" : "hover:bg-white/10"}`}
+            className={`h-12 w-14 shrink-0 rounded-lg transition-colors text-[10px] font-medium text-white ${panel === item.id ? "bg-[#DDEBE5] !text-[#202A2E]" : "hover:bg-white/10"}`}
           >
             <Icon name={item.id as "select"} />
             {item.label}
@@ -137,6 +138,7 @@ export default function ToolRail({
         ))}
       </nav>
 
+      <div className="absolute left-2 top-full z-[3] flex h-[min(32rem,65dvh)] max-w-[calc(100%-1rem)] shadow-xl empty:hidden">
       {panel === "templates" && (
         <TemplateGallery
           onClose={() => setPanel(null)}
@@ -194,6 +196,7 @@ export default function ToolRail({
           {items.length === 0 && <p className="text-sm text-slate-600">Nothing found.</p>}
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }
