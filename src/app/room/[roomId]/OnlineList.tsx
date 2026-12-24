@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { REACTIONS } from "@/lib/reactions";
+import EmojiPicker from "./EmojiPicker";
+import { findEmoji, QUICK } from "@/lib/reactions";
 
 type Person = { userId: string; name: string; reaction: string | null; reactedAt: string | null };
 type Toast = { key: string; name: string; emoji: string };
 
 function Emoji({ emoji, size }: { emoji: string; size: number }) {
-  const found = REACTIONS.find((r) => r.emoji === emoji);
+  const found = findEmoji(emoji);
   if (!found) return <span>{emoji}</span>;
   return <Image unoptimized src={`/reactions/${found.file}.webp`} alt={emoji} width={size} height={size} />;
 }
@@ -19,6 +20,7 @@ export default function OnlineList({ roomId }: { roomId: string }) {
   // Changing this number makes the effect below check in again straight away.
   const [refresh, setRefresh] = useState(0);
 
+  const [picking, setPicking] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   // Reactions already announced, so each one pops up only once.
   const seen = useRef(new Set<string>());
@@ -94,15 +96,24 @@ export default function OnlineList({ roomId }: { roomId: string }) {
 
       <div className="mt-4 border-t border-[#e4e1d8] pt-3">
         <h3 className="text-xs font-medium text-slate-600">Send a reaction</h3>
-        <div className="mt-2 grid grid-cols-4 gap-1">
-          {REACTIONS.map(({ emoji, label }) => (
+        <div className="mt-2 grid grid-cols-6 gap-0.5">
+          {QUICK.map(({ emoji, label }) => (
             <button key={emoji} type="button" title={label} aria-label={label} onClick={() => react(emoji)}
               className="grid h-11 place-items-center rounded-lg transition-transform hover:scale-110 hover:bg-[#DDEBE5] active:scale-95 motion-reduce:transform-none">
-              <Emoji emoji={emoji} size={28} />
+              <Emoji emoji={emoji} size={26} />
             </button>
           ))}
+          <button type="button" aria-label="More reactions" aria-expanded={picking} onClick={() => setPicking(!picking)}
+            className="grid h-11 place-items-center rounded-lg text-xl text-slate-600 hover:bg-[#DDEBE5]">+</button>
         </div>
       </div>
+
+      {picking && (
+        <EmojiPicker onClose={() => setPicking(false)} onPick={(emoji) => {
+          setPicking(false);
+          react(emoji);
+        }} />
+      )}
 
       {/* Pop-ups that tell everyone in the room who reacted. */}
       <ul aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-30 space-y-2">

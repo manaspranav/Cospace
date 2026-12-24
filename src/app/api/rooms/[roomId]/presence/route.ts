@@ -2,13 +2,13 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { pool } from "@/lib/db";
-import { REACTIONS } from "@/lib/reactions";
+import { findEmoji } from "@/lib/reactions";
 import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
 import { getWorkspaceRole } from "@/server/invitations";
 
 type Context = { params: Promise<{ roomId: string }> };
 
-const reactionSchema = z.object({ reaction: z.enum(REACTIONS.map((r) => r.emoji)) });
+const reactionSchema = z.object({ reaction: z.string().max(20).refine((e) => findEmoji(e) !== undefined) });
 
 // Checks the request and membership. Returns who and where, or the refusal.
 async function member(request: Request, { params }: Context) {
