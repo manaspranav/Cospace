@@ -34,3 +34,12 @@ body {
 .cs-float { animation: cs-float 2.4s ease-in-out infinite; }
 @keyframes cs-float { 50% { transform: translate(2px, -4px); } }
 @media (prefers-reduced-motion: reduce) { .cs-float { animation: none; } .cs-btn { transition: none; } }
+
+/* A reaction pop-up arriving. */
+@keyframes cs-pop {
+  from { opacity: 0; transform: translateY(12px) scale(0.92); }
+}
+.cs-pop { animation: cs-pop 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .cs-pop { animation: none; }
+}

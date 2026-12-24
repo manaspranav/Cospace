@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import ArchiveButton from "@/components/ArchiveButton";
 import { auth } from "@/lib/auth";
 import type { BoardElement } from "@/lib/validation/board";
-import { canEditBoard, getAccessList } from "@/server/access";
+import { canEditBoard, getAccessList, getSharingDetails } from "@/server/access";
 import { loadBoard } from "@/server/board";
 import { getWorkspaceRole } from "@/server/invitations";
 import { getWorkspaceName, listMembers } from "@/server/workspaces";
@@ -44,6 +44,7 @@ export default async function RoomPage({
   const board = await loadBoard(roomId);
   const canEdit = await canEditBoard(roomId, session.user.id);
   const access = role === "owner" ? await getAccessList(roomId) : undefined;
+  const sharing = role === "owner" ? await getSharingDetails(roomId) : undefined;
 
   return (
     // Covers the whole window, including the site's navbar and footer.
@@ -67,13 +68,15 @@ export default async function RoomPage({
           {members.length > 4 && <li className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#F5F3ED] text-xs">+{members.length - 4}</li>}
         </ul>
         <SharePanel>
-          <MemberList roomId={roomId} members={members} access={access} />
+          <MemberList roomId={roomId} members={members} access={access} sharing={sharing} userId={session.user.id} />
           {/* The key clears the link on screen when the member count changes. */}
           {role === "owner" && <InvitePanel key={members.length} roomId={roomId} />}
           {role === "owner" && (
-            <div className="mt-6 border-t border-slate-200 pt-6">
+            <section className="rounded-xl border border-[#e4e1d8] bg-white p-4">
+              <h3 className="text-sm font-semibold">Archive room</h3>
+              <p className="mb-3 mt-1 text-xs text-slate-600">Closes the room and stops invite links. You can restore it later.</p>
               <ArchiveButton roomId={roomId} archived={false} />
-            </div>
+            </section>
           )}
         </SharePanel>
       </header>

@@ -57,6 +57,11 @@ describe("reactions", () => {
     expect(await shownReaction()).toBe("🎉");
   });
 
+  it("accepts the newer reactions", async () => {
+    expect((await react("🚀")).status).toBe(204);
+    expect(await shownReaction()).toBe("🚀");
+  });
+
   it("stops showing an old reaction", async () => {
     await react("👍");
     await pool.query(

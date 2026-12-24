@@ -1,16 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { REACTIONS } from "@/lib/reactions";
 
-type Person = { userId: string; name: string; reaction: string | null };
+type Person = { userId: string; name: string; reaction: string | null; reactedAt: string | null };
+type Toast = { key: string; name: string; emoji: string };
 
-const REACTIONS = ["👍", "❤️", "🎉", "😂"];
+function Emoji({ emoji, size }: { emoji: string; size: number }) {
+  const found = REACTIONS.find((r) => r.emoji === emoji);
+  if (!found) return <span>{emoji}</span>;
+  return <Image unoptimized src={`/reactions/${found.file}.webp`} alt={emoji} width={size} height={size} />;
+}
 
 export default function OnlineList({ roomId }: { roomId: string }) {
   const [people, setPeople] = useState<Person[]>([]);
   const [error, setError] = useState("");
   // Changing this number makes the effect below check in again straight away.
   const [refresh, setRefresh] = useState(0);
+
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  // Reactions already announced, so each one pops up only once.
+  const seen = useRef(new Set<string>());
+
+  function announce(online: Person[]) {
+    for (const person of online) {
+      if (!person.reaction) continue;
+      const key = `${person.userId}|${person.reactedAt}`;
+      if (seen.current.has(key)) continue;
+      seen.current.add(key);
+      setToasts((list) => [...list.slice(-3), { key, name: person.name, emoji: person.reaction! }]);
+      setTimeout(() => setToasts((list) => list.filter((t) => t.key !== key)), 4000);
+    }
+  }
 
   useEffect(() => {
     let stopped = false;
@@ -21,14 +43,17 @@ export default function OnlineList({ roomId }: { roomId: string }) {
       try {
         const res = await fetch(`/api/rooms/${roomId}/presence`, { method: "POST" });
         const data = res.ok ? await res.json() : { online: [] };
-        if (!stopped) setPeople(data.online);
+        if (!stopped) {
+          setPeople(data.online);
+          announce(data.online);
+        }
       } catch {
         // Offline for a moment: the next check will try again.
       }
     }
 
     checkIn();
-    const interval = setInterval(checkIn, 5000);
+    const interval = setInterval(checkIn, 3000);
     document.addEventListener("visibilitychange", checkIn);
     return () => {
       stopped = true;
@@ -62,24 +87,35 @@ export default function OnlineList({ roomId }: { roomId: string }) {
               <span aria-label="online" className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#3D8277]" />
             </span>
             <span className="min-w-0 flex-1 truncate">{person.name}</span>
-            {person.reaction && <span>{person.reaction}</span>}
+            {person.reaction && <Emoji emoji={person.reaction} size={22} />}
           </li>
         ))}
       </ul>
 
-      <div className="mt-4 flex justify-between border-t border-[#e4e1d8] pt-3">
-        {REACTIONS.map((reaction) => (
-          <button
-            key={reaction}
-            type="button"
-            aria-label={`React ${reaction}`}
-            onClick={() => react(reaction)}
-            className="cs-btn px-2.5 py-1 text-base"
-          >
-            {reaction}
-          </button>
-        ))}
+      <div className="mt-4 border-t border-[#e4e1d8] pt-3">
+        <h3 className="text-xs font-medium text-slate-600">Send a reaction</h3>
+        <div className="mt-2 grid grid-cols-4 gap-1">
+          {REACTIONS.map(({ emoji, label }) => (
+            <button key={emoji} type="button" title={label} aria-label={label} onClick={() => react(emoji)}
+              className="grid h-11 place-items-center rounded-lg transition-transform hover:scale-110 hover:bg-[#DDEBE5] active:scale-95 motion-reduce:transform-none">
+              <Emoji emoji={emoji} size={28} />
+            </button>
+          ))}
+        </div>
       </div>
+
+      {/* Pop-ups that tell everyone in the room who reacted. */}
+      <ul aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-30 space-y-2">
+        {toasts.map((toast) => (
+          <li key={toast.key} className="cs-pop flex items-center gap-3 rounded-full border border-[#e4e1d8] bg-white py-2 pl-2 pr-4 text-sm shadow-lg">
+            <span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-[#DDEBE5] text-xs font-semibold text-[#2c6158]">
+              {toast.name.slice(0, 1).toUpperCase()}
+            </span>
+            <span><span className="font-semibold">{toast.name}</span> reacted</span>
+            <Emoji emoji={toast.emoji} size={32} />
+          </li>
+        ))}
+      </ul>
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-600">
           {error}

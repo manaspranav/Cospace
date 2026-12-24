@@ -91,3 +91,20 @@ export async function unblockUser(workspaceId: string, userId: string): Promise<
   );
   return rowCount === 1;
 }
+
+// Extra details for the owner's Share panel. The caller must already have checked ownership.
+export async function getSharingDetails(workspaceId: string) {
+  const room = await pool.query(
+    `SELECT new_members_can_edit AS "newMembersCanEdit" FROM workspace WHERE id = $1`,
+    [workspaceId]
+  );
+  const emails = await pool.query(
+    `SELECT u.id, u.email FROM workspace_member m JOIN "user" u ON u.id = m.user_id
+     WHERE m.workspace_id = $1`,
+    [workspaceId]
+  );
+  return {
+    newMembersCanEdit: room.rows[0]?.newMembersCanEdit !== false,
+    emails: Object.fromEntries(emails.rows.map((r) => [r.id, r.email])) as Record<string, string>,
+  };
+}

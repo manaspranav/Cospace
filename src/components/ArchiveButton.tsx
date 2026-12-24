@@ -2,20 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import ConfirmDialog from "./ConfirmDialog";
 
 // Archives an active room, or restores an archived one.
 export default function ArchiveButton({ roomId, archived }: { roomId: string; archived: boolean }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   async function handleClick() {
-    if (
-      !archived &&
-      !window.confirm("Archive this room? Nobody can open it until you restore it, and invite links will stop working.")
-    ) {
-      return;
-    }
     setError("");
     setBusy(true);
     try {
@@ -38,12 +34,24 @@ export default function ArchiveButton({ roomId, archived }: { roomId: string; ar
     <div>
       <button
         type="button"
-        onClick={handleClick}
+        onClick={archived ? handleClick : () => setAsking(true)}
         disabled={busy}
-        className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+        className="rounded-lg border border-[#e8c4b8] px-4 py-2 text-sm font-medium text-[#a8482f] hover:bg-[#fbefeb] disabled:opacity-60"
       >
         {archived ? "Restore" : "Archive room"}
       </button>
+      {asking && (
+        <ConfirmDialog
+          title="Archive this room?"
+          text="Nobody can open it until you restore it, and invite links will stop working."
+          action="Archive room"
+          onCancel={() => setAsking(false)}
+          onConfirm={() => {
+            setAsking(false);
+            handleClick();
+          }}
+        />
+      )}
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-600">
           {error}

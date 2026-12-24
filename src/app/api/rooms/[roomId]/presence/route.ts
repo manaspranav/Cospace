@@ -2,12 +2,13 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { pool } from "@/lib/db";
+import { REACTIONS } from "@/lib/reactions";
 import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
 import { getWorkspaceRole } from "@/server/invitations";
 
 type Context = { params: Promise<{ roomId: string }> };
 
-const reactionSchema = z.object({ reaction: z.enum(["👍", "❤️", "🎉", "😂"]) });
+const reactionSchema = z.object({ reaction: z.enum(REACTIONS.map((r) => r.emoji)) });
 
 // Checks the request and membership. Returns who and where, or the refusal.
 async function member(request: Request, { params }: Context) {
@@ -39,7 +40,8 @@ export async function POST(request: Request, context: Context) {
     );
     const { rows } = await pool.query(
       `SELECT u.id AS "userId", u.name,
-              CASE WHEN m.reacted_at > now() - interval '8 seconds' THEN m.reaction END AS reaction
+              CASE WHEN m.reacted_at > now() - interval '8 seconds' THEN m.reaction END AS reaction,
+              m.reacted_at AS "reactedAt"
        FROM workspace_member m
        JOIN "user" u ON u.id = m.user_id
        WHERE m.workspace_id = $1 AND m.last_seen_at > now() - interval '15 seconds'
