@@ -17,8 +17,8 @@ export default function HistoryPanel({ elements, editors, onPick }: { elements: 
   const list = [...entries.values()].sort((a, b) => b.at.localeCompare(a.at));
 
   return (
-    <aside aria-label="Edit history" className="absolute bottom-20 right-3 top-20 z-[2] flex w-64 flex-col rounded-xl border border-[#e4e1d8] bg-white shadow-xl">
-      <div className="border-b border-[#e4e1d8] p-3">
+    <aside aria-label="Edit history" className="absolute bottom-20 right-3 top-20 z-[2] flex w-64 flex-col rounded-xl border border-[#e9e9ee] bg-white shadow-xl">
+      <div className="border-b border-[#e9e9ee] p-3">
         <h2 className="text-sm font-semibold">Edit history</h2>
         <p className="text-xs text-slate-500">Latest change to each object. Deleted objects and older versions are not kept.</p>
       </div>

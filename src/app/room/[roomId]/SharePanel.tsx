@@ -18,7 +18,7 @@ export default function SharePanel({ label, title, subtitle, secondary, children
 
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => ref.current?.showModal()} className={`h-9 rounded-lg px-3 text-sm font-semibold ${secondary ? "border border-[#e4e1d8] bg-white hover:bg-[#F5F3ED]" : "bg-[#3D8277] text-white hover:bg-[#326b62]"}`}>
+      <button type="button" aria-haspopup="dialog" onClick={() => ref.current?.showModal()} className={`h-9 rounded-lg px-3 text-sm font-semibold ${secondary ? "border border-[#e9e9ee] bg-white hover:bg-[#f7f7f8]" : "bg-[#17132e] text-white hover:bg-[#2d2852]"}`}>
         {label}
       </button>
       <dialog
@@ -26,15 +26,15 @@ export default function SharePanel({ label, title, subtitle, secondary, children
         aria-label={title}
         // A click on the dimmed area lands on the dialog itself.
         onClick={(e) => e.target === e.currentTarget && close()}
-        className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-[26rem] bg-[#F5F3ED] p-0 text-[#202A2E] shadow-2xl backdrop:bg-[#202A2E]/40"
+        className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-[26rem] bg-[#f7f7f8] p-0 text-[#17132e] shadow-2xl backdrop:bg-[#17132e]/40"
       >
         <div className="flex h-full flex-col">
-          <header className="flex items-start justify-between gap-3 border-b border-[#e4e1d8] bg-white px-5 py-4">
+          <header className="flex items-start justify-between gap-3 border-b border-[#e9e9ee] bg-white px-5 py-4">
             <div>
               <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
               <p className="text-xs text-slate-600">{subtitle}</p>
             </div>
-            <button type="button" aria-label="Close" onClick={close} className="rounded-lg p-2 hover:bg-[#F5F3ED]">
+            <button type="button" aria-label="Close" onClick={close} className="rounded-lg p-2 hover:bg-[#f7f7f8]">
               <X className="h-4 w-4" />
             </button>
           </header>

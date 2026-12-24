@@ -13,7 +13,7 @@ export default function FeatureCard({
 }: FeatureCardProps) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+      <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#f3f3f6] text-[#17132e]">
         <Icon size={22} aria-hidden="true" />
       </div>
       <h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3>

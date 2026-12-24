@@ -19,7 +19,7 @@ export default function AccountPage() {
   if (!session) {
     return (
       <main className="p-8 text-gray-700">
-        You are not logged in. <a href="/login" className="text-indigo-600 underline">Log in</a>
+        You are not logged in. <a href="/login" className="text-[#17132e] underline">Log in</a>
       </main>
     );
   }
@@ -32,7 +32,7 @@ export default function AccountPage() {
         <p className="text-gray-700">Email: {session.user.email}</p>
         <button
           onClick={handleSignOut}
-          className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
+          className="rounded-lg bg-[#17132e] px-4 py-2 font-medium text-white hover:bg-[#2d2852]"
         >
           Sign out
         </button>

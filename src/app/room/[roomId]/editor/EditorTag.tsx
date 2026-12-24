@@ -34,7 +34,7 @@ export default function EditorTag({ name, x, y, unit }: { name: string; x: numbe
       <text x={14} y={-10.5} textAnchor="middle" fontSize={10} fontWeight={700} fill="#fff">{[...name][0]?.toUpperCase()}</text>
       <g className={`transition-opacity duration-150 ${hover || pinned ? "opacity-100" : "opacity-0"}`} pointerEvents="none">
         <rect x={26} y={-24} width={short.length * 6.6 + 14} height={20} rx={5} fill="#fff" stroke={color} />
-        <text x={33} y={-10} fontSize={11} fontWeight={600} fill="#202A2E">{short}</text>
+        <text x={33} y={-10} fontSize={11} fontWeight={600} fill="#17132e">{short}</text>
       </g>
     </g>
   );

@@ -45,7 +45,7 @@ export default function Home() {
   return (
     <>
       <section className="mx-auto w-full max-w-6xl px-4 py-20 text-center sm:px-6 sm:py-28">
-        <p className="mb-4 inline-block rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700">
+        <p className="mb-4 inline-block rounded-full bg-[#f3f3f6] px-3 py-1 text-sm font-medium text-[#2d2852]">
           Ideas Meet Here.
         </p>
 
@@ -100,7 +100,7 @@ export default function Home() {
                 key={step.title}
                 className="flex flex-col items-center text-center"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#17132e] text-sm font-semibold text-white">
                   {index + 1}
                 </span>
                 <h3 className="mt-4 text-base font-semibold text-slate-900">

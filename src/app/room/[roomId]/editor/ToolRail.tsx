@@ -77,7 +77,7 @@ export default function ToolRail({
 
   return (
     <>
-      <nav aria-label="Tools" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-[#202A2E] p-1">
+      <nav aria-label="Tools" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-[#e9e9ee] bg-white p-1 shadow-sm">
         {RAIL.map((item) => {
           const active = !panel && (item.id === "rect" ? open && tool !== "arrow" : tool === item.id);
           return (
@@ -90,7 +90,7 @@ export default function ToolRail({
                 setPanel(null);
                 onTool(item.id);
               }}
-              className={`h-12 w-14 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-white ${active ? "bg-[#DDEBE5] !text-[#202A2E]" : "hover:bg-white/10"}`}
+              className={`h-12 w-14 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-[#17132e] ${active ? "bg-[#17132e] !text-white" : "hover:bg-[#efeff3]"}`}
             >
               <Icon name={item.id as "select"} />
               {item.label}
@@ -100,7 +100,7 @@ export default function ToolRail({
         <button
           type="button"
           onClick={() => fileInput.current?.click()}
-          className="h-12 w-14 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-white hover:bg-white/10"
+          className="h-12 w-14 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-[#17132e] hover:bg-[#efeff3]"
         >
           <Icon name="image" />
           Image
@@ -130,7 +130,7 @@ export default function ToolRail({
               setPanel(panel === item.id ? null : item.id);
               onTool("select");
             }}
-            className={`h-12 w-14 shrink-0 rounded-lg transition-colors text-[10px] font-medium text-white ${panel === item.id ? "bg-[#DDEBE5] !text-[#202A2E]" : "hover:bg-white/10"}`}
+            className={`h-12 w-14 shrink-0 rounded-lg transition-colors text-[10px] font-medium text-[#17132e] ${panel === item.id ? "bg-[#17132e] !text-white" : "hover:bg-[#efeff3]"}`}
           >
             <Icon name={item.id as "select"} />
             {item.label}
@@ -150,7 +150,7 @@ export default function ToolRail({
       )}
 
       {panel === "backgrounds" && (
-        <div className="flex w-56 flex-col gap-2 overflow-y-auto border-r border-[#e4e1d8] bg-white p-3">
+        <div className="flex w-56 flex-col gap-2 overflow-y-auto border-r border-[#e9e9ee] bg-white p-3">
           <h3 className="text-sm font-semibold text-slate-900">Background for everyone</h3>
           {BACKGROUNDS.map((option) => (
             <button
@@ -159,7 +159,7 @@ export default function ToolRail({
               aria-pressed={background === option.id}
               onClick={() => onBackground(option.id)}
               style={{ backgroundColor: option.color }}
-              className={`rounded-xl border border-[#e4e1d8] p-3 text-left text-sm font-medium text-slate-800 ${background === option.id ? "ring-2 ring-[#3D8277]" : ""}`}
+              className={`rounded-xl border border-[#e9e9ee] p-3 text-left text-sm font-medium text-slate-800 ${background === option.id ? "ring-2 ring-[#17132e]" : ""}`}
             >
               {option.label}
             </button>
@@ -168,13 +168,13 @@ export default function ToolRail({
       )}
 
       {open && (
-        <div className="w-56 overflow-y-auto border-r border-[#e4e1d8] bg-white p-3">
+        <div className="w-56 overflow-y-auto border-r border-[#e9e9ee] bg-white p-3">
           <input
             aria-label="Search shapes and tools"
             placeholder="Search shapes and tools"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-9 w-full rounded-lg border border-[#e4e1d8] px-3 text-sm text-slate-900"
+            className="h-9 w-full rounded-lg border border-[#e9e9ee] px-3 text-sm text-slate-900"
           />
           <h3 className="my-3 text-sm font-semibold text-slate-900">Shapes and tools</h3>
           <div className="grid grid-cols-2 gap-2">
@@ -184,9 +184,9 @@ export default function ToolRail({
                 type="button"
                 aria-pressed={item.active}
                 onClick={item.pick}
-                className={`${tile} ${item.active ? "bg-[#DDEBE5] ring-2 ring-[#3D8277]" : "bg-[#F5F3ED] hover:bg-[#DDEBE5]"}`}
+                className={`${tile} ${item.active ? "bg-[#efeff3] ring-2 ring-[#17132e]" : "bg-[#f7f7f8] hover:bg-[#efeff3]"}`}
               >
-                <svg aria-hidden viewBox="0 0 40 40" className="h-10 w-10" fill="none" stroke="#3D8277" strokeWidth={2.5}>
+                <svg aria-hidden viewBox="0 0 40 40" className="h-10 w-10" fill="none" stroke="#17132e" strokeWidth={2.5}>
                   <path d={item.path} strokeLinejoin="round" />
                 </svg>
                 {item.label}

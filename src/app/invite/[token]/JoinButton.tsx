@@ -49,7 +49,7 @@ export default function JoinButton({ token }: { token: string }) {
         type="button"
         onClick={handleJoin}
         disabled={joining}
-        className="mt-6 w-full rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-60"
+        className="mt-6 w-full rounded-lg bg-[#17132e] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#2d2852] disabled:opacity-60"
       >
         {joining ? "Asking..." : "Ask to join"}
       </button>

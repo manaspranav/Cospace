@@ -25,13 +25,13 @@ export default function WaitingPage() {
   }, [roomId, router]);
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-[#F5F3ED] px-4 py-16">
-      <div role="status" className="w-full max-w-sm rounded-2xl border border-[#e4e1d8] bg-white p-8 text-center text-[#202A2E]">
+    <main className="flex flex-1 items-center justify-center bg-[#f7f7f8] px-4 py-16">
+      <div role="status" className="w-full max-w-sm rounded-2xl border border-[#e9e9ee] bg-white p-8 text-center text-[#17132e]">
         <h1 className="text-xl font-semibold">{declined ? "You weren’t let in" : "Waiting for the owner"}</h1>
         <p className="mt-2 text-sm text-slate-600">
           {declined ? "The owner declined your request." : "Keep this page open. You’ll enter the room as soon as the owner admits you."}
         </p>
-        <Link href="/workspaces" className="mt-5 inline-block text-sm font-medium text-[#2c6158] underline">Back to my workspaces</Link>
+        <Link href="/workspaces" className="mt-5 inline-block text-sm font-medium text-[#17132e] underline">Back to my workspaces</Link>
       </div>
     </main>
   );

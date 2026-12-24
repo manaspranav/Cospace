@@ -18,7 +18,7 @@ const button = "h-8 min-w-8 rounded-lg px-2 text-sm text-slate-800";
 // Formatting for the selected text, shape or sticky note.
 export default function TextBar({ element, onChange }: { element: Styled; onChange: (change: TextChange) => void }) {
   const size = element.size ?? 18;
-  const look = (on: boolean) => `${button} ${on ? "bg-[#3D8277] !text-white" : "hover:bg-[#F5F3ED]"}`;
+  const look = (on: boolean) => `${button} ${on ? "bg-[#17132e] !text-white" : "hover:bg-[#f7f7f8]"}`;
   const resize = (step: number) => onChange({ size: Math.min(Math.max(size + step, 8), 200) });
 
   return (
@@ -27,7 +27,7 @@ export default function TextBar({ element, onChange }: { element: Styled; onChan
         aria-label="Font"
         value={element.font ?? "sans"}
         onChange={(e) => onChange({ font: e.target.value as Styled["font"] })}
-        className="h-8 rounded-lg border border-[#e4e1d8] px-2 text-sm text-slate-900"
+        className="h-8 rounded-lg border border-[#e9e9ee] px-2 text-sm text-slate-900"
       >
         <option value="sans">Sans</option>
         <option value="serif">Serif</option>

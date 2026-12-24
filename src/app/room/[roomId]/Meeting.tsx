@@ -12,7 +12,7 @@ import { QUICK } from "@/lib/reactions";
 type Pass = { url: string; token: string };
 
 const round = "grid h-12 w-12 place-items-center rounded-full";
-const toggle = (on: boolean) => `${round} ${on ? "bg-white/10 hover:bg-white/20" : "bg-[#D96C55] hover:bg-[#c55b45]"}`;
+const toggle = (on: boolean) => `${round} ${on ? "bg-white/10 hover:bg-white/20" : "bg-[#ff7a7a] hover:bg-[#f26464]"}`;
 
 function Controls({ mic, cam, onMic, onCam }: { mic: boolean; cam: boolean; onMic: () => void; onCam: () => void }) {
   return (
@@ -99,7 +99,7 @@ function Tile({ track, index }: { track: TrackReferenceOrPlaceholder; index: num
     <div
       onPointerDown={(e) => drag(e, (dx, dy) => ({ x: x + dx, y: y + dy }))}
       style={{ left: x, top: y, width: w, height: h }}
-      className={`fixed z-20 cursor-move touch-none select-none overflow-hidden rounded-xl bg-[#202A2E] text-white shadow-lg ring-2 ${p.isSpeaking ? "ring-[#6fc2b2]" : "ring-white/70"}`}
+      className={`fixed z-20 cursor-move touch-none select-none overflow-hidden rounded-xl bg-[#17132e] text-white shadow-lg ring-2 ${p.isSpeaking ? "ring-[#6eebc8]" : "ring-white/70"}`}
     >
       {!box.min &&
         (isTrackReference(track) && !track.publication.isMuted ? (
@@ -137,7 +137,7 @@ function Tiles() {
   return tracks.map((t, i) => <Tile key={`${t.participant.identity}-${t.source}`} track={t} index={i} />);
 }
 
-const bar = "fixed bottom-16 left-1/2 z-20 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl bg-[#202A2E] p-2 text-white shadow-2xl sm:bottom-3";
+const bar = "fixed bottom-16 left-1/2 z-20 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl bg-[#17132e] p-2 text-white shadow-2xl sm:bottom-3";
 const plain = `${round} bg-white/10 hover:bg-white/20`;
 
 function CallBar({ roomId, hidden, onHide, onLeave }: { roomId: string; hidden: boolean; onHide: () => void; onLeave: () => void }) {
@@ -167,9 +167,9 @@ function CallBar({ roomId, hidden, onHide, onLeave }: { roomId: string; hidden: 
           ))}
         </div>
       )}
-      <StartAudio label="Enable sound" className="rounded-full bg-[#3D8277] px-4 py-2 text-sm" />
+      <StartAudio label="Enable sound" className="rounded-full bg-[#6EEBC8] text-[#17132E] px-4 py-2 text-sm" />
       <Controls mic={mic} cam={cam} onMic={() => run(localParticipant.setMicrophoneEnabled(!mic))} onCam={() => run(localParticipant.setCameraEnabled(!cam))} />
-      <button type="button" title="Share screen" aria-label="Share screen" aria-pressed={sharing} className={sharing ? `${round} bg-[#3D8277]` : plain}
+      <button type="button" title="Share screen" aria-label="Share screen" aria-pressed={sharing} className={sharing ? `${round} bg-[#6EEBC8] text-[#17132E]` : plain}
         onClick={() => run(localParticipant.setScreenShareEnabled(!sharing, { audio: true }), "Screen sharing was cancelled, or isn’t allowed for you.")}>
         <MonitorUp className="h-5 w-5" />
       </button>
@@ -179,7 +179,7 @@ function CallBar({ roomId, hidden, onHide, onLeave }: { roomId: string; hidden: 
       <button type="button" title={hidden ? "Show videos" : "Hide videos"} aria-label={hidden ? "Show videos" : "Hide videos"} onClick={onHide} className={plain}>
         {hidden ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
       </button>
-      <button type="button" title="Leave meeting" aria-label="Leave meeting" onClick={onLeave} className={`${round} bg-[#c0432b] hover:bg-[#a8371f]`}>
+      <button type="button" title="Leave meeting" aria-label="Leave meeting" onClick={onLeave} className={`${round} bg-[#ff7a7a] hover:bg-[#f26464]`}>
         <PhoneOff className="h-5 w-5" />
       </button>
     </div>
@@ -217,13 +217,13 @@ export default function Meeting({ roomId }: { roomId: string }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="flex h-9 items-center gap-2 rounded-lg border border-[#e4e1d8] px-3 text-sm font-semibold hover:bg-[#F5F3ED]">
+      <button type="button" onClick={() => setOpen(true)} className="flex h-9 items-center gap-2 rounded-lg border border-[#e9e9ee] px-3 text-sm font-semibold hover:bg-[#f7f7f8]">
         <Video className="h-4 w-4" /> Meet
       </button>
       {open && (
         <>
           {!pass ? (
-            <div role="dialog" aria-label="Join meeting" className="fixed bottom-3 left-1/2 z-20 flex max-h-[80dvh] w-[min(22rem,calc(100vw-1rem))] -translate-x-1/2 flex-col items-center gap-3 overflow-y-auto rounded-2xl bg-[#202A2E] p-4 text-center text-white shadow-2xl">
+            <div role="dialog" aria-label="Join meeting" className="fixed bottom-3 left-1/2 z-20 flex max-h-[80dvh] w-[min(22rem,calc(100vw-1rem))] -translate-x-1/2 flex-col items-center gap-3 overflow-y-auto rounded-2xl bg-[#17132e] p-4 text-center text-white shadow-2xl">
               <h2 className="text-xl font-semibold">Ready to join?</h2>
               <Preview on={cam} />
               <div className="flex gap-3">
@@ -232,7 +232,7 @@ export default function Meeting({ roomId }: { roomId: string }) {
               {error && <p role="alert" className="text-sm text-[#f09a86]">{error}</p>}
               <div className="flex gap-3">
                 <button type="button" onClick={leave} className="rounded-lg border border-white/20 px-5 py-2.5 text-sm">Cancel</button>
-                <button type="button" disabled={busy} onClick={join} className="rounded-lg bg-[#3D8277] px-6 py-2.5 text-sm font-semibold disabled:opacity-60">{busy ? "Joining…" : "Join meeting"}</button>
+                <button type="button" disabled={busy} onClick={join} className="rounded-lg bg-[#6EEBC8] text-[#17132E] px-6 py-2.5 text-sm font-semibold disabled:opacity-60">{busy ? "Joining…" : "Join meeting"}</button>
               </div>
             </div>
           ) : (
@@ -240,7 +240,7 @@ export default function Meeting({ roomId }: { roomId: string }) {
               onError={() => setError("Connection problem. Leave and join again.")}
               onMediaDeviceFailure={() => setError("Could not use your camera or microphone.")}
               className="contents">
-              {error && <p role="alert" className="fixed left-1/2 top-16 z-20 -translate-x-1/2 rounded-lg bg-[#202A2E] px-3 py-2 text-xs text-[#f09a86]">{error}</p>}
+              {error && <p role="alert" className="fixed left-1/2 top-16 z-20 -translate-x-1/2 rounded-lg bg-[#17132e] px-3 py-2 text-xs text-[#f09a86]">{error}</p>}
               {!hidden && <Tiles />}
               <RoomAudioRenderer />
               <CallBar roomId={roomId} hidden={hidden} onHide={() => setHidden(!hidden)} onLeave={leave} />

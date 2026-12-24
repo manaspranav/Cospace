@@ -20,7 +20,7 @@ export default function WhiteboardPreview() {
       {/* Top bar */}
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-600 text-xs font-bold text-white">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#17132e] text-xs font-bold text-white">
             C
           </span>
           <span className="text-sm font-medium text-slate-800">
@@ -28,7 +28,7 @@ export default function WhiteboardPreview() {
           </span>
         </div>
         <div className="flex -space-x-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-indigo-500 text-xs font-medium text-white">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#4a4570] text-xs font-medium text-white">
             A
           </span>
           <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-sky-500 text-xs font-medium text-white">
@@ -48,7 +48,7 @@ export default function WhiteboardPreview() {
               key={index}
               className={`flex h-9 w-9 items-center justify-center rounded-lg ${
                 index === 0
-                  ? "bg-indigo-50 text-indigo-600"
+                  ? "bg-[#f3f3f6] text-[#17132e]"
                   : "text-slate-500"
               }`}
             >
@@ -71,7 +71,7 @@ export default function WhiteboardPreview() {
           </div>
 
           {/* Shape */}
-          <div className="absolute left-[42%] top-[30%] flex h-16 w-32 items-center justify-center rounded-lg border-2 border-indigo-400 bg-white text-xs font-medium text-indigo-700 sm:w-40">
+          <div className="absolute left-[42%] top-[30%] flex h-16 w-32 items-center justify-center rounded-lg border-2 border-[#8c88a8] bg-white text-xs font-medium text-[#2d2852] sm:w-40">
             Plan features
           </div>
 

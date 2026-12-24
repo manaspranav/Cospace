@@ -34,7 +34,7 @@ export default async function WorkspacesPage() {
             <li key={workspace.id}>
               <Link
                 href={`/room/${workspace.id}`}
-                className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-indigo-300"
+                className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-[#c9c7d6]"
               >
                 <span>
                   <span className="block font-medium text-slate-900">

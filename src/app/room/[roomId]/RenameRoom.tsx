@@ -56,11 +56,11 @@ export default function RenameRoom({ roomId, currentName }: { roomId: string; cu
       >
         ✎ Rename
       </button>
-      {saved && <span role="status" className="absolute left-0 top-10 z-20 whitespace-nowrap rounded-lg bg-[#202A2E] px-3 py-1.5 text-xs text-white">✓ Name saved</span>}
+      {saved && <span role="status" className="absolute left-0 top-10 z-20 whitespace-nowrap rounded-lg bg-[#17132e] px-3 py-1.5 text-xs text-white">✓ Name saved</span>}
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={close} />
-          <form onSubmit={handleSubmit} className="fixed left-3 right-3 top-16 z-20 rounded-xl border border-[#e4e1d8] bg-white p-4 shadow-xl sm:absolute sm:left-0 sm:right-auto sm:top-10 sm:w-80">
+          <form onSubmit={handleSubmit} className="fixed left-3 right-3 top-16 z-20 rounded-xl border border-[#e9e9ee] bg-white p-4 shadow-xl sm:absolute sm:left-0 sm:right-auto sm:top-10 sm:w-80">
             <label htmlFor="rename-room" className="block text-sm font-semibold">Rename room</label>
             <input
               id="rename-room"
@@ -69,7 +69,7 @@ export default function RenameRoom({ roomId, currentName }: { roomId: string; cu
               value={name}
               onChange={(e) => setName(e.target.value)}
               aria-invalid={!valid}
-              className="mt-2 h-10 w-full rounded-lg border border-[#e4e1d8] px-3 text-sm outline-none focus:border-[#3D8277] focus:ring-2 focus:ring-[#DDEBE5]"
+              className="mt-2 h-10 w-full rounded-lg border border-[#e9e9ee] px-3 text-sm outline-none focus:border-[#17132e] focus:ring-2 focus:ring-[#efeff3]"
             />
             <p role={error ? "alert" : undefined} className={`mt-2 text-xs ${error ? "text-[#a8482f]" : "text-slate-500"}`}>
               {error || "Use 3 to 80 characters."}

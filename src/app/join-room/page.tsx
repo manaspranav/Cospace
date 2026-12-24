@@ -74,7 +74,7 @@ export default function JoinRoomPage() {
               className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
                 error
                   ? "border-red-500 focus:ring-red-200"
-                  : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-200"
+                  : "border-slate-300 focus:border-[#4a4570] focus:ring-[#e0dfe8]"
               }`}
             />
             {error && (
@@ -90,14 +90,14 @@ export default function JoinRoomPage() {
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            className="w-full rounded-lg bg-[#17132e] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#2d2852] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17132e]"
           >
             Join Room
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-600">
-          <Link href="/" className="font-medium text-indigo-600 hover:text-indigo-700">
+          <Link href="/" className="font-medium text-[#17132e] hover:text-[#2d2852]">
             Back to home
           </Link>
         </p>

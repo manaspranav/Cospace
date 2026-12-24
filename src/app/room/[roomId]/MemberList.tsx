@@ -8,8 +8,8 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 type Member = { userId: string; name: string; role: string };
 type Question = { title: string; text: string; action: string; run: () => void };
 
-const card = "rounded-xl border border-[#e4e1d8] bg-white p-4";
-const item = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[#F5F3ED] disabled:opacity-60";
+const card = "rounded-xl border border-[#e9e9ee] bg-white p-4";
+const item = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f7f7f8] disabled:opacity-60";
 
 export default function MemberList({ roomId, members, access, sharing, userId }: {
   roomId: string;
@@ -64,10 +64,10 @@ export default function MemberList({ roomId, members, access, sharing, userId }:
       {access && (
         <section className={card}>
           <h3 className="text-sm font-semibold">Room access</h3>
-          <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-[#F5F3ED] p-1">
+          <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-[#f7f7f8] p-1">
             {[true, false].map((canEdit) => (
               <button key={String(canEdit)} type="button" disabled={busy} aria-pressed={everyone === canEdit} onClick={() => setEveryone(canEdit)}
-                className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-medium ${everyone === canEdit ? "bg-[#DDEBE5] text-[#2c6158] shadow-sm" : "text-slate-600 hover:bg-white"}`}>
+                className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-medium ${everyone === canEdit ? "bg-[#efeff3] text-[#17132e] shadow-sm" : "text-slate-600 hover:bg-white"}`}>
                 {canEdit ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 {canEdit ? "Everyone can edit" : "Everyone view only"}
               </button>
@@ -82,7 +82,7 @@ export default function MemberList({ roomId, members, access, sharing, userId }:
 
       <section className={card}>
         <h3 className="text-sm font-semibold">Members ({members.length})</h3>
-        <ul className="mt-2 divide-y divide-[#eeebe3]">
+        <ul className="mt-2 divide-y divide-[#efeff3]">
           {members.map((member) => {
             const viewOnly = access?.viewOnly.includes(member.userId);
             const open = menu === member.userId;
@@ -96,7 +96,7 @@ export default function MemberList({ roomId, members, access, sharing, userId }:
                 }
               }}>
                 <div className="flex items-center gap-3">
-                  <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#DDEBE5] text-sm font-semibold text-[#2c6158]">
+                  <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#efeff3] text-sm font-semibold text-[#17132e]">
                     {member.name.slice(0, 1).toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -104,20 +104,20 @@ export default function MemberList({ roomId, members, access, sharing, userId }:
                     {email && <p className="truncate text-xs text-slate-500">{email}</p>}
                   </div>
                   {member.role === "owner" ? (
-                    <span className="rounded-md bg-[#202A2E] px-2 py-1 text-xs font-medium text-white">Owner</span>
+                    <span className="rounded-md bg-[#17132e] px-2 py-1 text-xs font-medium text-white">Owner</span>
                   ) : (
-                    <span className="rounded-md bg-[#F5F3ED] px-2 py-1 text-xs font-medium">
+                    <span className="rounded-md bg-[#f7f7f8] px-2 py-1 text-xs font-medium">
                       {access ? (viewOnly ? "View only" : "Can edit") : "Member"}
                     </span>
                   )}
                   {access && member.role !== "owner" && (
-                    <button type="button" aria-label={`Options for ${member.name}`} aria-expanded={open} onClick={() => setMenu(open ? "" : member.userId)} className="rounded-lg p-1.5 hover:bg-[#F5F3ED]">
+                    <button type="button" aria-label={`Options for ${member.name}`} aria-expanded={open} onClick={() => setMenu(open ? "" : member.userId)} className="rounded-lg p-1.5 hover:bg-[#f7f7f8]">
                       <Ellipsis className="h-4 w-4" />
                     </button>
                   )}
                 </div>
                 {open && (
-                  <div className="ml-12 mt-2 rounded-xl border border-[#e4e1d8] p-1 shadow-sm">
+                  <div className="ml-12 mt-2 rounded-xl border border-[#e9e9ee] p-1 shadow-sm">
                     <button type="button" disabled={busy} className={item}
                       onClick={() => change({ action: "member", userId: member.userId, canEdit: !!viewOnly }, `${member.name} ${viewOnly ? "can now edit." : "is now view only."}`)}>
                       {viewOnly ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -157,7 +157,7 @@ export default function MemberList({ roomId, members, access, sharing, userId }:
             {access.blocked.map((user) => (
               <li key={user.userId} className="flex items-center justify-between gap-3 text-sm">
                 <span className="min-w-0 truncate">{user.name}</span>
-                <button type="button" disabled={busy} className="rounded-lg border border-[#e4e1d8] px-3 py-1 text-xs font-medium hover:bg-[#F5F3ED]"
+                <button type="button" disabled={busy} className="rounded-lg border border-[#e9e9ee] px-3 py-1 text-xs font-medium hover:bg-[#f7f7f8]"
                   onClick={() => change({ action: "unblock", userId: user.userId }, `${user.name} was unblocked. Send them an invite link to rejoin.`)}>
                   Unblock
                 </button>

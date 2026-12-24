@@ -60,10 +60,10 @@ export default function InvitePanel({ roomId, memberCount }: { roomId: string; m
   }
 
   const secondary =
-    "flex-1 rounded-lg border border-[#e4e1d8] px-4 py-2 text-sm font-medium hover:bg-[#F5F3ED] disabled:opacity-60";
+    "flex-1 rounded-lg border border-[#e9e9ee] px-4 py-2 text-sm font-medium hover:bg-[#f7f7f8] disabled:opacity-60";
 
   return (
-    <section className="rounded-xl border border-[#e4e1d8] bg-white p-4">
+    <section className="rounded-xl border border-[#e9e9ee] bg-white p-4">
       <h3 className="text-sm font-semibold">Invite link</h3>
       <p className="mb-3 mt-1 text-xs text-slate-600">A link lasts 7 days and lets up to 10 people ask to join. You approve each one. Copy it now: it is shown only once.</p>
       {invite && (
@@ -99,7 +99,7 @@ export default function InvitePanel({ roomId, memberCount }: { roomId: string; m
         type="button"
         onClick={createLink}
         disabled={busy}
-        className="rounded-lg bg-[#3D8277] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#326b62] disabled:opacity-60"
+        className="rounded-lg bg-[#17132e] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2d2852] disabled:opacity-60"
       >
         {invite ? "Create another link" : "Create invite link"}
       </button>

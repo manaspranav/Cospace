@@ -62,7 +62,7 @@ export default function Board({
   const draggedRef = useRef<BoardElement[]>([]);
   const [guides, setGuides] = useState<Guides>({});
   const [tool, setTool] = useState<Tool>("select");
-  const [color, setColor] = useState("#3D8277");
+  const [color, setColor] = useState("#17132e");
   const [shape, setShape] = useState<ShapeName>("rectangle");
   // The colour being tried out in the picker for a selected object.
   const [picking, setPicking] = useState<{ id: string; color: string } | null>(null);
@@ -562,7 +562,7 @@ export default function Board({
     } else if (tool === "sticky") {
       e.preventDefault();
       const note: BoardElement = {
-        id: newId(), type: "rect", shape: "sticky", color: "#202A2E", fill: "#fde68a", width: 0,
+        id: newId(), type: "rect", shape: "sticky", color: "#17132e", fill: "#fde68a", width: 0,
         x: from[0] - 90, y: from[1] - 90, w: 180, h: 180, size: 18,
       };
       add(note);
@@ -677,7 +677,7 @@ export default function Board({
   const typedBox = typed && boundsOf(typed);
 
   const plain = "cs-btn px-3 py-1.5 text-sm disabled:opacity-40";
-  const bar = "flex flex-wrap items-center gap-1 rounded-xl border border-[#e4e1d8] bg-white p-1.5 shadow-md";
+  const bar = "flex flex-wrap items-center gap-1 rounded-xl border border-[#e9e9ee] bg-white p-1.5 shadow-md";
   // Where the floating selection toolbar goes, in screen pixels.
   const boxes = !locked && tool === "select" && dragged.length === 0 ? visible.filter((item) => ids.includes(item.id)).map((item) => boundsOf(item)) : [];
   const pickedTop = (Math.min(...boxes.map((b) => b.y)) - view.y) * view.zoom;
@@ -687,7 +687,7 @@ export default function Board({
 
   return (
     <div className="flex h-full min-h-[30rem] flex-col">
-      <div className="relative z-[3] flex shrink-0 flex-wrap items-center justify-center gap-2 border-b border-[#e4e1d8] bg-white p-2">
+      <div className="relative z-[3] flex shrink-0 flex-wrap items-center justify-center gap-2 border-b border-[#e9e9ee] bg-white p-2">
       {canEdit && <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} background={background} onBackground={chooseBackground} onImage={addImage} />}
       <div className={`${bar} max-w-full`}>
         <input
@@ -788,7 +788,7 @@ export default function Board({
                 height={outline.h}
                 transform={`rotate(${item.rotation ?? 0} ${center(outline).join(" ")})`}
                 fill="none"
-                stroke="#3D8277"
+                stroke="#17132e"
                 strokeWidth={1.5 * unit}
                 strokeDasharray={5 * unit}
                 pointerEvents="none"
@@ -800,7 +800,7 @@ export default function Board({
           {guides.y !== undefined && <line y1={guides.y} y2={guides.y} x1={view.x} x2={view.x + size.w / view.zoom} />}
         </g>
         {chosen && box && (
-          <g transform={`rotate(${chosen.rotation ?? 0} ${center(box).join(" ")})`} stroke="#3D8277" strokeWidth={1.5 * unit} fill="#fff">
+          <g transform={`rotate(${chosen.rotation ?? 0} ${center(box).join(" ")})`} stroke="#17132e" strokeWidth={1.5 * unit} fill="#fff">
             <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="none" pointerEvents="none" />
             <circle data-handle="rotate" cx={box.x + box.w / 2} cy={box.y - 24 * unit} r={7 * unit} className="cursor-grab" />
             {(["nw", "ne", "sw", "se"] as const).map((corner) => (
@@ -882,7 +882,7 @@ export default function Board({
             e.preventDefault();
             e.currentTarget.blur();
           }}
-          className={`absolute resize-none overflow-hidden rounded bg-transparent leading-tight outline-2 outline-[#3D8277] ${
+          className={`absolute resize-none overflow-hidden rounded bg-transparent leading-tight outline-2 outline-[#17132e] ${
             typed.type === "rect" ? "p-2" : "whitespace-nowrap"
           }`}
           style={{
@@ -893,7 +893,7 @@ export default function Board({
             fontSize: (typed.size ?? 18) * view.zoom,
             ...textCss(typed),
             textAlign: typed.type === "rect" ? (typed.align ?? "center") : "left",
-            color: typed.type === "rect" ? (typed.textColor ?? "#202A2E") : typed.color,
+            color: typed.type === "rect" ? (typed.textColor ?? "#17132e") : typed.color,
             transform: `rotate(${typed.rotation ?? 0}deg)`,
           }}
         />
