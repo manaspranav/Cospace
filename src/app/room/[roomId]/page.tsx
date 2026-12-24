@@ -70,9 +70,13 @@ export default async function RoomPage({
           ))}
           {members.length > 4 && <li className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#f7f7f8] text-xs">+{members.length - 4}</li>}
         </ul>
+        <PeoplePanel>
+          <h2 className="text-sm font-semibold text-slate-900">Collaborating now</h2>
+          <OnlineList roomId={roomId} />
+        </PeoplePanel>
         <Meeting roomId={roomId} />
         {role === "owner" && <JoinRequests roomId={roomId} />}
-        <SharePanel secondary label={role === "owner" ? "Settings" : "People"} title={role === "owner" ? "Room settings" : "People"} subtitle={role === "owner" ? "Members, access and archive" : "Who is in this room"}>
+        <SharePanel secondary label={role === "owner" ? "Settings" : "Members"} title={role === "owner" ? "Room settings" : "Members"} subtitle={role === "owner" ? "Members, access and archive" : "Who is in this room"}>
           <MemberList roomId={roomId} members={members} access={access} sharing={sharing} userId={session.user.id} />
           {role === "owner" && (
             <section className="rounded-xl border border-[#e9e9ee] bg-white p-4">
@@ -101,10 +105,6 @@ export default async function RoomPage({
             />
         </section>
 
-        <PeoplePanel>
-          <h2 className="text-sm font-semibold text-slate-900">Collaborating now</h2>
-          <OnlineList roomId={roomId} />
-        </PeoplePanel>
       </div>
     </main>
   );

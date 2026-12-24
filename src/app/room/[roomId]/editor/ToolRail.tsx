@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import Icon from "./Icon";
 import { SHAPES, shapePath, type ShapeName } from "@/lib/board-shapes";
 import TemplateGallery from "./TemplateGallery";
@@ -11,7 +11,7 @@ const RAIL: { id: Tool; label: string; key: string }[] = [
   { id: "hand", label: "Hand", key: "H" },
   { id: "pen", label: "Draw", key: "P" },
   { id: "eraser", label: "Eraser", key: "E" },
-  { id: "rect", label: "Elements", key: "R" },
+  { id: "rect", label: "Shapes", key: "R" },
   { id: "arrow", label: "Arrow", key: "A" },
   { id: "text", label: "Text", key: "T" },
   { id: "sticky", label: "Sticky", key: "S" },
@@ -81,8 +81,9 @@ export default function ToolRail({
         {RAIL.map((item) => {
           const active = !panel && (item.id === "rect" ? open && tool !== "arrow" : tool === item.id);
           return (
+            <Fragment key={item.id}>
+            {(item.id === "pen" || item.id === "text") && <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-[#e9e9ee]" />}
             <button
-              key={item.id}
               type="button"
               title={`${item.label} (${item.key})`}
               aria-pressed={active}
@@ -90,20 +91,22 @@ export default function ToolRail({
                 setPanel(null);
                 onTool(item.id);
               }}
-              className={`h-12 w-14 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-[#17132e] ${active ? "bg-[#17132e] !text-white" : "hover:bg-[#efeff3]"}`}
+              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors font-medium text-[#17132e] ${active ? "bg-[#17132e] !text-white" : "hover:bg-[#efeff3]"}`}
             >
               <Icon name={item.id as "select"} />
-              {item.label}
+              <span className="sr-only">{item.label}</span>
             </button>
+            </Fragment>
           );
         })}
         <button
           type="button"
+          title="Add image"
           onClick={() => fileInput.current?.click()}
-          className="h-12 w-14 shrink-0 rounded-lg transition-colors text-[11px] font-medium text-[#17132e] hover:bg-[#efeff3]"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors font-medium text-[#17132e] hover:bg-[#efeff3]"
         >
           <Icon name="image" />
-          Image
+          <span className="sr-only">Image</span>
         </button>
         <input
           ref={fileInput}
@@ -125,15 +128,16 @@ export default function ToolRail({
           <button
             key={item.id}
             type="button"
+            title={item.label}
             aria-pressed={panel === item.id}
             onClick={() => {
               setPanel(panel === item.id ? null : item.id);
               onTool("select");
             }}
-            className={`h-12 w-14 shrink-0 rounded-lg transition-colors text-[10px] font-medium text-[#17132e] ${panel === item.id ? "bg-[#17132e] !text-white" : "hover:bg-[#efeff3]"}`}
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors font-medium text-[#17132e] ${panel === item.id ? "bg-[#17132e] !text-white" : "hover:bg-[#efeff3]"}`}
           >
             <Icon name={item.id as "select"} />
-            {item.label}
+            <span className="sr-only">{item.label}</span>
           </button>
         ))}
       </nav>

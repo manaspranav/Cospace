@@ -14,6 +14,7 @@ import type { BoardElement } from "@/lib/validation/board";
 import EditorTag from "./editor/EditorTag";
 import HistoryPanel from "./editor/HistoryPanel";
 import Shape, { textCss } from "./editor/Shape";
+import { MoreHorizontal, Redo2, Undo2 } from "lucide-react";
 import StyleBar, { type StyleChange } from "./editor/StyleBar";
 import TextBar, { type TextChange } from "./editor/TextBar";
 import ToolRail, { BACKGROUNDS, type Tool } from "./editor/ToolRail";
@@ -710,8 +711,13 @@ export default function Board({
           }}
           className="h-8 w-10 cursor-pointer"
         />
-        <button type="button" onClick={undo} disabled={locked || past.length === 0} className={plain}>Undo</button>
-        <button type="button" onClick={redo} disabled={locked || future.length === 0} className={plain}>Redo</button>
+        <button type="button" onClick={undo} disabled={locked || past.length === 0} className={plain} title="Undo (Ctrl+Z)" aria-label="Undo"><Undo2 className="h-4 w-4" /></button>
+        <button type="button" onClick={redo} disabled={locked || future.length === 0} className={plain} title="Redo (Ctrl+Y)" aria-label="Redo"><Redo2 className="h-4 w-4" /></button>
+        <details className="relative">
+          <summary title="More" aria-label="More board options" className={`${plain} grid cursor-pointer list-none place-items-center`}>
+            <MoreHorizontal className="h-4 w-4" />
+          </summary>
+          <div className="absolute right-0 top-full z-[4] mt-2 flex w-52 flex-col rounded-2xl border border-[#e9e9ee] bg-white p-1 shadow-xl">
         <button
           type="button" data-danger
           onClick={() => window.confirm("Clear the whole board for everyone?") && change([])}
@@ -723,6 +729,8 @@ export default function Board({
         <button type="button" aria-pressed={showHistory} onClick={() => setShowHistory(!showHistory)} className={`${plain} cs-toggle`}>
           {showHistory ? "✓ Hide edit history" : "Show edit history"}
         </button>
+          </div>
+        </details>
         <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
       </div>
 
