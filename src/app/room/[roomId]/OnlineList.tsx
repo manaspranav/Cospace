@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import EmojiPicker from "./EmojiPicker";
 import { findEmoji, QUICK } from "@/lib/reactions";
 
@@ -20,6 +21,7 @@ export default function OnlineList({ roomId }: { roomId: string }) {
   // Changing this number makes the effect below check in again straight away.
   const [refresh, setRefresh] = useState(0);
 
+  const router = useRouter();
   const [picking, setPicking] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   // Reactions already announced, so each one pops up only once.
@@ -44,6 +46,8 @@ export default function OnlineList({ roomId }: { roomId: string }) {
       if (document.hidden) return;
       try {
         const res = await fetch(`/api/rooms/${roomId}/presence`, { method: "POST" });
+        // The room was archived, or this person lost access: reload to show that.
+        if (res.status === 404 && !stopped) router.refresh();
         const data = res.ok ? await res.json() : { online: [] };
         if (!stopped) {
           setPeople(data.online);
@@ -62,7 +66,7 @@ export default function OnlineList({ roomId }: { roomId: string }) {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", checkIn);
     };
-  }, [roomId, refresh]);
+  }, [roomId, refresh, router]);
 
   async function react(reaction: string) {
     setError("");
