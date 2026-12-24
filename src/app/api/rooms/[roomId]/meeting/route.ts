@@ -1,0 +1,51 @@
+import { headers } from "next/headers";
+import { z } from "zod";
+import { auth } from "@/lib/auth";
+import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
+import { getMeeting, keepMeeting, listStarters, setMeetingRule } from "@/server/meeting-state";
+
+type Context = { params: Promise<{ roomId: string }> };
+
+const fail = (status: number, error: string) => Response.json({ error }, { status });
+const schema = z.union([
+  z.strictObject({ policy: z.enum(["owner", "selected", "everyone"]) }),
+  z.strictObject({ userId: z.string().min(1).max(100), allowed: z.boolean() }),
+]);
+
+// Members only. Returns the room and what this person may do, or the refusal.
+async function enter(request: Request, { params }: Context) {
+  const blocked = rejectUntrustedOrigin(request);
+  if (blocked) return blocked;
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return fail(401, "Please log in.");
+  const { roomId } = await params;
+  const meeting = /^[a-f0-9]{12}$/.test(roomId) ? await getMeeting(roomId, session.user.id) : null;
+  return meeting ? { roomId, meeting } : fail(404, "Room not found.");
+}
+
+export async function GET(request: Request, context: Context) {
+  const who = await enter(request, context);
+  if (who instanceof Response) return who;
+  const members = who.meeting.role === "owner" ? await listStarters(who.roomId) : undefined;
+  return Response.json({ ...who.meeting, members }, { headers: { "Cache-Control": "no-store" } });
+}
+
+// Sent by people who are in the call.
+export async function POST(request: Request, context: Context) {
+  const who = await enter(request, context);
+  if (who instanceof Response) return who;
+  await keepMeeting(who.roomId);
+  return new Response(null, { status: 204 });
+}
+
+export async function PATCH(request: Request, context: Context) {
+  const who = await enter(request, context);
+  if (who instanceof Response) return who;
+  if (who.meeting.role !== "owner") return fail(403, "Only the room owner can change this.");
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+  const parsed = schema.safeParse(body.data);
+  if (!parsed.success) return fail(400, "Invalid request.");
+  await setMeetingRule(who.roomId, parsed.data);
+  return new Response(null, { status: 204 });
+}

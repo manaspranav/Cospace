@@ -4,6 +4,7 @@ import { canEditBoard } from "@/server/access";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/lib/security/request";
 import { getWorkspaceRole } from "@/server/invitations";
+import { enterMeeting } from "@/server/meeting-state";
 import { createMeetingToken } from "@/server/meeting";
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
@@ -27,6 +28,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ roo
 
     const pass = await createMeetingToken(roomId, session.user.id, session.user.name, await canEditBoard(roomId, session.user.id));
     if (!pass) return fail(503, "Video meetings are not set up yet.");
+    // Joining is open to members; starting depends on the owner's rule.
+    if (!(await enterMeeting(roomId, session.user.id))) {
+      return fail(403, "No meeting is running, and the owner hasn’t allowed you to start one.");
+    }
     return Response.json(pass, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[meeting] token failed", error);

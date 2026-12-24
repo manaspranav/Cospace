@@ -12,6 +12,7 @@ import Board from "./Board";
 import InvitePanel from "./InvitePanel";
 import JoinRequests from "./JoinRequests";
 import Meeting from "./Meeting";
+import MeetingSettings from "./MeetingSettings";
 import MemberList from "./MemberList";
 import OnlineList from "./OnlineList";
 import PeoplePanel from "./PeoplePanel";
@@ -78,6 +79,7 @@ export default async function RoomPage({
         {role === "owner" && <JoinRequests roomId={roomId} />}
         <SharePanel secondary label={role === "owner" ? "Settings" : "Members"} title={role === "owner" ? "Room settings" : "Members"} subtitle={role === "owner" ? "Members, access and archive" : "Who is in this room"}>
           <MemberList roomId={roomId} members={members} access={access} sharing={sharing} userId={session.user.id} />
+          {role === "owner" && <MeetingSettings roomId={roomId} />}
           {role === "owner" && (
             <section className="rounded-xl border border-[#e9e9ee] bg-white p-4">
               <h3 className="text-sm font-semibold">Archive room</h3>

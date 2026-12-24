@@ -195,6 +195,32 @@ export default function Meeting({ roomId }: { roomId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const [status, setStatus] = useState<{ active: boolean; canStart: boolean; startedAt: string | null; startedBy: string | null } | null>(null);
+  const [dismissed, setDismissed] = useState("");
+  const inCall = pass !== null;
+
+  // Watches for a meeting, and reports that we are still in it.
+  useEffect(() => {
+    let stopped = false;
+    const url = `/api/rooms/${roomId}/meeting`;
+    async function check() {
+      try {
+        if (inCall) await fetch(url, { method: "POST" });
+        const res = await fetch(url);
+        if (res.ok && !stopped) setStatus(await res.json());
+      } catch {
+        // Offline for a moment: the next check will try again.
+      }
+    }
+    check();
+    const timer = setInterval(check, 4000);
+    return () => { stopped = true; clearInterval(timer); };
+  }, [roomId, inCall]);
+
+  const live = status?.active ?? false;
+  const locked = !inCall && !live && !status?.canStart;
+  const invite = live && !open && status?.startedAt !== dismissed;
+
   async function join() {
     setBusy(true);
     setError("");
@@ -210,6 +236,8 @@ export default function Meeting({ roomId }: { roomId: string }) {
   }
 
   function leave() {
+    // No popup for the meeting we just left.
+    setDismissed(status?.startedAt ?? "");
     setPass(null);
     setOpen(false);
     setHidden(false);
@@ -217,9 +245,20 @@ export default function Meeting({ roomId }: { roomId: string }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="flex h-9 items-center gap-2 rounded-lg border border-[#e9e9ee] px-3 text-sm font-semibold hover:bg-[#f7f7f8]">
-        <Video className="h-4 w-4" /> Meet
+      <button type="button" disabled={locked} onClick={() => setOpen(true)} title={locked ? "The owner hasn’t allowed you to start meetings" : undefined}
+        className="flex h-9 items-center gap-2 rounded-lg border border-[#e9e9ee] px-3 text-sm font-semibold hover:bg-[#f7f7f8] disabled:opacity-50">
+        <Video className="h-4 w-4" /> {inCall ? "In meeting" : live ? "Join" : "Meet"}
+        {live && <span aria-label="Meeting in progress" className="h-2 w-2 rounded-full bg-[#ff7a7a]" />}
       </button>
+      {invite && (
+        <div role="alert" className="fixed right-3 top-16 z-30 w-72 rounded-2xl border border-[#e9e9ee] bg-white p-4 shadow-2xl">
+          <p className="text-sm font-semibold">{status?.startedBy ?? "Someone"} started a meeting</p>
+          <div className="mt-3 flex justify-end gap-2">
+            <button type="button" onClick={() => setDismissed(status?.startedAt ?? "")} className="rounded-lg border border-[#e9e9ee] px-3 py-1.5 text-sm">Dismiss</button>
+            <button type="button" onClick={() => setOpen(true)} className="rounded-lg bg-[#17132e] px-4 py-1.5 text-sm font-semibold text-white">Join</button>
+          </div>
+        </div>
+      )}
       {open && (
         <>
           {!pass ? (

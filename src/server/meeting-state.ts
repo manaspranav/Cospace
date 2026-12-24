@@ -1,0 +1,55 @@
+import { pool } from "@/lib/db";
+
+// A meeting is running while someone in it has checked in recently.
+const ACTIVE = "COALESCE(w.meeting_seen_at > now() - interval '45 seconds', false)";
+const MAY_START = "(m.role = 'owner' OR w.meeting_start = 'everyone' OR (w.meeting_start = 'selected' AND m.can_start_meeting))";
+const MEMBER = "m.workspace_id = w.id AND w.id = $1 AND m.user_id = $2 AND w.archived_at IS NULL";
+
+// Joins the running meeting, or starts one if allowed. One statement, so two
+// people clicking together end up in the same meeting.
+export async function enterMeeting(roomId: string, userId: string): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `UPDATE workspace w SET
+       meeting_started_at = CASE WHEN ${ACTIVE} THEN w.meeting_started_at ELSE now() END,
+       meeting_started_by = CASE WHEN ${ACTIVE} THEN w.meeting_started_by ELSE $2 END,
+       meeting_seen_at = now()
+     FROM workspace_member m WHERE ${MEMBER} AND (${ACTIVE} OR ${MAY_START})`,
+    [roomId, userId]
+  );
+  return rowCount === 1;
+}
+
+// Keeps a running meeting alive. It can never start or revive one.
+export async function keepMeeting(roomId: string) {
+  await pool.query(`UPDATE workspace w SET meeting_seen_at = now() WHERE w.id = $1 AND ${ACTIVE}`, [roomId]);
+}
+
+export async function getMeeting(roomId: string, userId: string) {
+  const { rows } = await pool.query(
+    `SELECT ${ACTIVE} AS active, ${MAY_START} AS "canStart", w.meeting_started_at AS "startedAt",
+            u.name AS "startedBy", w.meeting_start AS policy, m.role
+     FROM workspace w JOIN workspace_member m ON ${MEMBER}
+     LEFT JOIN "user" u ON u.id = w.meeting_started_by`,
+    [roomId, userId]
+  );
+  return rows[0] ?? null;
+}
+
+// The two functions below assume the caller has already checked ownership.
+export async function listStarters(roomId: string) {
+  const { rows } = await pool.query(
+    `SELECT u.id AS "userId", u.name, m.can_start_meeting AS allowed FROM workspace_member m
+     JOIN "user" u ON u.id = m.user_id WHERE m.workspace_id = $1 AND m.role <> 'owner' ORDER BY u.name`,
+    [roomId]
+  );
+  return rows;
+}
+
+export async function setMeetingRule(roomId: string, rule: { policy: string } | { userId: string; allowed: boolean }) {
+  if ("policy" in rule) await pool.query("UPDATE workspace SET meeting_start = $2 WHERE id = $1", [roomId, rule.policy]);
+  else
+    await pool.query(
+      "UPDATE workspace_member SET can_start_meeting = $3 WHERE workspace_id = $1 AND user_id = $2",
+      [roomId, rule.userId, rule.allowed]
+    );
+}
