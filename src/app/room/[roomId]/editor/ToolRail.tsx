@@ -77,7 +77,7 @@ export default function ToolRail({
 
   return (
     <>
-      <nav aria-label="Tools" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-[#e9e9ee] bg-white p-1 shadow-sm">
+      <nav aria-label="Tools" className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-[#e9e9ee] bg-white p-1 shadow-sm">
         {RAIL.map((item) => {
           const active = !panel && (item.id === "rect" ? open && tool !== "arrow" : tool === item.id);
           return (

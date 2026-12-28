@@ -219,7 +219,7 @@ export default function Meeting({ roomId }: { roomId: string }) {
 
   const live = status?.active ?? false;
   const locked = !inCall && !live && !status?.canStart;
-  const invite = live && !open && status?.startedAt !== dismissed && !status?.declined;
+  const invite = live && !inCall && !open && status?.startedAt !== dismissed && !status?.declined;
   const people = live ? status?.attendance : undefined;
 
   async function join() {

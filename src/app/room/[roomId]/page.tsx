@@ -54,9 +54,9 @@ export default async function RoomPage({
   return (
     // Covers the whole window, including the site's navbar and footer.
     <main className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#f7f7f8] text-[#17132e]">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[#e9e9ee] bg-white px-3">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-[#e9e9ee] bg-white px-3 py-2">
         <Link href="/workspaces" aria-label="Back to my workspaces" className="cs-btn px-2.5 py-1">←</Link>
-        <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-[#17132e] text-sm font-bold text-white">C</span>
+        <span aria-hidden className="hidden h-8 w-8 place-items-center sm:grid rounded-lg bg-[#17132e] text-sm font-bold text-white">C</span>
         <span className="hidden text-base font-semibold tracking-tight sm:inline">CoSpace</span>
         <div className="flex min-w-0 flex-1 items-center gap-2 border-l border-[#e9e9ee] pl-3">
           <h1 className="truncate text-sm font-medium">{name}</h1>
@@ -64,6 +64,7 @@ export default async function RoomPage({
             <RenameRoom roomId={roomId} currentName={name} />
           )}
         </div>
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 md:w-auto">
         <PeoplePanel names={members.map((member) => member.name)}>
           <h2 className="text-sm font-semibold text-slate-900">Collaborating now</h2>
           <OnlineList roomId={roomId} />
@@ -87,6 +88,7 @@ export default async function RoomPage({
             <InvitePanel roomId={roomId} memberCount={members.length} />
           </SharePanel>
         )}
+        </div>
       </header>
 
       <div className="relative flex min-h-0 flex-1">
