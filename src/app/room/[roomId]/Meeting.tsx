@@ -14,6 +14,7 @@ import {
 import {
   declineMeeting,
   fetchMeetingState,
+  leaveMeeting,
   pingMeeting,
   requestMeetingToken,
   sendReaction,
@@ -453,6 +454,10 @@ export default function Meeting({ roomId }: { roomId: string }) {
   }
 
   function leave() {
+    // Only clear server joined status if this user actually joined the call.
+    if (inCall) {
+      leaveMeeting(roomId).catch(() => {});
+    }
     // No popup for the meeting we just left.
     setDismissed(status?.startedAt ?? "");
     setPass(null);

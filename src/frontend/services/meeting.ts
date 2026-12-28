@@ -20,6 +20,10 @@ export function declineMeeting(roomId: string) {
   return apiRequest(`/api/rooms/${roomId}/meeting`, { method: "PUT" });
 }
 
+export function leaveMeeting(roomId: string) {
+  return apiRequest(`/api/rooms/${roomId}/meeting`, { method: "DELETE" });
+}
+
 export function updateMeetingRules(roomId: string, rule: object) {
   return jsonRequest(`/api/rooms/${roomId}/meeting`, "PATCH", rule);
 }

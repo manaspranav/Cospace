@@ -1,7 +1,10 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { auth } from "@/backend/auth/auth";
 import { pool } from "@/backend/db/pool";
-import { POST as meetingHeartbeat } from "@/app/api/rooms/[roomId]/meeting/route";
+import {
+  DELETE as meetingLeave,
+  POST as meetingHeartbeat,
+} from "@/app/api/rooms/[roomId]/meeting/route";
 import { saveBoard } from "@/backend/services/board";
 import { enterMeeting, keepMeeting, listAttendance, markInCall, replyToMeeting, setMeetingRule } from "@/backend/services/meeting-state";
 import { addMember, createUser, createWorkspace, deleteUsers } from "./helpers/db";
@@ -105,6 +108,73 @@ describe("who can start a meeting", () => {
     );
     loginAs(owner);
     expect((await ping(id)).status).toBe(403);
+  });
+
+  it("clears joined status on leave without declining, blocks heartbeat after leaving, and allows rejoining", async () => {
+    const { id, owner, member } = await room();
+    const declined = await createUser("leave-declined");
+    users.push(declined);
+    await addMember(id, declined);
+    await setMeetingRule(id, { policy: "everyone" });
+
+    const ping = (roomId: string) =>
+      meetingHeartbeat(
+        new Request(`http://localhost:3000/api/rooms/${roomId}/meeting`, { method: "POST" }),
+        { params: Promise.resolve({ roomId }) }
+      );
+    const leave = (roomId: string, body?: object) =>
+      meetingLeave(
+        new Request(`http://localhost:3000/api/rooms/${roomId}/meeting`, {
+          method: "DELETE",
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        }),
+        { params: Promise.resolve({ roomId }) }
+      );
+
+    await enterMeeting(id, owner);
+    await replyToMeeting(id, owner, "joined");
+    await enterMeeting(id, member);
+    await replyToMeeting(id, member, "joined");
+    await replyToMeeting(id, declined, "declined");
+
+    // Joined member can heartbeat while in the meeting.
+    loginAs(member);
+    expect((await ping(id)).status).toBe(204);
+
+    // Leave meeting (even passing spoofed userId: owner must only affect caller).
+    expect((await leave(id, { userId: owner })).status).toBe(204);
+    const attendanceAfterLeave = await listAttendance(id);
+    expect(attendanceAfterLeave.find((p) => p.userId === member)?.status).toBe("left");
+    expect(attendanceAfterLeave.find((p) => p.userId === owner)?.status).toBe("in");
+
+    // Heartbeat after leaving is rejected with 403 and does not update meeting_seen_at / in_call_at.
+    const { rows: before } = await pool.query(
+      `SELECT w.meeting_seen_at, m.in_call_at
+       FROM workspace w JOIN workspace_member m ON m.workspace_id = w.id
+       WHERE w.id = $1 AND m.user_id = $2`,
+      [id, member]
+    );
+    expect((await ping(id)).status).toBe(403);
+    const { rows: after } = await pool.query(
+      `SELECT w.meeting_seen_at, m.in_call_at
+       FROM workspace w JOIN workspace_member m ON m.workspace_id = w.id
+       WHERE w.id = $1 AND m.user_id = $2`,
+      [id, member]
+    );
+    expect(after[0].meeting_seen_at).toEqual(before[0].meeting_seen_at);
+    expect(after[0].in_call_at).toBeNull();
+
+    // Declined member calling DELETE remains declined.
+    loginAs(declined);
+    expect((await leave(id)).status).toBe(204);
+    expect((await listAttendance(id)).find((p) => p.userId === declined)?.status).toBe("declined");
+
+    // Member who left can rejoin the same active meeting normally.
+    expect(await enterMeeting(id, member)).toBe(true);
+    await replyToMeeting(id, member, "joined");
+    loginAs(member);
+    expect((await ping(id)).status).toBe(204);
+    expect((await listAttendance(id)).find((p) => p.userId === member)?.status).toBe("in");
   });
 
   it("shows the owner who joined, who declined and who has not answered", async () => {

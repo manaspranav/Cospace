@@ -3,7 +3,7 @@ import { z } from "zod";
 import { auth } from "@/backend/auth/auth";
 import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
-import { getMeeting, keepMeeting, listAttendance, listStarters, markInCall, replyToMeeting, setMeetingRule } from "@/backend/services/meeting-state";
+import { getMeeting, keepMeeting, leaveMeeting, listAttendance, listStarters, markInCall, replyToMeeting, setMeetingRule } from "@/backend/services/meeting-state";
 
 type Context = { params: Promise<{ roomId: string }> };
 
@@ -52,6 +52,16 @@ export async function PUT(request: Request, context: Context) {
   const limited = await rateLimit(`meeting-reply|${who.roomId}|${who.userId}`, RATE_LIMITS.meetingReply);
   if (limited) return limited;
   await replyToMeeting(who.roomId, who.userId, "declined");
+  return new Response(null, { status: 204 });
+}
+
+// Clears the signed-in user's own joined status when leaving a call.
+export async function DELETE(request: Request, context: Context) {
+  const who = await enter(request, context);
+  if (who instanceof Response) return who;
+  const limited = await rateLimit(`meeting-reply|${who.roomId}|${who.userId}`, RATE_LIMITS.meetingReply);
+  if (limited) return limited;
+  await leaveMeeting(who.roomId, who.userId);
   return new Response(null, { status: 204 });
 }
 

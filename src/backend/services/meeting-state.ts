@@ -83,6 +83,19 @@ export async function markInCall(roomId: string, userId: string): Promise<boolea
   return rowCount === 1;
 }
 
+// Clears the caller's joined status so their heartbeats can no longer extend
+// the meeting, without marking them as declined. Keeping meeting_reply_at lets
+// attendance show "left" rather than "waiting".
+export async function leaveMeeting(roomId: string, userId: string): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `UPDATE workspace_member
+     SET meeting_reply = NULL, in_call_at = NULL
+     WHERE workspace_id = $1 AND user_id = $2 AND meeting_reply = 'joined'`,
+    [roomId, userId]
+  );
+  return rowCount === 1;
+}
+
 export type Attendance = { userId: string; name: string; status: "in" | "left" | "declined" | "waiting" };
 
 // Answers count only if given since this meeting started.
