@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, Ellipsis, Eye, Pencil, UserMinus } from "lucide-react";
+import { AlertTriangle, Ban, Ellipsis, Eye, Pencil, UserMinus } from "lucide-react";
 import ConfirmDialog from "@/frontend/components/ConfirmDialog";
+import { readActionWarning } from "@/frontend/lib/pending-warning";
 import { callRoomSubpath } from "@/frontend/services/rooms";
 
 type Member = { userId: string; name: string; role: string };
@@ -29,21 +30,26 @@ export default function MemberList({
   userId: string;
 }) {
   const router = useRouter();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<{ kind: "ok" | "warn" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState("");
   const [question, setQuestion] = useState<Question | null>(null);
 
   async function send(path: string, init: RequestInit, done: string) {
-    setMessage("");
+    setMessage(null);
     setMenu("");
     setBusy(true);
     try {
       const res = await callRoomSubpath(roomId, path, init);
-      setMessage(res.ok ? done : "That change did not save. Please try again.");
-      if (res.ok) router.refresh();
+      if (res.ok) {
+        const warning = await readActionWarning(res);
+        setMessage(warning ? { kind: "warn", text: warning } : { kind: "ok", text: done });
+        router.refresh();
+      } else {
+        setMessage({ kind: "err", text: "That change did not save. Please try again." });
+      }
     } catch {
-      setMessage("Network problem. Please try again.");
+      setMessage({ kind: "err", text: "Network problem. Please try again." });
     }
     setBusy(false);
   }
@@ -255,10 +261,19 @@ export default function MemberList({
         </ul>
         {message && (
           <p
-            role="status"
-            className="mt-2 rounded-xl bg-[#EEE7F6] px-3 py-2 text-xs font-medium text-[#5A3C6E]"
+            role={message.kind === "ok" ? "status" : "alert"}
+            className={`mt-2 flex items-start gap-2 rounded-xl px-3 py-2 text-xs font-medium ${
+              message.kind === "warn"
+                ? "border border-[#E7C996] bg-[#FFF8EB] text-[#7A4E0B]"
+                : message.kind === "err"
+                  ? "border border-[#EAC4CD] bg-[#FBF1F3] text-[#943449]"
+                  : "bg-[#EEE7F6] text-[#5A3C6E]"
+            }`}
           >
-            {message}
+            {message.kind === "warn" && (
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>{message.text}</span>
           </p>
         )}
       </section>

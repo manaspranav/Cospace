@@ -36,7 +36,19 @@ async function change(request: Request, { params }: Context, archived: boolean) 
 
     // The database only changes the room if this user owns it.
     if (!(await setWorkspaceArchived(roomId, session.user.id, archived))) return notFound();
-    if (archived) await endMeeting(roomId);
+    if (archived) {
+      const sync = await endMeeting(roomId);
+      if (!sync.ok) {
+        return Response.json(
+          {
+            warning:
+              "This workspace was archived, but we could not disconnect everyone from the active meeting right now.",
+            meetingDisconnectFailed: true,
+          },
+          { status: 200 }
+        );
+      }
+    }
     return new Response(null, { status: 204 });
   } catch (error) {
     console.error("[rooms] archive change failed for room", roomId, error);

@@ -33,7 +33,17 @@ export async function DELETE(
     if (limited) return limited;
 
     if (!(await removeMember(roomId, userId))) return notFound();
-    await disconnectFromMeeting(roomId, userId);
+    const sync = await disconnectFromMeeting(roomId, userId);
+    if (!sync.ok) {
+      return Response.json(
+        {
+          warning:
+            "The member was removed, but we could not disconnect them from the active meeting right now.",
+          meetingDisconnectFailed: true,
+        },
+        { status: 200 }
+      );
+    }
     return new Response(null, { status: 204 });
   } catch (error) {
     console.error("[members] remove failed for room", roomId, error);

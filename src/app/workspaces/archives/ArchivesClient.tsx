@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, ArrowLeft, CheckCircle2, X } from "lucide-react";
+import { AlertTriangle, Archive, ArrowLeft, CheckCircle2, X } from "lucide-react";
 import ButtonLink from "@/frontend/components/ButtonLink";
 import ArchivedWorkspaceCard, {
   type ArchivedCardData,
 } from "@/frontend/components/ArchivedWorkspaceCard";
+import { useNotice } from "@/frontend/lib/use-notice";
 
 export default function ArchivesClient({
   initialOwned,
@@ -15,34 +16,45 @@ export default function ArchivesClient({
   sharedArchived: ArchivedCardData[];
 }) {
   const [owned, setOwned] = useState<ArchivedCardData[]>(initialOwned);
-  const [notice, setNotice] = useState("");
+  const { notice, showSuccess, showWarning, dismiss } = useNotice();
 
-  function handleRemoved(id: string, reason: "restored" | "deleted") {
+  function handleRemoved(id: string, reason: "restored" | "deleted", warning?: string) {
     const target = owned.find((w) => w.id === id);
     setOwned((prev) => prev.filter((w) => w.id !== id));
-    setNotice(
+    if (warning) {
+      showWarning(warning);
+      return;
+    }
+    showSuccess(
       reason === "restored"
         ? `"${target?.name ?? "Workspace"}" restored to active workspaces.`
         : `"${target?.name ?? "Workspace"}" was permanently deleted.`
     );
-    window.setTimeout(() => setNotice(""), 5000);
   }
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8">
       {notice && (
         <div
-          role="status"
-          className="cs-pop flex items-center justify-between gap-3 rounded-2xl border border-[#D7C9E4] bg-white px-4 py-3 text-sm font-medium text-[#492F5B] shadow-[0_8px_24px_-10px_rgba(109,75,131,0.22)]"
+          role={notice.kind === "warn" ? "alert" : "status"}
+          className={`cs-pop flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-[0_8px_24px_-10px_rgba(109,75,131,0.22)] ${
+            notice.kind === "warn"
+              ? "border-[#E7C996] bg-[#FFF8EB] text-[#7A4E0B]"
+              : "border-[#D7C9E4] bg-white text-[#492F5B]"
+          }`}
         >
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6D4B83]" aria-hidden="true" />
-            {notice}
+            {notice.kind === "warn" ? (
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6D4B83]" aria-hidden="true" />
+            )}
+            {notice.text}
           </span>
           <button
             type="button"
             aria-label="Dismiss message"
-            onClick={() => setNotice("")}
+            onClick={dismiss}
             className="rounded-lg p-1 text-[#756B80] hover:bg-[#EEE7F6]"
           >
             <X className="h-4 w-4" aria-hidden="true" />

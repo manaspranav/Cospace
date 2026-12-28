@@ -167,17 +167,33 @@ export async function setWorkspaceArchived(
 }
 
 // Permanently deletes a workspace and all cascading database records
-// (members, invitations, board, comments, deletions, join requests, blocks, chat messages, chat reads)
-// inside a PostgreSQL transaction, then removes uploaded image files on disk.
-// Only the owner can delete it (enforced in SQL).
-export async function deleteWorkspace(
+// (members, invitations, board, deletions, join requests, blocks, view-only rules,
+// chat messages, chat reads, board images) inside a PostgreSQL transaction,
+// capturing member IDs before deletion so callers can disconnect LiveKit only
+// after the commit succeeds. Only the owner can delete it (enforced in SQL).
+export async function deleteWorkspaceReturningMembers(
   workspaceId: string,
   ownerId: string
-): Promise<boolean> {
+): Promise<{ deleted: boolean; memberIds: string[] }> {
   const client = await pool.connect();
   let deleted = false;
+  let memberIds: string[] = [];
   try {
     await client.query("BEGIN");
+    const locked = await client.query(
+      "SELECT 1 FROM workspace WHERE id = $1 AND owner_id = $2 FOR UPDATE",
+      [workspaceId, ownerId]
+    );
+    if (locked.rowCount !== 1) {
+      await client.query("ROLLBACK");
+      return { deleted: false, memberIds: [] };
+    }
+    const members = await client.query<{ user_id: string }>(
+      "SELECT user_id FROM workspace_member WHERE workspace_id = $1",
+      [workspaceId]
+    );
+    memberIds = members.rows.map((r) => r.user_id);
+
     const { rowCount } = await client.query(
       "DELETE FROM workspace WHERE id = $1 AND owner_id = $2 RETURNING id",
       [workspaceId, ownerId]
@@ -195,6 +211,14 @@ export async function deleteWorkspace(
   if (deleted) {
     await deleteRoomImages(workspaceId);
   }
+  return { deleted, memberIds };
+}
+
+export async function deleteWorkspace(
+  workspaceId: string,
+  ownerId: string
+): Promise<boolean> {
+  const { deleted } = await deleteWorkspaceReturningMembers(workspaceId, ownerId);
   return deleted;
 }
 

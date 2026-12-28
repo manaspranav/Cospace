@@ -45,7 +45,17 @@ export async function DELETE(
     }
 
     // Disconnect from any active LiveKit call so collaboration updates stop immediately.
-    await disconnectFromMeeting(roomId, session.user.id);
+    const sync = await disconnectFromMeeting(roomId, session.user.id);
+    if (!sync.ok) {
+      return Response.json(
+        {
+          warning:
+            "You left this workspace, but we could not disconnect you from the active meeting right now.",
+          meetingDisconnectFailed: true,
+        },
+        { status: 200 }
+      );
+    }
 
     return new Response(null, { status: 204 });
   } catch (error) {
