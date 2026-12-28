@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowUpRight,
+  Check,
+  Copy,
   FolderKanban,
   Info,
   MessageSquare,
@@ -119,9 +121,34 @@ export default function MessagesClient({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [picking, setPicking] = useState(false);
+  const [copiedRoomId, setCopiedRoomId] = useState<string | null>(null);
+  const copiedTimerRef = useRef<number | null>(null);
 
   const attach = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
+
+  async function copyRoomId(workspaceId: string) {
+    try {
+      await navigator.clipboard.writeText(workspaceId);
+      setCopiedRoomId(workspaceId);
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = window.setTimeout(() => {
+        setCopiedRoomId((curr) => (curr === workspaceId ? null : curr));
+      }, 1800);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts; ignore silently.
+    }
+  }
 
   const activeTeam = useMemo(
     () => teamChats.find((t) => t.workspaceId === selectedTeamId) ?? null,
@@ -263,6 +290,7 @@ export default function MessagesClient({
     return teamChats.filter(
       (c) =>
         c.workspaceName.toLowerCase().includes(q) ||
+        c.workspaceId.toLowerCase().includes(q) ||
         c.preview.toLowerCase().includes(q) ||
         c.members.some((m) => m.name.toLowerCase().includes(q))
     );
@@ -518,18 +546,26 @@ export default function MessagesClient({
               ) : (
                 filteredTeamChats.map((ws) => {
                   const active = ws.workspaceId === selectedTeamId;
+                  const copied = copiedRoomId === ws.workspaceId;
                   return (
-                    <button
+                    <div
                       key={ws.workspaceId}
-                      type="button"
-                      onClick={() => openTeam(ws.workspaceId)}
-                      className={`group flex w-full flex-col gap-2 rounded-xl p-3 text-left transition-colors ${
+                      className={`group relative flex w-full flex-col gap-2 rounded-xl p-3 text-left transition-colors ${
                         active
                           ? "bg-[#EEE7F6] ring-1 ring-[#D7C9E4]"
                           : "hover:bg-white"
                       }`}
                     >
-                      <div className="flex items-start gap-3">
+                      {/* Stretched button keeps the whole item clickable without nesting buttons */}
+                      <button
+                        type="button"
+                        aria-label={`Open ${ws.workspaceName} (${ws.workspaceId}) team chat`}
+                        aria-pressed={active}
+                        onClick={() => openTeam(ws.workspaceId)}
+                        className="absolute inset-0 z-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D4B83]"
+                      />
+
+                      <div className="pointer-events-none relative z-10 flex items-start gap-3">
                         <span
                           aria-hidden="true"
                           className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-bold ${
@@ -555,7 +591,46 @@ export default function MessagesClient({
                           <p className="text-[11px] font-medium text-[#6D4B83]">
                             {ws.channelLabel}
                           </p>
-                          <div className="mt-1 flex items-center justify-between gap-2">
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-tight ${
+                                active
+                                  ? "bg-white/90 text-[#492F5B] ring-1 ring-[#D7C9E4]"
+                                  : "bg-[#F5F0FA] text-[#6D4B83] ring-1 ring-[#E8E0EF]"
+                              }`}
+                            >
+                              <span>Room ID:</span>
+                              <span className="font-mono">{ws.workspaceId}</span>
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={
+                                copied
+                                  ? `Copied Room ID ${ws.workspaceId}`
+                                  : `Copy Room ID ${ws.workspaceId}`
+                              }
+                              title={copied ? "Copied!" : "Copy Room ID"}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                copyRoomId(ws.workspaceId);
+                              }}
+                              className={`pointer-events-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D4B83] ${
+                                copied
+                                  ? "bg-[#6D4B83] text-white"
+                                  : "text-[#756B80] hover:bg-[#EEE7F6] hover:text-[#492F5B]"
+                              }`}
+                            >
+                              {copied ? (
+                                <>
+                                  <Check className="h-3 w-3" aria-hidden="true" />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between gap-2">
                             <span className="truncate text-xs text-[#756B80]">
                               {ws.preview || "No messages yet"}
                             </span>
@@ -569,7 +644,7 @@ export default function MessagesClient({
                       </div>
 
                       {/* Member avatars row */}
-                      <div className="flex items-center justify-between pl-[3.25rem]">
+                      <div className="pointer-events-none relative z-10 flex items-center justify-between pl-[3.25rem]">
                         <div className="flex -space-x-1.5">
                           {ws.members.slice(0, 4).map((m) => (
                             <span
@@ -591,7 +666,7 @@ export default function MessagesClient({
                           {ws.members.length === 1 ? "member" : "members"}
                         </span>
                       </div>
-                    </button>
+                    </div>
                   );
                 })
               )

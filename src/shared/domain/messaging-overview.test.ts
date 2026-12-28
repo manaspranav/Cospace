@@ -164,6 +164,62 @@ describe("buildMessagingOverview", () => {
     expect(arjun.sharedWorkspaces.some((sw) => sw.workspaceId === "room_secret")).toBe(false);
   });
 
+  it("distinguishes workspaces with identical names using their distinct room IDs", () => {
+    const sameName: OverviewWorkspace[] = [
+      {
+        id: "a82f91c40001",
+        name: "manas",
+        role: "owner",
+        members: [
+          { userId: ME, name: "Manas", role: "owner" },
+          { userId: ARJUN, name: "Arjun Kumar", role: "member" },
+        ],
+      },
+      {
+        id: "c53e18a60002",
+        name: "manas",
+        role: "member",
+        members: [
+          { userId: ME, name: "Manas", role: "member" },
+          { userId: SNEHA, name: "Sneha Reddy", role: "owner" },
+        ],
+      },
+    ];
+    const stats: OverviewThreadStat[] = [
+      {
+        workspaceId: "a82f91c40001",
+        conversation: "general",
+        lastId: 1,
+        preview: "First workspace note",
+        lastSender: ARJUN,
+        at: "2026-12-28T10:00:00.000Z",
+        unread: 1,
+      },
+      {
+        workspaceId: "c53e18a60002",
+        conversation: "general",
+        lastId: 2,
+        preview: "Second workspace note",
+        lastSender: SNEHA,
+        at: "2026-12-28T11:00:00.000Z",
+        unread: 0,
+      },
+    ];
+
+    const { teamChats } = buildMessagingOverview(ME, sameName, stats);
+    expect(teamChats).toHaveLength(2);
+    expect(teamChats.map((c) => c.workspaceId)).toEqual([
+      "c53e18a60002",
+      "a82f91c40001",
+    ]);
+    expect(teamChats.find((c) => c.workspaceId === "a82f91c40001")?.preview).toBe(
+      "First workspace note"
+    );
+    expect(teamChats.find((c) => c.workspaceId === "c53e18a60002")?.preview).toBe(
+      "Second workspace note"
+    );
+  });
+
   it("handles empty workspaces cleanly", () => {
     const result = buildMessagingOverview(ME, [], []);
     expect(result).toEqual({ teamChats: [], privateChats: [] });
