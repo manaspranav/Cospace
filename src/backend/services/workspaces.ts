@@ -266,3 +266,58 @@ export async function removeMember(workspaceId: string, userId: string): Promise
     client.release();
   }
 }
+
+export type LeaveWorkspaceResult = "left" | "owner" | "not_member";
+
+// Lets a non-owner member leave an active workspace voluntarily.
+// Unlike deleteWorkspace, this never deletes the workspace, board, messages,
+// files, or other members. Unlike removeMember, this never revokes invite
+// links and never blocks the user, so they can rejoin later via valid invite.
+export async function leaveWorkspace(
+  workspaceId: string,
+  userId: string
+): Promise<LeaveWorkspaceResult> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const { rows } = await client.query(
+      `SELECT m.role, w.owner_id AS "ownerId", w.archived_at AS "archivedAt"
+       FROM workspace w
+       LEFT JOIN workspace_member m
+         ON m.workspace_id = w.id AND m.user_id = $2
+       WHERE w.id = $1`,
+      [workspaceId, userId]
+    );
+
+    const row = rows[0];
+    if (!row || row.archivedAt !== null) {
+      await client.query("ROLLBACK");
+      return "not_member";
+    }
+
+    if (row.ownerId === userId || row.role === "owner") {
+      await client.query("ROLLBACK");
+      return "owner";
+    }
+
+    if (!row.role) {
+      await client.query("ROLLBACK");
+      return "not_member";
+    }
+
+    const { rowCount } = await client.query(
+      `DELETE FROM workspace_member
+       WHERE workspace_id = $1 AND user_id = $2 AND role = 'member'`,
+      [workspaceId, userId]
+    );
+
+    await client.query(rowCount === 1 ? "COMMIT" : "ROLLBACK");
+    return rowCount === 1 ? "left" : "not_member";
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}

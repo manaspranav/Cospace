@@ -20,12 +20,16 @@ export default function MyWorkspacesClient({
   const [sort, setSort] = useState<"active" | "newest" | "oldest" | "name">("newest");
   const [notice, setNotice] = useState("");
 
-  function handleRemoved(id: string, reason: "archived" | "deleted") {
+  function handleRemoved(id: string, reason: "archived" | "deleted" | "left") {
     const target = active.find((w) => w.id === id);
     setActive((prev) => prev.filter((w) => w.id !== id));
     if (reason === "archived") {
       setArchivedCount((c) => c + 1);
       setNotice(`"${target?.name ?? "Workspace"}" moved to Archives.`);
+    } else if (reason === "left") {
+      setNotice(
+        `Removed "${target?.name ?? "Workspace"}" from your workspace list. You can rejoin later using a valid invitation link.`
+      );
     } else {
       setNotice(`"${target?.name ?? "Workspace"}" was permanently deleted.`);
     }

@@ -20,6 +20,10 @@ export function deleteRoom(roomId: string, confirmName: string) {
   return jsonRequest(`/api/rooms/${roomId}`, "DELETE", { confirmName });
 }
 
+export function leaveRoom(roomId: string) {
+  return apiRequest(`/api/rooms/${roomId}/leave`, { method: "DELETE" });
+}
+
 export function fetchAccessSettings(roomId: string) {
   return apiRequest(`/api/rooms/${roomId}/access`);
 }

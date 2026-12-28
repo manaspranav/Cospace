@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { archiveRoom } from "@/frontend/services/rooms";
+import { archiveRoom, leaveRoom } from "@/frontend/services/rooms";
 import {
   Archive,
   ArrowRight,
   Clock,
   ExternalLink,
+  LogOut,
   MoreVertical,
   Trash2,
   Users,
@@ -40,12 +41,13 @@ export default function WorkspaceCard({
   workspace: WorkspaceCardData;
   coverHeight?: string;
   ctaLabel?: string;
-  onRemoved?: (id: string, reason: "archived" | "deleted") => void;
+  onRemoved?: (id: string, reason: "archived" | "deleted" | "left") => void;
 }) {
   const isOwner = workspace.role === "owner";
   const [menuOpen, setMenuOpen] = useState(false);
   const [askingArchive, setAskingArchive] = useState(false);
   const [askingDelete, setAskingDelete] = useState(false);
+  const [askingLeave, setAskingLeave] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [removed, setRemoved] = useState(false);
@@ -99,6 +101,32 @@ export default function WorkspaceCard({
     }
     setRemoved(true);
     setFeedback({ kind: "ok", text: "Workspace permanently deleted." });
+  }
+
+  async function handleLeave() {
+    if (busy) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await leaveRoom(workspace.id);
+      if (res.status === 204 || res.ok) {
+        if (onRemoved) {
+          onRemoved(workspace.id, "left");
+          return;
+        }
+        setFeedback({ kind: "ok", text: "Removed from your workspace list." });
+        setRemoved(true);
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      setFeedback({
+        kind: "err",
+        text: data?.error ?? "Could not leave workspace.",
+      });
+    } catch {
+      setFeedback({ kind: "err", text: "Network problem. Please try again." });
+    }
+    setBusy(false);
   }
 
   if (removed) {
@@ -164,7 +192,7 @@ export default function WorkspaceCard({
               Open Workspace
             </Link>
 
-            {isOwner && (
+            {isOwner ? (
               <>
                 <button
                   type="button"
@@ -194,6 +222,24 @@ export default function WorkspaceCard({
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   Delete Workspace
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="my-1 border-t border-[#E8E0EF]" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={busy}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMenuOpen(false);
+                    setAskingLeave(true);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#943449] transition-colors hover:bg-[#FBF1F3]"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  Remove from My Workspaces
                 </button>
               </>
             )}
@@ -278,6 +324,21 @@ export default function WorkspaceCard({
             roomName={workspace.name}
             onClose={() => setAskingDelete(false)}
             onDeleted={handleDeleted}
+          />
+        </div>
+      )}
+
+      {askingLeave && (
+        <div className="pointer-events-auto relative z-40">
+          <ConfirmDialog
+            title="Leave this workspace?"
+            text={`Are you sure you want to leave ${workspace.name}? It will disappear from your workspace list. You can rejoin later using a valid invitation link or room code.`}
+            action="Leave Workspace"
+            onCancel={() => setAskingLeave(false)}
+            onConfirm={() => {
+              setAskingLeave(false);
+              handleLeave();
+            }}
           />
         </div>
       )}
