@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, MailCheck } from "lucide-react";
 import AmbientBackground from "@/frontend/components/AmbientBackground";
 import Logo from "@/frontend/components/Logo";
 import { authClient } from "@/frontend/auth/auth-client";
@@ -41,22 +41,51 @@ export default function SignUpPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [resending, setResending] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setNotice("");
     setLoading(true);
 
-    const { error } = await authClient.signUp.email({ name, email, password });
+    const { error } = await authClient.signUp.email({
+      name,
+      email,
+      password,
+      callbackURL: "/verify-email?verified=1",
+    });
 
     setLoading(false);
     if (error) {
       setError(error.message ?? "Something went wrong. Please try again.");
       return;
     }
-    router.push(nextPath());
-    router.refresh();
+    setVerificationSent(true);
+  }
+
+  async function handleResend() {
+    if (!email.trim() || resending) return;
+    setResending(true);
+    setError("");
+    setNotice("");
+    const { error } = await authClient.sendVerificationEmail({
+      email: email.trim(),
+      callbackURL: "/verify-email?verified=1",
+    });
+    setResending(false);
+    if (error) {
+      setError(
+        error.status === 429
+          ? "Please wait a minute before requesting another email."
+          : "Could not resend the verification email. Please try again."
+      );
+      return;
+    }
+    setNotice("If your account is unverified, a fresh verification link has been sent.");
   }
 
   async function handleGoogle() {
@@ -80,6 +109,48 @@ export default function SignUpPage() {
           <p className="mt-1.5 text-sm text-[#756B80]">Ideas Meet Here.</p>
         </div>
 
+        {verificationSent ? (
+          <div className="cs-card space-y-4 p-7 text-center sm:p-8">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#EEE7F6] text-[#6D4B83]">
+              <MailCheck size={24} aria-hidden="true" />
+            </span>
+            <h1 className="text-2xl font-bold tracking-tight text-[#292333]">
+              Check your email
+            </h1>
+            <p className="text-sm leading-6 text-[#756B80]">
+              If this email can be registered, we sent a verification link to{" "}
+              <span className="font-semibold text-[#292333]">{email}</span>.
+              Verify your email to activate your account.
+            </p>
+            {notice && (
+              <p role="status" className="rounded-xl bg-[#F5F0FA] px-3.5 py-2 text-xs font-medium text-[#492F5B]">
+                {notice}
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="rounded-xl bg-[#FBF1F3] px-3.5 py-2 text-xs font-medium text-[#943449]">
+                {error}
+              </p>
+            )}
+            <div className="flex flex-col gap-2 pt-2">
+              <button
+                type="button"
+                disabled={resending}
+                onClick={handleResend}
+                className="w-full rounded-xl border border-[#D7C9E4] bg-white px-4 py-2.5 text-sm font-semibold text-[#6D4B83] hover:bg-[#EEE7F6] disabled:opacity-60"
+              >
+                {resending ? "Sending..." : "Resend verification email"}
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/login")}
+                className="w-full rounded-xl bg-[#6D4B83] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#5A3C6E]"
+              >
+                Back to login
+              </button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="cs-card space-y-5 p-7 sm:p-8">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#292333]">
@@ -181,6 +252,7 @@ export default function SignUpPage() {
             </button>
           </p>
         </form>
+        )}
       </div>
     </main>
   );

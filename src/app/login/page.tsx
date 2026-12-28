@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, MailCheck } from "lucide-react";
 import AmbientBackground from "@/frontend/components/AmbientBackground";
 import Logo from "@/frontend/components/Logo";
 import { authClient } from "@/frontend/auth/auth-client";
@@ -42,22 +43,60 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resending, setResending] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const resetDone = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get("reset") === "1",
+    () => false
+  );
+  const displayNotice =
+    notice || (resetDone ? "Your password has been reset. Sign in with your new password." : "");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setNotice("");
+    setNeedsVerification(false);
     setLoading(true);
 
     const { error } = await authClient.signIn.email({ email, password });
 
     setLoading(false);
     if (error) {
+      if (error.code === "EMAIL_NOT_VERIFIED") {
+        setNeedsVerification(true);
+        setError("Please verify your email address before signing in.");
+        return;
+      }
       setError(error.message ?? "Something went wrong. Please try again.");
       return;
     }
     router.push(nextPath());
     router.refresh();
+  }
+
+  async function handleResendVerification() {
+    if (!email.trim() || resending) return;
+    setResending(true);
+    setError("");
+    const { error } = await authClient.sendVerificationEmail({
+      email: email.trim(),
+      callbackURL: "/verify-email?verified=1",
+    });
+    setResending(false);
+    if (error) {
+      setError(
+        error.status === 429
+          ? "Please wait a minute before requesting another verification email."
+          : "Could not send a verification email right now. Please try again."
+      );
+      return;
+    }
+    setNotice("If your account is unverified, a new verification link has been sent.");
   }
 
   async function handleGoogle() {
@@ -168,7 +207,15 @@ export default function LoginPage() {
             </label>
 
             <label className="block text-sm font-medium text-[#292333]">
-              Password
+              <span className="flex items-center justify-between gap-2">
+                <span>Password</span>
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-semibold text-[#6D4B83] hover:text-[#492F5B]"
+                >
+                  Forgot password?
+                </Link>
+              </span>
               <input
                 type="password"
                 required
@@ -181,13 +228,36 @@ export default function LoginPage() {
             </label>
           </div>
 
+          {displayNotice && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-xl border border-[#D7C9E4] bg-[#F5F0FA] px-3.5 py-2.5 text-sm text-[#492F5B]"
+            >
+              <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[#6D4B83]" aria-hidden="true" />
+              <span>{displayNotice}</span>
+            </div>
+          )}
+
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-[#EAC4CD] bg-[#FBF1F3] px-3.5 py-2.5 text-sm text-[#943449]"
+              className="space-y-2 rounded-xl border border-[#EAC4CD] bg-[#FBF1F3] px-3.5 py-2.5 text-sm text-[#943449]"
             >
-              <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <span>{error}</span>
+              <div className="flex items-start gap-2">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+              {needsVerification && (
+                <button
+                  type="button"
+                  disabled={resending}
+                  onClick={handleResendVerification}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#6D4B83] ring-1 ring-[#D7C9E4] hover:bg-[#EEE7F6] disabled:opacity-60"
+                >
+                  <MailCheck size={13} aria-hidden="true" />
+                  {resending ? "Sending..." : "Resend verification email"}
+                </button>
+              )}
             </div>
           )}
 
