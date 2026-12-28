@@ -29,8 +29,22 @@ Migrations live in `migrations/` and are applied sequentially by `node scripts/m
 | `013_meeting.sql` – `014_meeting_reply.sql` | Meeting policy, attendance, and declined-meeting state |
 | `015_board_deletion.sql` | Deleted board element history |
 | `016_chat.sql` – `017_chat_files.sql` | Team/private chat messages, read markers, and file attachments |
+| `018_board_image_and_retention.sql` | `board_image` size tracking for cumulative image quotas + indexes for retention pruning and chat attachment quota sums |
 
 Already-applied migrations are immutable; new schema changes must be added as a new numbered `.sql` file.
+
+## Quotas & Data Retention
+
+- **Chat attachment quota:** Default **50 MiB** per workspace (`MAX_WORKSPACE_CHAT_FILE_BYTES`), enforced transactionally inside `sendMessage()` (`src/backend/services/chat.ts`) by locking the parent `workspace` row `FOR UPDATE`.
+- **Whiteboard image quota:** Default **100 MiB** per workspace (`MAX_WORKSPACE_IMAGE_BYTES`), tracked in `board_image` and enforced transactionally inside `saveBoardImage()` (`src/backend/services/storage.ts`) with filesystem rollback on DB failure.
+- **Board deletion retention:** Recovery rows in `board_deletion` are retained for **90 days** (`BOARD_DELETION_RETENTION_DAYS`). Older rows are pruned out-of-band (never on board saves) by `scripts/cleanup-retention.mjs` / `src/backend/services/retention.ts`.
+- **Orphan image cleanup:** Tracked `board_image` entries older than **24 hours** (`ORPHAN_IMAGE_GRACE_HOURS`) that are referenced by **neither** `board.elements` **nor** any surviving `board_deletion` row are safely deleted inside a workspace-locked transaction, then removed from disk.
+
+### Running Scheduled Cleanup
+
+- **Dry run:** `node --env-file=.env.local scripts/cleanup-retention.mjs --dry-run`
+- **Production (daily cron / scheduled job):** `node scripts/cleanup-retention.mjs`
+- **Test DB:** `node --env-file=.env.local scripts/cleanup-retention.mjs --test`
 
 ## Data Integrity & Transactions
 

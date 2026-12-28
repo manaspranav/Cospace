@@ -10,7 +10,10 @@ import { createUser, createWorkspace, deleteUsers } from "./helpers/db";
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/backend/auth/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
 // Keep image uploads off the disk during tests.
-vi.mock("@/backend/services/storage", () => ({ saveImage: vi.fn(async () => "test-image") }));
+vi.mock("@/backend/services/storage", () => ({
+  saveImage: vi.fn(async () => "test-image"),
+  saveBoardImage: vi.fn(async () => ({ ok: true, imageId: "test-image" })),
+}));
 
 const getSession = vi.mocked(auth.api.getSession);
 let owner: string;
