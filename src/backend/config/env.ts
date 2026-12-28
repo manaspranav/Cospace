@@ -28,3 +28,31 @@ export function getLiveKitConfig(): { url: string; key: string; secret: string }
 export function isProduction(): boolean {
   return process.env.NODE_ENV === "production";
 }
+
+function positiveIntEnv(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+// Default: 50 MiB of cumulative chat attachments per workspace.
+export function getWorkspaceChatQuotaBytes(): number {
+  return positiveIntEnv("MAX_WORKSPACE_CHAT_FILE_BYTES", 50 * 1024 * 1024);
+}
+
+// Default: 100 MiB of cumulative whiteboard images per workspace.
+export function getWorkspaceImageQuotaBytes(): number {
+  return positiveIntEnv("MAX_WORKSPACE_IMAGE_BYTES", 100 * 1024 * 1024);
+}
+
+// Default: retain deleted board elements for 90 days for recovery.
+export function getBoardDeletionRetentionDays(): number {
+  return positiveIntEnv("BOARD_DELETION_RETENTION_DAYS", 90);
+}
+
+// Default: keep unreferenced uploaded images for 24 hours before orphan cleanup
+// so in-flight uploads that haven't been saved to the board yet are never removed.
+export function getOrphanImageGraceHours(): number {
+  return positiveIntEnv("ORPHAN_IMAGE_GRACE_HOURS", 24);
+}
