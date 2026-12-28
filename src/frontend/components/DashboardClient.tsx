@@ -18,6 +18,7 @@ import {
 import ButtonLink from "@/frontend/components/ButtonLink";
 import WorkspaceCard, { type WorkspaceCardData } from "@/frontend/components/WorkspaceCard";
 import { consumePendingWarning } from "@/frontend/lib/pending-warning";
+import { useNotice } from "@/frontend/lib/use-notice";
 
 export default function DashboardClient({
   firstName,
@@ -31,15 +32,15 @@ export default function DashboardClient({
   const [workspaces, setWorkspaces] =
     useState<WorkspaceCardData[]>(initialWorkspaces);
   const [archivedCount, setArchivedCount] = useState(initialArchivedCount);
-  const [notice, setNotice] = useState<{ kind: "ok" | "warn"; text: string } | null>(null);
+  const { notice, showSuccess, showWarning, dismiss } = useNotice();
 
   useEffect(() => {
     const id = window.setTimeout(() => {
       const pending = consumePendingWarning();
-      if (pending) setNotice({ kind: "warn", text: pending });
+      if (pending) showWarning(pending);
     }, 0);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [showWarning]);
 
   function handleRemoved(id: string, reason: "archived" | "deleted" | "left", warning?: string) {
     const target = workspaces.find((w) => w.id === id);
@@ -48,20 +49,18 @@ export default function DashboardClient({
       setArchivedCount((c) => c + 1);
     }
     if (warning) {
-      setNotice({ kind: "warn", text: warning });
+      showWarning(warning);
       return;
     }
     if (reason === "archived") {
-      setNotice({ kind: "ok", text: `"${target?.name ?? "Workspace"}" moved to Archives.` });
+      showSuccess(`"${target?.name ?? "Workspace"}" moved to Archives.`);
     } else if (reason === "left") {
-      setNotice({
-        kind: "ok",
-        text: `Removed "${target?.name ?? "Workspace"}" from your workspace list. You can rejoin later using a valid invitation link.`,
-      });
+      showSuccess(
+        `Removed "${target?.name ?? "Workspace"}" from your workspace list. You can rejoin later using a valid invitation link.`
+      );
     } else {
-      setNotice({ kind: "ok", text: `"${target?.name ?? "Workspace"}" was permanently deleted.` });
+      showSuccess(`"${target?.name ?? "Workspace"}" was permanently deleted.`);
     }
-    window.setTimeout(() => setNotice(null), 5000);
   }
 
   const owned = workspaces.filter((w) => w.role === "owner");
@@ -90,7 +89,7 @@ export default function DashboardClient({
           <button
             type="button"
             aria-label="Dismiss message"
-            onClick={() => setNotice(null)}
+            onClick={dismiss}
             className="rounded-lg p-1 text-[#756B80] hover:bg-[#EEE7F6]"
           >
             <X className="h-4 w-4" aria-hidden="true" />

@@ -4,9 +4,9 @@ import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 import { createRoomSchema } from "@/shared/validation/rooms";
 import { getWorkspaceRole } from "@/backend/services/invitations";
-import { endMeeting } from "@/backend/services/meeting";
+import { disconnectUsersFromMeeting } from "@/backend/services/meeting";
 import {
-  deleteWorkspace,
+  deleteWorkspaceReturningMembers,
   getWorkspaceOwnerAndName,
   renameWorkspace,
 } from "@/backend/services/workspaces";
@@ -119,12 +119,16 @@ export async function DELETE(
       );
     }
 
-    // Disconnect active meeting participants before cascading delete removes membership rows.
-    const sync = await endMeeting(roomId);
-
-    const deleted = await deleteWorkspace(roomId, session.user.id);
+    // Commit database deletion first (capturing member IDs inside the same
+    // transaction), then disconnect LiveKit participants so a failed delete
+    // never kicks active users out of an existing room.
+    const { deleted, memberIds } = await deleteWorkspaceReturningMembers(
+      roomId,
+      session.user.id
+    );
     if (!deleted) return notFound();
 
+    const sync = await disconnectUsersFromMeeting(roomId, memberIds);
     if (!sync.ok) {
       return Response.json(
         {

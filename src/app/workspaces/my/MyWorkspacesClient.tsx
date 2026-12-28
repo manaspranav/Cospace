@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertTriangle, Archive, CheckCircle2, FolderKanban, Plus, Search, X } from "lucide-react";
 import ButtonLink from "@/frontend/components/ButtonLink";
 import WorkspaceCard, { type WorkspaceCardData } from "@/frontend/components/WorkspaceCard";
+import { useNotice } from "@/frontend/lib/use-notice";
 
 export default function MyWorkspacesClient({
   active: initialActive,
@@ -18,7 +19,7 @@ export default function MyWorkspacesClient({
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | "owner" | "member">("all");
   const [sort, setSort] = useState<"active" | "newest" | "oldest" | "name">("newest");
-  const [notice, setNotice] = useState<{ kind: "ok" | "warn"; text: string } | null>(null);
+  const { notice, showSuccess, showWarning, dismiss } = useNotice();
 
   function handleRemoved(id: string, reason: "archived" | "deleted" | "left", warning?: string) {
     const target = active.find((w) => w.id === id);
@@ -27,20 +28,18 @@ export default function MyWorkspacesClient({
       setArchivedCount((c) => c + 1);
     }
     if (warning) {
-      setNotice({ kind: "warn", text: warning });
+      showWarning(warning);
       return;
     }
     if (reason === "archived") {
-      setNotice({ kind: "ok", text: `"${target?.name ?? "Workspace"}" moved to Archives.` });
+      showSuccess(`"${target?.name ?? "Workspace"}" moved to Archives.`);
     } else if (reason === "left") {
-      setNotice({
-        kind: "ok",
-        text: `Removed "${target?.name ?? "Workspace"}" from your workspace list. You can rejoin later using a valid invitation link.`,
-      });
+      showSuccess(
+        `Removed "${target?.name ?? "Workspace"}" from your workspace list. You can rejoin later using a valid invitation link.`
+      );
     } else {
-      setNotice({ kind: "ok", text: `"${target?.name ?? "Workspace"}" was permanently deleted.` });
+      showSuccess(`"${target?.name ?? "Workspace"}" was permanently deleted.`);
     }
-    window.setTimeout(() => setNotice(null), 5000);
   }
 
   const filtered = useMemo(() => {
@@ -86,7 +85,7 @@ export default function MyWorkspacesClient({
           <button
             type="button"
             aria-label="Dismiss message"
-            onClick={() => setNotice(null)}
+            onClick={dismiss}
             className="rounded-lg p-1 text-[#756B80] hover:bg-[#EEE7F6]"
           >
             <X className="h-4 w-4" aria-hidden="true" />

@@ -19,6 +19,7 @@ import CardActionMenu from "@/frontend/components/CardActionMenu";
 import ConfirmDialog from "@/frontend/components/ConfirmDialog";
 import { formatActivityLabel, formatCreatedLabel } from "@/frontend/lib/format-time";
 import { readActionWarning } from "@/frontend/lib/pending-warning";
+import { useNotice } from "@/frontend/lib/use-notice";
 import { leaveRoom } from "@/frontend/services/rooms";
 
 export type SharedWorkspaceItem = {
@@ -188,19 +189,18 @@ export default function SharedWorkspacesClient({
   initialShared: SharedWorkspaceItem[];
 }) {
   const [shared, setShared] = useState<SharedWorkspaceItem[]>(initialShared);
-  const [notice, setNotice] = useState<{ kind: "ok" | "warn"; text: string } | null>(null);
+  const { notice, showSuccess, showWarning, dismiss } = useNotice();
 
   function handleLeft(workspace: SharedWorkspaceItem, warning?: string) {
     setShared((prev) => prev.filter((item) => item.id !== workspace.id));
     if (warning) {
-      setNotice({ kind: "warn", text: warning });
+      showWarning(warning);
       return;
     }
-    setNotice({
-      kind: "ok",
-      text: `Removed "${workspace.name}" from your workspace list. You can rejoin later using a valid invitation link.`,
-    });
-    window.setTimeout(() => setNotice(null), 5500);
+    showSuccess(
+      `Removed "${workspace.name}" from your workspace list. You can rejoin later using a valid invitation link.`,
+      5500
+    );
   }
 
   return (
@@ -225,7 +225,7 @@ export default function SharedWorkspacesClient({
           <button
             type="button"
             aria-label="Dismiss message"
-            onClick={() => setNotice(null)}
+            onClick={dismiss}
             className="rounded-lg p-1 text-[#756B80] hover:bg-[#EEE7F6]"
           >
             <X className="h-4 w-4" aria-hidden="true" />

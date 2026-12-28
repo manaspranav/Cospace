@@ -81,12 +81,67 @@ describe("leaving the meeting when access is lost", () => {
     expect((await askToken(request("POST"), context({ roomId }))).status).toBe(404);
   });
 
-  it("treats HTTP 404 / not_found from LiveKit as already absent (204)", async () => {
-    const { roomId, member } = await room();
-    const notFoundErr = Object.assign(new Error("missing"), { status: 404, code: "not_found" });
-    removeParticipant.mockRejectedValue(notFoundErr);
-    const res = await remove(request("DELETE"), context({ roomId, userId: member }));
-    expect(res.status).toBe(204);
+  it("treats only recognized LiveKit not_found errors as absent, not generic HTTP 404s", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { roomId, member } = await room();
+      const notFoundErr = Object.assign(new Error("missing"), { status: 404, code: "not_found" });
+      removeParticipant.mockRejectedValueOnce(notFoundErr);
+      expect((await remove(request("DELETE"), context({ roomId, userId: member }))).status).toBe(204);
+
+      // Generic HTTP 404 from a misconfigured proxy/URL (no Twirp code, non-matching message)
+      // must NOT be treated as benignly absent.
+      const r2 = await room();
+      const generic404 = Object.assign(new Error("<html>Not Found</html>"), { status: 404 });
+      removeParticipant.mockRejectedValueOnce(generic404);
+      const res = await remove(request("DELETE"), context({ roomId: r2.roomId, userId: r2.member }));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ meetingDisconnectFailed: true, warning: expect.any(String) });
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it("never disconnects LiveKit participants when workspace deletion fails", async () => {
+    const { roomId } = await room();
+    const res = await deleteRoom(
+      request("DELETE", { confirmName: "WRONG-NAME" }),
+      context({ roomId })
+    );
+    expect(res.status).toBe(400);
+    expect(removeParticipant).not.toHaveBeenCalled();
+
+    // Non-owner attempt also never disconnects participants.
+    const r2 = await room();
+    loginAs(r2.member);
+    const { rows } = await pool.query("SELECT name FROM workspace WHERE id = $1", [r2.roomId]);
+    const memberRes = await deleteRoom(
+      request("DELETE", { confirmName: rows[0].name }),
+      context({ roomId: r2.roomId })
+    );
+    expect(memberRes.status).toBe(403);
+    expect(removeParticipant).not.toHaveBeenCalled();
+  });
+
+  it("surfaces a warning on action=everyone when screen-share sync fails", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { roomId } = await room();
+      updateParticipant.mockRejectedValueOnce(
+        Object.assign(new Error("service unavailable"), { status: 503, code: "unavailable" })
+      );
+      const res = await changeAccess(
+        request("PATCH", { action: "everyone", canEdit: false }),
+        context({ roomId })
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({
+        meetingPermissionsSyncFailed: true,
+        warning: expect.any(String),
+      });
+    } finally {
+      errSpy.mockRestore();
+    }
   });
 
   it("surfaces a warning (200) instead of silent 204 when LiveKit fails on remove, block, leave, archive, delete, or screen-share", async () => {

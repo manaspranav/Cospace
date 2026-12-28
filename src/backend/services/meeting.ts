@@ -10,11 +10,12 @@ export type MeetingSyncResult =
   | { ok: false; failedCount: number };
 
 // Distinguishes benign "participant or room already gone" responses from real
-// LiveKit outages, timeouts, auth failures (401/403), or 5xx errors.
+// LiveKit outages, timeouts, auth failures (401/403), generic HTTP 404s (e.g.
+// misconfigured LIVEKIT_URL), or 5xx errors.
 function isAlreadyAbsentError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
-  const candidate = error as { status?: unknown; code?: unknown; message?: unknown };
-  if (candidate.status === 404 || candidate.code === "not_found") return true;
+  const candidate = error as { code?: unknown; message?: unknown };
+  if (candidate.code === "not_found") return true;
   return (
     typeof candidate.message === "string" &&
     /\b(participant|room) does not exist\b/i.test(candidate.message)
@@ -135,7 +136,23 @@ export async function disconnectFromMeeting(
   }
 }
 
-// Disconnects every member, for when a room is archived or deleted.
+// Disconnects a known list of users from a room (used after DB deletion commits).
+export async function disconnectUsersFromMeeting(
+  roomId: string,
+  userIds: string[]
+): Promise<MeetingSyncResult> {
+  if (!config() || userIds.length === 0) return { ok: true };
+  const results = await Promise.all(
+    userIds.map((userId) => disconnectFromMeeting(roomId, userId))
+  );
+  const failedCount = results.reduce(
+    (sum, r) => sum + (r.ok ? 0 : r.failedCount),
+    0
+  );
+  return failedCount === 0 ? { ok: true } : { ok: false, failedCount };
+}
+
+// Disconnects every member, for when a room is archived.
 export async function endMeeting(roomId: string): Promise<MeetingSyncResult> {
   if (!config()) return { ok: true };
   try {
@@ -143,14 +160,10 @@ export async function endMeeting(roomId: string): Promise<MeetingSyncResult> {
       "SELECT user_id FROM workspace_member WHERE workspace_id = $1",
       [roomId]
     );
-    const results = await Promise.all(
-      rows.map((r) => disconnectFromMeeting(roomId, r.user_id))
+    return await disconnectUsersFromMeeting(
+      roomId,
+      rows.map((r) => r.user_id as string)
     );
-    const failedCount = results.reduce(
-      (sum, r) => sum + (r.ok ? 0 : r.failedCount),
-      0
-    );
-    return failedCount === 0 ? { ok: true } : { ok: false, failedCount };
   } catch (error) {
     console.error("[meeting] could not end the meeting", {
       roomId,

@@ -32,6 +32,7 @@ export default function ArchiveButton({
         if (!archived) {
           if (warning) savePendingWarning(warning);
           router.push("/workspaces");
+          return;
         }
         router.refresh();
         return;

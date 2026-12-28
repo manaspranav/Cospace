@@ -6,6 +6,7 @@ import ButtonLink from "@/frontend/components/ButtonLink";
 import ArchivedWorkspaceCard, {
   type ArchivedCardData,
 } from "@/frontend/components/ArchivedWorkspaceCard";
+import { useNotice } from "@/frontend/lib/use-notice";
 
 export default function ArchivesClient({
   initialOwned,
@@ -15,23 +16,20 @@ export default function ArchivesClient({
   sharedArchived: ArchivedCardData[];
 }) {
   const [owned, setOwned] = useState<ArchivedCardData[]>(initialOwned);
-  const [notice, setNotice] = useState<{ kind: "ok" | "warn"; text: string } | null>(null);
+  const { notice, showSuccess, showWarning, dismiss } = useNotice();
 
   function handleRemoved(id: string, reason: "restored" | "deleted", warning?: string) {
     const target = owned.find((w) => w.id === id);
     setOwned((prev) => prev.filter((w) => w.id !== id));
     if (warning) {
-      setNotice({ kind: "warn", text: warning });
+      showWarning(warning);
       return;
     }
-    setNotice({
-      kind: "ok",
-      text:
-        reason === "restored"
-          ? `"${target?.name ?? "Workspace"}" restored to active workspaces.`
-          : `"${target?.name ?? "Workspace"}" was permanently deleted.`,
-    });
-    window.setTimeout(() => setNotice(null), 5000);
+    showSuccess(
+      reason === "restored"
+        ? `"${target?.name ?? "Workspace"}" restored to active workspaces.`
+        : `"${target?.name ?? "Workspace"}" was permanently deleted.`
+    );
   }
 
   return (
@@ -56,7 +54,7 @@ export default function ArchivesClient({
           <button
             type="button"
             aria-label="Dismiss message"
-            onClick={() => setNotice(null)}
+            onClick={dismiss}
             className="rounded-lg p-1 text-[#756B80] hover:bg-[#EEE7F6]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
