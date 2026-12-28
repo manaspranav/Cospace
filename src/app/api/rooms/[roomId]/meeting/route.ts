@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
-import { getMeeting, keepMeeting, listStarters, setMeetingRule } from "@/server/meeting-state";
+import { getMeeting, keepMeeting, listAttendance, listStarters, markInCall, replyToMeeting, setMeetingRule } from "@/server/meeting-state";
 
 type Context = { params: Promise<{ roomId: string }> };
 
@@ -20,14 +20,15 @@ async function enter(request: Request, { params }: Context) {
   if (!session) return fail(401, "Please log in.");
   const { roomId } = await params;
   const meeting = /^[a-f0-9]{12}$/.test(roomId) ? await getMeeting(roomId, session.user.id) : null;
-  return meeting ? { roomId, meeting } : fail(404, "Room not found.");
+  return meeting ? { roomId, userId: session.user.id, meeting } : fail(404, "Room not found.");
 }
 
 export async function GET(request: Request, context: Context) {
   const who = await enter(request, context);
   if (who instanceof Response) return who;
   const members = who.meeting.role === "owner" ? await listStarters(who.roomId) : undefined;
-  return Response.json({ ...who.meeting, members }, { headers: { "Cache-Control": "no-store" } });
+  const attendance = who.meeting.role === "owner" && who.meeting.active ? await listAttendance(who.roomId) : undefined;
+  return Response.json({ ...who.meeting, members, attendance }, { headers: { "Cache-Control": "no-store" } });
 }
 
 // Sent by people who are in the call.
@@ -35,6 +36,15 @@ export async function POST(request: Request, context: Context) {
   const who = await enter(request, context);
   if (who instanceof Response) return who;
   await keepMeeting(who.roomId);
+  await markInCall(who.roomId, who.userId);
+  return new Response(null, { status: 204 });
+}
+
+// "Decline" on the invitation.
+export async function PUT(request: Request, context: Context) {
+  const who = await enter(request, context);
+  if (who instanceof Response) return who;
+  await replyToMeeting(who.roomId, who.userId, "declined");
   return new Response(null, { status: 204 });
 }
 

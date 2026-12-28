@@ -195,7 +195,7 @@ export default function Meeting({ roomId }: { roomId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const [status, setStatus] = useState<{ active: boolean; canStart: boolean; startedAt: string | null; startedBy: string | null } | null>(null);
+  const [status, setStatus] = useState<{ active: boolean; canStart: boolean; startedAt: string | null; startedBy: string | null; declined: boolean; attendance?: { userId: string; name: string; status: "in" | "left" | "declined" | "waiting" }[] } | null>(null);
   const [dismissed, setDismissed] = useState("");
   const inCall = pass !== null;
 
@@ -219,7 +219,8 @@ export default function Meeting({ roomId }: { roomId: string }) {
 
   const live = status?.active ?? false;
   const locked = !inCall && !live && !status?.canStart;
-  const invite = live && !open && status?.startedAt !== dismissed;
+  const invite = live && !open && status?.startedAt !== dismissed && !status?.declined;
+  const people = live ? status?.attendance : undefined;
 
   async function join() {
     setBusy(true);
@@ -250,11 +251,29 @@ export default function Meeting({ roomId }: { roomId: string }) {
         <Video className="h-4 w-4" /> {inCall ? "In meeting" : live ? "Join" : "Meet"}
         {live && <span aria-label="Meeting in progress" className="h-2 w-2 rounded-full bg-[#ff7a7a]" />}
       </button>
+      {people && (
+        <details className="relative">
+          <summary title="Who joined" className="flex h-9 cursor-pointer list-none items-center rounded-lg border border-[#e9e9ee] px-3 text-sm font-semibold">
+            {people.filter((p) => p.status === "in").length}/{people.length} joined
+          </summary>
+          <div className="fixed right-3 top-16 z-30 max-h-[60dvh] w-64 overflow-y-auto rounded-2xl border border-[#e9e9ee] bg-white p-4 shadow-2xl">
+            {([["in", "In the meeting"], ["left", "Left"], ["declined", "Declined"], ["waiting", "No answer yet"]] as const).map(([key, title]) => {
+              const group = people.filter((p) => p.status === key);
+              return group.length > 0 && (
+                <div key={key} className="mb-3 last:mb-0">
+                  <h3 className="text-xs font-semibold text-slate-500">{title} ({group.length})</h3>
+                  <ul className="mt-1 text-sm">{group.map((p) => <li key={p.userId} className="truncate py-0.5">{p.name}</li>)}</ul>
+                </div>
+              );
+            })}
+          </div>
+        </details>
+      )}
       {invite && (
         <div role="alert" className="fixed right-3 top-16 z-30 w-72 rounded-2xl border border-[#e9e9ee] bg-white p-4 shadow-2xl">
           <p className="text-sm font-semibold">{status?.startedBy ?? "Someone"} started a meeting</p>
           <div className="mt-3 flex justify-end gap-2">
-            <button type="button" onClick={() => setDismissed(status?.startedAt ?? "")} className="rounded-lg border border-[#e9e9ee] px-3 py-1.5 text-sm">Dismiss</button>
+            <button type="button" onClick={() => { setDismissed(status?.startedAt ?? ""); fetch(`/api/rooms/${roomId}/meeting`, { method: "PUT" }).catch(() => {}); }} className="rounded-lg border border-[#e9e9ee] px-3 py-1.5 text-sm">Decline</button>
             <button type="button" onClick={() => setOpen(true)} className="rounded-lg bg-[#17132e] px-4 py-1.5 text-sm font-semibold text-white">Join</button>
           </div>
         </div>

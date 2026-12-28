@@ -27,7 +27,8 @@ export async function keepMeeting(roomId: string) {
 export async function getMeeting(roomId: string, userId: string) {
   const { rows } = await pool.query(
     `SELECT ${ACTIVE} AS active, ${MAY_START} AS "canStart", w.meeting_started_at AS "startedAt",
-            u.name AS "startedBy", w.meeting_start AS policy, m.role
+            u.name AS "startedBy",
+            COALESCE(m.meeting_reply = 'declined' AND m.meeting_reply_at >= w.meeting_started_at, false) AS declined, w.meeting_start AS policy, m.role
      FROM workspace w JOIN workspace_member m ON ${MEMBER}
      LEFT JOIN "user" u ON u.id = w.meeting_started_by`,
     [roomId, userId]
@@ -52,4 +53,35 @@ export async function setMeetingRule(roomId: string, rule: { policy: string } | 
       "UPDATE workspace_member SET can_start_meeting = $3 WHERE workspace_id = $1 AND user_id = $2",
       [roomId, rule.userId, rule.allowed]
     );
+}
+
+// Each person's answer to the current meeting.
+export async function replyToMeeting(roomId: string, userId: string, reply: "joined" | "declined") {
+  await pool.query(
+    `UPDATE workspace_member SET meeting_reply = $3, meeting_reply_at = now(),
+            in_call_at = CASE WHEN $3 = 'joined' THEN now() END
+     WHERE workspace_id = $1 AND user_id = $2`,
+    [roomId, userId, reply]
+  );
+}
+
+export async function markInCall(roomId: string, userId: string) {
+  await pool.query("UPDATE workspace_member SET in_call_at = now() WHERE workspace_id = $1 AND user_id = $2", [roomId, userId]);
+}
+
+export type Attendance = { userId: string; name: string; status: "in" | "left" | "declined" | "waiting" };
+
+// Answers count only if given since this meeting started.
+export async function listAttendance(roomId: string): Promise<Attendance[]> {
+  const { rows } = await pool.query(
+    `SELECT u.id AS "userId", u.name,
+       CASE WHEN m.meeting_reply_at >= w.meeting_started_at AND m.meeting_reply = 'declined' THEN 'declined'
+            WHEN m.meeting_reply_at >= w.meeting_started_at AND m.in_call_at > now() - interval '15 seconds' THEN 'in'
+            WHEN m.meeting_reply_at >= w.meeting_started_at THEN 'left'
+            ELSE 'waiting' END AS status
+     FROM workspace_member m JOIN workspace w ON w.id = m.workspace_id JOIN "user" u ON u.id = m.user_id
+     WHERE w.id = $1 ORDER BY u.name`,
+    [roomId]
+  );
+  return rows;
 }

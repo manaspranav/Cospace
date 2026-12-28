@@ -12,6 +12,7 @@ import type { ShapeName } from "@/lib/board-shapes";
 import { MAX_IMAGE_BYTES } from "@/lib/image-type";
 import type { BoardElement } from "@/lib/validation/board";
 import EditorTag from "./editor/EditorTag";
+import DeletedPanel from "./editor/DeletedPanel";
 import HistoryPanel from "./editor/HistoryPanel";
 import Shape, { textCss } from "./editor/Shape";
 import { MoreHorizontal, Redo2, Undo2 } from "lucide-react";
@@ -82,6 +83,7 @@ export default function Board({
   const locked = lost || !canEdit;
   const [editors, setEditors] = useState(initialEditors);
   const [showHistory, setShowHistory] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
 
   // Refs hold the newest values, which background saving and checking need.
   const draftRef = useRef<BoardElement | null>(null);
@@ -729,6 +731,9 @@ export default function Board({
         <button type="button" aria-pressed={showHistory} onClick={() => setShowHistory(!showHistory)} className={`${plain} cs-toggle`}>
           {showHistory ? "✓ Hide edit history" : "Show edit history"}
         </button>
+            <button type="button" aria-pressed={showDeleted} onClick={() => setShowDeleted(!showDeleted)} className={`${plain} cs-toggle`}>
+              {showDeleted ? "Hide deleted items" : "Show deleted items"}
+            </button>
           </div>
         </details>
         <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
@@ -738,6 +743,12 @@ export default function Board({
 
       <div className="relative min-h-0 flex-1">
       <div className="relative h-full overflow-hidden">
+      {showDeleted && (
+        <DeletedPanel roomId={roomId} canRestore={!locked} onClose={() => setShowDeleted(false)}
+          onRestore={(element) => {
+            if (!latest.current.some((item) => item.id === element.id)) change([...latest.current, element]);
+          }} />
+      )}
       <svg
         ref={svgRef}
         viewBox={`${view.x} ${view.y} ${size.w / view.zoom} ${size.h / view.zoom}`}

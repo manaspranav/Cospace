@@ -4,7 +4,7 @@ import { canEditBoard } from "@/server/access";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/lib/security/request";
 import { getWorkspaceRole } from "@/server/invitations";
-import { enterMeeting } from "@/server/meeting-state";
+import { enterMeeting, replyToMeeting } from "@/server/meeting-state";
 import { createMeetingToken } from "@/server/meeting";
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
@@ -32,6 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ roo
     if (!(await enterMeeting(roomId, session.user.id))) {
       return fail(403, "No meeting is running, and the owner hasn’t allowed you to start one.");
     }
+    await replyToMeeting(roomId, session.user.id, "joined");
     return Response.json(pass, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[meeting] token failed", error);

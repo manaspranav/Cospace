@@ -79,5 +79,18 @@ export async function saveBoard(
           [workspaceId, json, baseVersion, names]
         );
 
+  // Keep a record of whatever this save removed, and who removed it.
+  if (rows[0] && editorName) {
+    const kept = new Set((elements as { id: string }[]).map((e) => e.id));
+    const gone = (before.elements as { id: string }[]).filter((e) => !kept.has(e.id));
+    if (gone.length > 0) {
+      await pool.query(
+        `INSERT INTO board_deletion (workspace_id, element, deleted_by)
+         SELECT $1, value, $3 FROM jsonb_array_elements($2::jsonb)`,
+        [workspaceId, JSON.stringify(gone), editorName]
+      );
+    }
+  }
+
   return rows[0]?.version ?? null;
 }
