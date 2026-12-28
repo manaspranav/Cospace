@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PointerEvent } from "react";
 import type { Editors } from "@/lib/board-editors";
 import { cloneAll, withGroups } from "@/lib/board-groups";
@@ -207,6 +207,33 @@ export default function Board({
     }
   }
 
+  const autoSave = useSyncExternalStore(
+    (changed) => {
+      window.addEventListener("storage", changed);
+      return () => window.removeEventListener("storage", changed);
+    },
+    () => localStorage.getItem("cs-autosave") !== "off",
+    () => true
+  );
+
+  function toggleAutoSave() {
+    localStorage.setItem("cs-autosave", autoSave ? "off" : "on");
+    window.dispatchEvent(new Event("storage"));
+    clearTimeout(timer.current);
+    if (!autoSave) save();
+  }
+
+  // Ctrl+S saves now, instead of the browser saving the web page.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "s") return;
+      e.preventDefault();
+      save();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   async function chooseBackground(next: string) {
     if (locked || next === background) return;
     const before = background;
@@ -229,7 +256,7 @@ export default function Board({
     setElements(next);
     setStatus("Unsaved changes");
     clearTimeout(timer.current);
-    timer.current = setTimeout(save, 500);
+    if (localStorage.getItem("cs-autosave") !== "off") timer.current = setTimeout(save, 500);
   }
 
   // Zooms and moves so that everything on the board is visible.
@@ -719,7 +746,7 @@ export default function Board({
           <summary title="More" aria-label="More board options" className={`${plain} grid cursor-pointer list-none place-items-center`}>
             <MoreHorizontal className="h-4 w-4" />
           </summary>
-          <div className="absolute right-0 top-full z-[4] mt-2 flex w-52 flex-col rounded-2xl border border-[#e9e9ee] bg-white p-1 shadow-xl">
+          <div onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")} className="absolute right-0 top-full z-[4] mt-2 flex w-52 flex-col rounded-2xl border border-[#e9e9ee] bg-white p-1 shadow-xl">
         <button
           type="button" data-danger
           onClick={() => window.confirm("Clear the whole board for everyone?") && change([])}
@@ -737,6 +764,14 @@ export default function Board({
           </div>
         </details>
         <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
+        {!locked && (
+          <>
+            <button type="button" role="switch" aria-checked={autoSave} onClick={toggleAutoSave} title="Save changes automatically" className={plain}>
+              Auto-save {autoSave ? "on" : "off"}
+            </button>
+            {!autoSave && <button type="button" onClick={save} title="Save (Ctrl+S)" className="rounded-lg bg-[#17132e] px-3 py-1.5 text-sm font-semibold text-white">Save</button>}
+          </>
+        )}
       </div>
 
       </div>

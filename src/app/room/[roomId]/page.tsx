@@ -12,6 +12,7 @@ import Board from "./Board";
 import InvitePanel from "./InvitePanel";
 import JoinRequests from "./JoinRequests";
 import Meeting from "./Meeting";
+import Chat from "./Chat";
 import MeetingSettings from "./MeetingSettings";
 import MemberList from "./MemberList";
 import OnlineList from "./OnlineList";
@@ -63,18 +64,11 @@ export default async function RoomPage({
             <RenameRoom roomId={roomId} currentName={name} />
           )}
         </div>
-        <ul aria-label="Room members" className="hidden -space-x-2 sm:flex">
-          {members.slice(0, 4).map((member) => (
-            <li key={member.userId} title={member.name} className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#efeff3] text-xs font-semibold text-[#17132e]">
-              {member.name.slice(0, 1).toUpperCase()}
-            </li>
-          ))}
-          {members.length > 4 && <li className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#f7f7f8] text-xs">+{members.length - 4}</li>}
-        </ul>
-        <PeoplePanel>
+        <PeoplePanel names={members.map((member) => member.name)}>
           <h2 className="text-sm font-semibold text-slate-900">Collaborating now</h2>
           <OnlineList roomId={roomId} />
         </PeoplePanel>
+        <Chat roomId={roomId} />
         <Meeting roomId={roomId} />
         {role === "owner" && <JoinRequests roomId={roomId} />}
         <SharePanel secondary label={role === "owner" ? "Settings" : "Members"} title={role === "owner" ? "Room settings" : "Members"} subtitle={role === "owner" ? "Members, access and archive" : "Who is in this room"}>
