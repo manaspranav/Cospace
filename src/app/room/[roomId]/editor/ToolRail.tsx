@@ -1,6 +1,7 @@
 import { Fragment, useRef, useState } from "react";
 import Icon from "./Icon";
 import { SHAPES, shapePath, type ShapeName } from "@/lib/board-shapes";
+import ChartEditor, { type ChartDraft } from "./ChartEditor";
 import TemplateGallery from "./TemplateGallery";
 import type { BoardElement } from "@/lib/validation/board";
 
@@ -35,6 +36,7 @@ export default function ToolRail({
   onTool,
   onShape,
   onTemplate,
+  onInsertChart,
   background,
   onBackground,
   onImage,
@@ -44,13 +46,14 @@ export default function ToolRail({
   onTool: (tool: Tool) => void;
   onShape: (shape: ShapeName) => void;
   onTemplate: (elements: BoardElement[]) => void;
+  onInsertChart: (draft: ChartDraft) => void;
   background: string;
   onBackground: (background: string) => void;
   onImage: (file: File) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
-  const [panel, setPanel] = useState<"templates" | "backgrounds" | null>(null);
+  const [panel, setPanel] = useState<"templates" | "charts" | "backgrounds" | null>(null);
   const open = !panel && (tool === "rect" || tool === "line" || tool === "arrow");
 
   const items = [
@@ -131,6 +134,7 @@ export default function ToolRail({
         {(
           [
             { id: "templates", label: "Templates" },
+            { id: "charts", label: "Charts & Data" },
             { id: "backgrounds", label: "Backgrounds" },
           ] as const
         ).map((item) => (
@@ -138,6 +142,7 @@ export default function ToolRail({
             key={item.id}
             type="button"
             title={item.label}
+            aria-label={item.label}
             aria-pressed={panel === item.id}
             onClick={() => {
               setPanel(panel === item.id ? null : item.id);
@@ -155,16 +160,28 @@ export default function ToolRail({
         ))}
       </nav>
 
-      <div className="absolute left-2 top-full z-[3] mt-2 flex h-[min(32rem,65dvh)] max-w-[calc(100%-1rem)] overflow-hidden rounded-2xl border border-[#E8E0EF] shadow-[0_20px_48px_-16px_rgba(41,35,51,0.2)] empty:hidden">
-        {panel === "templates" && (
-          <TemplateGallery
-            onClose={() => setPanel(null)}
-            onUse={(template) => {
-              setPanel(null);
-              onTemplate(template.elements);
-            }}
-          />
-        )}
+      {/* Portal modals rendered OUTSIDE any z-index / overflow / backdrop-blur container */}
+      {panel === "templates" && (
+        <TemplateGallery
+          onClose={() => setPanel(null)}
+          onUse={(template) => {
+            setPanel(null);
+            onTemplate(template.elements);
+          }}
+        />
+      )}
+
+      {panel === "charts" && (
+        <ChartEditor
+          onClose={() => setPanel(null)}
+          onSave={(draft) => {
+            setPanel(null);
+            onInsertChart(draft);
+          }}
+        />
+      )}
+
+      <div className="absolute left-2 top-full z-[40] mt-2 flex h-[min(32rem,65dvh)] max-w-[calc(100%-1rem)] overflow-hidden rounded-2xl border border-[#E8E0EF] shadow-[0_20px_48px_-16px_rgba(41,35,51,0.2)] empty:hidden">
 
         {panel === "backgrounds" && (
           <div className="flex w-56 flex-col gap-2 overflow-y-auto bg-white p-3.5">

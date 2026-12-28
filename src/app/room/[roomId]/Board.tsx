@@ -10,7 +10,8 @@ import { inLayerOrder, topLayer } from "@/lib/board-layers";
 import { mergeChanges } from "@/lib/board-merge";
 import type { ShapeName } from "@/lib/board-shapes";
 import { MAX_IMAGE_BYTES } from "@/lib/image-type";
-import type { BoardElement } from "@/lib/validation/board";
+import type { BoardElement, ChartElement } from "@/lib/validation/board";
+import ChartEditor, { type ChartDraft } from "./editor/ChartEditor";
 import EditorTag from "./editor/EditorTag";
 import DeletedPanel from "./editor/DeletedPanel";
 import HistoryPanel from "./editor/HistoryPanel";
@@ -84,6 +85,7 @@ export default function Board({
   const [editors, setEditors] = useState(initialEditors);
   const [showHistory, setShowHistory] = useState(false);
   const [showDeleted, setShowDeleted] = useState(false);
+  const [editingChart, setEditingChart] = useState<ChartElement | null>(null);
 
   // Refs hold the newest values, which background saving and checking need.
   const draftRef = useRef<BoardElement | null>(null);
@@ -439,6 +441,42 @@ export default function Board({
     setTool("select");
   }
 
+  function insertChart(draft: ChartDraft) {
+    if (locked) return;
+    const w = 480;
+    const h = 320;
+    const chart: ChartElement = {
+      ...draft,
+      id: newId(),
+      x: Math.round(view.x + size.w / view.zoom / 2 - w / 2),
+      y: Math.round(view.y + size.h / view.zoom / 2 - h / 2),
+      w,
+      h,
+    };
+    add(chart);
+    setTool("select");
+  }
+
+  function saveEditedChart(draft: ChartDraft) {
+    if (!editingChart || locked) {
+      setEditingChart(null);
+      return;
+    }
+    const latestItem = latest.current.find((item) => item.id === editingChart.id);
+    if (latestItem?.type === "chart") {
+      replace({
+        ...latestItem,
+        ...draft,
+        id: latestItem.id,
+        x: latestItem.x,
+        y: latestItem.y,
+        w: latestItem.w,
+        h: latestItem.h,
+      });
+    }
+    setEditingChart(null);
+  }
+
   function copy() {
     if (picked().length > 0) copied.current = picked();
   }
@@ -717,8 +755,8 @@ export default function Board({
 
   return (
     <div className="flex h-full min-h-[30rem] flex-col">
-      <div className="relative z-[3] flex shrink-0 flex-wrap items-center justify-center gap-2 border-b border-[#E8E0EF] bg-white/95 p-2 backdrop-blur-sm">
-      {canEdit && <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} background={background} onBackground={chooseBackground} onImage={addImage} />}
+      <div className="relative z-[3] flex shrink-0 flex-wrap items-center justify-center gap-2 border-b border-[#E8E0EF] bg-white p-2">
+      {canEdit && <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} onInsertChart={insertChart} background={background} onBackground={chooseBackground} onImage={addImage} />}
       <div className={`${bar} max-w-full`}>
         <input
           ref={colorRef}
@@ -804,7 +842,12 @@ export default function Board({
         onDoubleClick={(e) => {
           const id = (e.target as Element).closest("[data-id]")?.getAttribute("data-id") ?? selected;
           const item = latest.current.find((element) => element.id === id);
-          if (locked || tool !== "select" || (item?.type !== "rect" && item?.type !== "text")) return;
+          if (locked || tool !== "select") return;
+          if (item?.type === "chart") {
+            setEditingChart(item);
+            return;
+          }
+          if (item?.type !== "rect" && item?.type !== "text") return;
           type(item);
         }}
         className={`block h-full w-full touch-none ${
@@ -899,6 +942,15 @@ export default function Board({
           }}
         >
           <div className={bar}>
+            {chosen?.type === "chart" && (
+              <button
+                type="button"
+                onClick={() => setEditingChart(chosen)}
+                className="cs-btn cs-primary px-3 py-1.5 text-xs sm:text-sm"
+              >
+                Edit data
+              </button>
+            )}
             <button type="button" onClick={copy} title="Ctrl + C, then Ctrl + V" className={plain}>Copy</button>
             <button type="button" onClick={duplicate} title="Ctrl + D" className={plain}>Duplicate</button>
             <button type="button" onClick={() => arrange(true)} title="Ctrl + ]" className={plain}>To front</button>
@@ -913,9 +965,18 @@ export default function Board({
         <TextBar element={chosen} onChange={(style) => restyle(chosen.id, style)} />
       )}
 
-      {chosen && <StyleBar element={chosen} onChange={(style) => paint(chosen.id, style)} />}
+      {chosen && chosen.type !== "chart" && <StyleBar element={chosen} onChange={(style) => paint(chosen.id, style)} />}
 
         </div>
+      )}
+
+      {editingChart && (
+        <ChartEditor
+          initial={editingChart}
+          isEditing
+          onClose={() => setEditingChart(null)}
+          onSave={saveEditedChart}
+        />
       )}
 
       {showHistory && (

@@ -1,5 +1,6 @@
 import type { BoardElement } from "@/lib/validation/board";
 import { PRO_TEMPLATES } from "./board-templates-pro";
+import { EXPANDED_TEMPLATES } from "./board-templates-expanded";
 
 // Every template is made of ordinary board objects, so all of it stays editable.
 // These are original layouts of common team frameworks. IDs are replaced on insert.
@@ -49,7 +50,7 @@ const map = (middle: string) => [
   ),
 ];
 
-export type Template = { name: string; category: string; description: string; elements: BoardElement[] };
+export type Template = { name: string; category: string; description: string; elements: BoardElement[]; featured?: boolean };
 const make = (category: string, name: string, description: string, elements: BoardElement[]): Template => ({ category, name, description, elements });
 
 const tilt = (item: BoardElement, rotation: number): BoardElement => ({ ...item, rotation });
@@ -171,3 +172,4 @@ TEMPLATES.unshift(
 );
 
 TEMPLATES.unshift(...PRO_TEMPLATES);
+TEMPLATES.push(...EXPANDED_TEMPLATES);

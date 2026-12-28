@@ -1,6 +1,7 @@
 import { boundsOf, center, type Point } from "@/lib/board-geometry";
 import { shapePath } from "@/lib/board-shapes";
 import type { BoardElement } from "@/lib/validation/board";
+import ChartView from "./ChartView";
 
 // The two wings of an arrow head at `tip`, pointing away from `from`.
 function arrowHead(tip: Point, from: Point, length: number) {
@@ -33,7 +34,9 @@ export default function Shape({ roomId, element }: { roomId: string; element: Bo
   const [cx, cy] = center(box);
 
   let content;
-  if (element.type === "image") {
+  if (element.type === "chart") {
+    content = <ChartView element={element} />;
+  } else if (element.type === "image") {
     content = <image href={`/api/rooms/${roomId}/images/${element.imageId}`} {...box} preserveAspectRatio="xMidYMid meet" />;
   } else if (element.type === "text") {
     content = (

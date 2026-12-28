@@ -1,7 +1,7 @@
 import type { Editors } from "@/lib/board-editors";
 import type { BoardElement } from "@/lib/validation/board";
 
-const KIND = { rect: "shape", path: "line", text: "text", image: "image" };
+const KIND = { rect: "shape", path: "line", text: "text", image: "image", chart: "chart" };
 
 // Objects saved together share a name and time, so they make one entry.
 export default function HistoryPanel({

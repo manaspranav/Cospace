@@ -10,6 +10,7 @@ const PATHS = {
   sticky: "M4 4h16v10l-6 6H4zM14 20v-6h6",
   image: "M4 5h16v14H4zM4 16l5-5 5 5 3-3 3 3M15 9h.01",
   templates: "M4 4h16v5H4zM4 13h7v7H4zM15 13h5v7h-5z",
+  charts: "M4 19h16M7 16V9M12 16V5M17 16v-4",
   backgrounds: "M4 4h16v16H4zM4 14L14 4M10 20l10-10",
 };
 

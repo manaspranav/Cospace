@@ -7,6 +7,22 @@ const objectId = z.string().regex(/^[A-Za-z0-9-]{1,64}$/);
 
 // The database cannot store the null character.
 const words = z.string().max(2000).refine((value) => !value.includes("\u0000"));
+const shortText = z.string().max(120).refine((value) => !value.includes("\u0000"));
+
+export const chartTypeSchema = z.enum([
+  "pie",
+  "doughnut",
+  "bar",
+  "horizontalBar",
+  "line",
+  "area",
+]);
+
+export const chartDatumSchema = z.strictObject({
+  label: z.string().trim().min(1).max(40).refine((value) => !value.includes("\u0000")),
+  value: z.number().finite().min(-1_000_000_000).max(1_000_000_000),
+  color: hexColor,
+});
 
 // Every new setting is optional, so boards saved earlier stay valid.
 const base = {
@@ -79,6 +95,27 @@ const elementSchema = z.discriminatedUnion("type", [
     w: coordinate,
     h: coordinate,
   }),
+  // First-class editable chart object stored directly inside board.elements JSONB.
+  z.strictObject({
+    ...base,
+    type: z.literal("chart"),
+    chartType: chartTypeSchema,
+    title: shortText.optional(),
+    data: z.array(chartDatumSchema).min(1).max(24),
+    x: coordinate,
+    y: coordinate,
+    w: coordinate,
+    h: coordinate,
+    background: hexColor.optional(),
+    showLabels: z.boolean().optional(),
+    showPercentages: z.boolean().optional(),
+    showLegend: z.boolean().optional(),
+    showValues: z.boolean().optional(),
+    showGrid: z.boolean().optional(),
+    innerRadius: z.number().min(0.25).max(0.75).optional(),
+    xAxisLabel: shortText.optional(),
+    yAxisLabel: shortText.optional(),
+  }),
 ]);
 
 export const saveBoardSchema = z.strictObject({
@@ -86,4 +123,7 @@ export const saveBoardSchema = z.strictObject({
   version: z.number().int().min(0).max(1_000_000_000),
 });
 
+export type ChartType = z.infer<typeof chartTypeSchema>;
+export type ChartDatum = z.infer<typeof chartDatumSchema>;
 export type BoardElement = z.infer<typeof elementSchema>;
+export type ChartElement = Extract<BoardElement, { type: "chart" }>;
