@@ -1,7 +1,10 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { pool } from "@/lib/db";
+import {
+  recordPresenceAndListOnline,
+  setMemberReaction,
+} from "@/backend/repositories/presence";
 import { findEmoji } from "@/lib/reactions";
 import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
 import { getWorkspaceRole } from "@/server/invitations";
@@ -34,21 +37,8 @@ export async function POST(request: Request, context: Context) {
     const who = await member(request, context);
     if (who instanceof Response) return who;
 
-    await pool.query(
-      "UPDATE workspace_member SET last_seen_at = now() WHERE workspace_id = $1 AND user_id = $2",
-      [who.roomId, who.userId]
-    );
-    const { rows } = await pool.query(
-      `SELECT u.id AS "userId", u.name,
-              CASE WHEN m.reacted_at > now() - interval '8 seconds' THEN m.reaction END AS reaction,
-              m.reacted_at AS "reactedAt"
-       FROM workspace_member m
-       JOIN "user" u ON u.id = m.user_id
-       WHERE m.workspace_id = $1 AND m.last_seen_at > now() - interval '15 seconds'
-       ORDER BY u.name`,
-      [who.roomId]
-    );
-    return Response.json({ online: rows }, { headers: { "Cache-Control": "no-store" } });
+    const online = await recordPresenceAndListOnline(who.roomId, who.userId);
+    return Response.json({ online }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[presence] check-in failed", error);
     return Response.json({ error: "Could not check who is online." }, { status: 500 });
@@ -69,11 +59,7 @@ export async function PUT(request: Request, context: Context) {
       return Response.json({ error: "Unknown reaction." }, { status: 400 });
     }
 
-    await pool.query(
-      `UPDATE workspace_member SET reaction = $3, reacted_at = now()
-       WHERE workspace_id = $1 AND user_id = $2`,
-      [who.roomId, who.userId, parsed.data.reaction]
-    );
+    await setMemberReaction(who.roomId, who.userId, parsed.data.reaction);
     return new Response(null, { status: 204 });
   } catch (error) {
     console.error("[presence] reaction failed", error);
