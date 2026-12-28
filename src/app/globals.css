@@ -72,34 +72,39 @@ body {
 }
 
 /* Form controls */
-.cs-input {
-  width: 100%;
-  border-radius: 12px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  padding: 0.65rem 0.9rem;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  color: var(--foreground);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-}
+@layer components {
+  .cs-input {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--surface);
+    padding: 0.65rem 0.9rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--foreground);
+    caret-color: var(--plum);
+    opacity: 1;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
 
-.cs-input::placeholder {
-  color: #9a8fa6;
-}
+  .cs-input::placeholder {
+    color: #9a8fa6;
+    opacity: 1;
+  }
 
-.cs-input:focus {
-  outline: none;
-  border-color: var(--plum);
-  box-shadow: 0 0 0 3px rgb(109 75 131 / 0.16);
-}
+  .cs-input:focus {
+    outline: none;
+    border-color: var(--plum);
+    box-shadow: 0 0 0 3px rgb(109 75 131 / 0.16);
+  }
 
-.cs-input[aria-invalid="true"] {
-  border-color: var(--danger);
-}
+  .cs-input[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
 
-.cs-input[aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 3px rgb(148 52 73 / 0.14);
+  .cs-input[aria-invalid="true"]:focus {
+    box-shadow: 0 0 0 3px rgb(148 52 73 / 0.14);
+  }
 }
 
 /* Buttons */

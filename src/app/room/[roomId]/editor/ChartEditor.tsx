@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BarChart3, Plus, Trash2, X } from "lucide-react";
 import {
@@ -16,6 +16,28 @@ import ChartView from "./ChartView";
 
 export type ChartDraft = Omit<ChartElement, "id" | "x" | "y" | "w" | "h">;
 
+interface EditorRow extends ChartDatum {
+  rowId: string;
+  valueText: string;
+}
+
+function parseNumericInput(raw: string): number {
+  const trimmed = raw.trim();
+  if (trimmed === "" || trimmed === "-" || trimmed === "." || trimmed === "-.") {
+    return 0;
+  }
+  const n = Number(trimmed);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function toEditorRows(items: ChartDatum[], prefix: string): EditorRow[] {
+  return items.map((item, i) => ({
+    ...item,
+    rowId: `${prefix}-${i}`,
+    valueText: Number.isFinite(item.value) ? String(item.value) : "",
+  }));
+}
+
 export default function ChartEditor({
   initial,
   isEditing,
@@ -29,9 +51,14 @@ export default function ChartEditor({
 }) {
   const [chartType, setChartType] = useState<ChartType>(initial?.chartType ?? "pie");
   const [title, setTitle] = useState(initial?.title ?? defaultChartTitle("pie"));
-  const [data, setData] = useState<ChartDatum[]>(
-    initial?.data?.length ? initial.data : defaultChartData("pie")
+  const [rows, setRows] = useState<EditorRow[]>(() =>
+    toEditorRows(
+      initial?.data?.length ? initial.data : defaultChartData("pie"),
+      "init"
+    )
   );
+  const nextRowIdRef = useRef(0);
+  const onCloseRef = useRef(onClose);
   const [showLabels, setShowLabels] = useState(initial?.showLabels ?? true);
   const [showPercentages, setShowPercentages] = useState(initial?.showPercentages ?? true);
   const [showLegend, setShowLegend] = useState(initial?.showLegend ?? true);
@@ -43,17 +70,27 @@ export default function ChartEditor({
   const [error, setError] = useState("");
 
   useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [onClose]);
+  }, []);
+
+  const data: ChartDatum[] = rows.map(({ label, value, color }) => ({
+    label,
+    value,
+    color,
+  }));
 
   const isRadial = chartType === "pie" || chartType === "doughnut";
   const { total, slices } = computePieSlices(data);
@@ -62,36 +99,43 @@ export default function ChartEditor({
     setChartType(nextType);
     if (!isEditing) {
       setTitle(defaultChartTitle(nextType));
-      setData(defaultChartData(nextType));
+      const batch = nextRowIdRef.current++;
+      setRows(toEditorRows(defaultChartData(nextType), `type-${batch}`));
     }
   }
 
-  function updateRow(index: number, patch: Partial<ChartDatum>) {
-    setData((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  function updateRow(rowId: string, patch: Partial<EditorRow>) {
+    setRows((prev) =>
+      prev.map((row) => (row.rowId === rowId ? { ...row, ...patch } : row))
+    );
   }
 
   function addRow() {
-    if (data.length >= 24) return;
-    const idx = data.length;
-    setData((prev) => [
-      ...prev,
-      {
-        label: `Item ${idx + 1}`,
-        value: 10,
-        color: CHART_PALETTE[idx % CHART_PALETTE.length],
-      },
-    ]);
+    setRows((prev) => {
+      if (prev.length >= 24) return prev;
+      const idx = prev.length;
+      const id = nextRowIdRef.current++;
+      return [
+        ...prev,
+        {
+          rowId: `added-${id}`,
+          label: `Item ${idx + 1}`,
+          value: 10,
+          valueText: "10",
+          color: CHART_PALETTE[idx % CHART_PALETTE.length],
+        },
+      ];
+    });
   }
 
-  function removeRow(index: number) {
-    if (data.length <= 1) return;
-    setData((prev) => prev.filter((_, i) => i !== index));
+  function removeRow(rowId: string) {
+    setRows((prev) => (prev.length <= 1 ? prev : prev.filter((row) => row.rowId !== rowId)));
   }
 
   function handleSubmit() {
-    const cleaned: ChartDatum[] = data.map((row, i) => ({
+    const cleaned: ChartDatum[] = rows.map((row, i) => ({
       label: row.label.trim().slice(0, 40) || `Item ${i + 1}`,
-      value: Number.isFinite(row.value) ? row.value : 0,
+      value: parseNumericInput(row.valueText),
       color: /^#[0-9a-fA-F]{6}$/.test(row.color)
         ? row.color
         : CHART_PALETTE[i % CHART_PALETTE.length],
@@ -223,7 +267,7 @@ export default function ChartEditor({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Project Time Allocation"
-                  className="cs-input mt-1.5 bg-white py-2"
+                  className="cs-input mt-1.5 bg-white px-3 py-2 text-sm text-[#292333] caret-[#6D4B83] placeholder:text-[#9A8FA6]"
                 />
               </div>
 
@@ -231,7 +275,7 @@ export default function ChartEditor({
               <div className="rounded-2xl border border-[#E8E0EF] bg-white p-3.5">
                 <div className="mb-2.5 flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#292333]">
-                    Data Points ({data.length}/24)
+                    Data Points ({rows.length}/24)
                   </span>
                   {isRadial && (
                     <span className="rounded-full bg-[#EEE7F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6D4B83]">
@@ -241,15 +285,15 @@ export default function ChartEditor({
                 </div>
 
                 <div className="space-y-2">
-                  {data.map((row, idx) => {
+                  {rows.map((row, idx) => {
                     const pct = slices[idx]?.percent ?? 0;
                     return (
-                      <div key={idx} className="flex items-center gap-2">
+                      <div key={row.rowId} className="flex min-w-0 items-center gap-2">
                         <input
                           type="color"
-                          aria-label={`Color for ${row.label}`}
+                          aria-label={`Color for ${row.label || `item ${idx + 1}`}`}
                           value={row.color}
-                          onChange={(e) => updateRow(idx, { color: e.target.value })}
+                          onChange={(e) => updateRow(row.rowId, { color: e.target.value })}
                           className="h-9 w-9 shrink-0 cursor-pointer rounded-lg border border-[#E8E0EF] bg-white p-0.5"
                         />
                         <input
@@ -257,20 +301,25 @@ export default function ChartEditor({
                           maxLength={40}
                           aria-label={`Label ${idx + 1}`}
                           value={row.label}
-                          onChange={(e) => updateRow(idx, { label: e.target.value })}
+                          onChange={(e) => updateRow(row.rowId, { label: e.target.value })}
                           placeholder="Label"
-                          className="cs-input min-w-0 flex-1 py-1.5 text-xs"
+                          className="cs-input min-w-0 flex-1 bg-white px-2.5 py-1.5 text-xs text-[#292333] caret-[#6D4B83] opacity-100 placeholder:text-[#9A8FA6]"
                         />
                         <input
                           type="number"
                           step="any"
-                          aria-label={`Value for ${row.label}`}
-                          value={Number.isFinite(row.value) ? row.value : ""}
+                          inputMode="decimal"
+                          aria-label={`Value for ${row.label || `item ${idx + 1}`}`}
+                          value={row.valueText}
                           onChange={(e) => {
-                            const val = e.target.value === "" ? 0 : Number(e.target.value);
-                            updateRow(idx, { value: Number.isFinite(val) ? val : 0 });
+                            const raw = e.target.value;
+                            updateRow(row.rowId, {
+                              valueText: raw,
+                              value: parseNumericInput(raw),
+                            });
                           }}
-                          className="cs-input w-24 shrink-0 py-1.5 text-xs"
+                          placeholder="0"
+                          className="cs-input w-20 shrink-0 bg-white px-2.5 py-1.5 text-xs tabular-nums text-[#292333] caret-[#6D4B83] opacity-100 placeholder:text-[#9A8FA6] sm:w-24"
                         />
                         {isRadial && (
                           <span className="w-11 shrink-0 text-right text-[11px] font-semibold text-[#6D4B83]">
@@ -279,10 +328,10 @@ export default function ChartEditor({
                         )}
                         <button
                           type="button"
-                          disabled={data.length <= 1}
-                          aria-label={`Remove ${row.label}`}
-                          onClick={() => removeRow(idx)}
-                          className="rounded-lg p-1.5 text-[#756B80] transition-colors hover:bg-[#FBF1F3] hover:text-[#943449] disabled:opacity-30"
+                          disabled={rows.length <= 1}
+                          aria-label={`Remove ${row.label || `item ${idx + 1}`}`}
+                          onClick={() => removeRow(row.rowId)}
+                          className="shrink-0 rounded-lg p-1.5 text-[#756B80] transition-colors hover:bg-[#FBF1F3] hover:text-[#943449] disabled:opacity-30"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -293,7 +342,7 @@ export default function ChartEditor({
 
                 <button
                   type="button"
-                  disabled={data.length >= 24}
+                  disabled={rows.length >= 24}
                   onClick={addRow}
                   className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-dashed border-[#BDA6D3] bg-[#FAF7FD] px-3 py-1.5 text-xs font-semibold text-[#6D4B83] transition-colors hover:bg-[#EEE7F6] disabled:opacity-40"
                 >
@@ -383,7 +432,7 @@ export default function ChartEditor({
                       placeholder="X-axis label (optional)"
                       value={xAxisLabel}
                       onChange={(e) => setXAxisLabel(e.target.value)}
-                      className="cs-input py-1.5 text-xs"
+                      className="cs-input bg-white px-2.5 py-1.5 text-xs text-[#292333] caret-[#6D4B83] opacity-100 placeholder:text-[#9A8FA6]"
                     />
                     <input
                       type="text"
@@ -391,7 +440,7 @@ export default function ChartEditor({
                       placeholder="Y-axis label (optional)"
                       value={yAxisLabel}
                       onChange={(e) => setYAxisLabel(e.target.value)}
-                      className="cs-input py-1.5 text-xs"
+                      className="cs-input bg-white px-2.5 py-1.5 text-xs text-[#292333] caret-[#6D4B83] opacity-100 placeholder:text-[#9A8FA6]"
                     />
                   </div>
                 )}
