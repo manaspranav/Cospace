@@ -1,14 +1,14 @@
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
-import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
+import { auth } from "@/backend/auth/auth";
+import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 import { createRoomSchema } from "@/lib/validation/rooms";
-import { getWorkspaceRole } from "@/server/invitations";
-import { endMeeting } from "@/server/meeting";
+import { getWorkspaceRole } from "@/backend/services/invitations";
+import { endMeeting } from "@/backend/services/meeting";
 import {
   deleteWorkspace,
   getWorkspaceOwnerAndName,
   renameWorkspace,
-} from "@/server/workspaces";
+} from "@/backend/services/workspaces";
 
 // Same name rules as when a room is created.
 const renameSchema = createRoomSchema.pick({ roomName: true });

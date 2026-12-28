@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { pool } from "@/lib/db";
+import { pool } from "@/backend/db/pool";
 
 export async function createUser(label: string): Promise<string> {
   if (!process.env.DATABASE_URL_TEST) {

@@ -1,8 +1,8 @@
 import { headers } from "next/headers";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
-import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
-import { getMeeting, keepMeeting, listAttendance, listStarters, markInCall, replyToMeeting, setMeetingRule } from "@/server/meeting-state";
+import { auth } from "@/backend/auth/auth";
+import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
+import { getMeeting, keepMeeting, listAttendance, listStarters, markInCall, replyToMeeting, setMeetingRule } from "@/backend/services/meeting-state";
 
 type Context = { params: Promise<{ roomId: string }> };
 

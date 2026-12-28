@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { pool } from "@/lib/db";
-import { answerJoinRequest, getJoinStatus } from "@/server/access";
-import { acceptInvitation, createInvitation } from "@/server/invitations";
+import { pool } from "@/backend/db/pool";
+import { answerJoinRequest, getJoinStatus } from "@/backend/services/access";
+import { acceptInvitation, createInvitation } from "@/backend/services/invitations";
 import { createUser, createWorkspace, deleteUsers } from "./helpers/db";
 
 let owner: string;

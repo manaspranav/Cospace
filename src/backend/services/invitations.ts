@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { pool } from "@/lib/db";
-import { generateInviteToken, hashInviteToken } from "@/lib/security/invite-token";
+import { pool } from "@/backend/db/pool";
+import { generateInviteToken, hashInviteToken } from "@/backend/security/invite-token";
 
 export const INVITE_LIFETIME_DAYS = 7;
 export const INVITE_MAX_USES = 10;

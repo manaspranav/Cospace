@@ -1,11 +1,9 @@
 import { AccessToken, RoomServiceClient, TrackSource } from "livekit-server-sdk";
-import { pool } from "@/lib/db";
+import { getLiveKitConfig } from "@/backend/config/env";
+import { pool } from "@/backend/db/pool";
 
 // Read on each call, so tests and deployments can set them at run time.
-function config() {
-  const { LIVEKIT_URL: url, LIVEKIT_API_KEY: key, LIVEKIT_API_SECRET: secret } = process.env;
-  return url && key && secret ? { url, key, secret } : null;
-}
+const config = getLiveKitConfig;
 
 // View-only members may talk and be seen, but not share their screen.
 const sources = (canShare: boolean) => [

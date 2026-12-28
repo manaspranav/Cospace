@@ -1,4 +1,4 @@
-import { pool } from "@/lib/db";
+import { pool } from "@/backend/db/pool";
 
 // Returns deleted board elements for a workspace, newest first.
 export async function listBoardDeletions(roomId: string, limit = 100) {

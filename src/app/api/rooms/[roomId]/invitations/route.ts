@@ -1,8 +1,9 @@
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
-import { rateLimit } from "@/lib/security/rate-limit";
-import { rejectUntrustedOrigin } from "@/lib/security/request";
-import { createInvitation, getWorkspaceRole } from "@/server/invitations";
+import { auth } from "@/backend/auth/auth";
+import { getAppUrl } from "@/backend/config/env";
+import { rateLimit } from "@/backend/security/rate-limit";
+import { rejectUntrustedOrigin } from "@/backend/security/request";
+import { createInvitation, getWorkspaceRole } from "@/backend/services/invitations";
 
 export async function POST(
   request: Request,
@@ -39,7 +40,7 @@ export async function POST(
     if (limited) return limited;
 
     const invitation = await createInvitation(roomId, session.user.id);
-    const appUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+    const appUrl = getAppUrl();
 
     return Response.json(
       {

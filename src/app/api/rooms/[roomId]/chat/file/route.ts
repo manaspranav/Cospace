@@ -1,7 +1,7 @@
 import { detectImageType, IMAGE_TYPES } from "@/lib/image-type";
-import { rateLimit } from "@/lib/security/rate-limit";
-import { loadFile, MAX_FILE_BYTES, sendMessage } from "@/server/chat";
-import { chatMember, fail, type Context } from "@/server/chat-access";
+import { rateLimit } from "@/backend/security/rate-limit";
+import { loadFile, MAX_FILE_BYTES, sendMessage } from "@/backend/services/chat";
+import { chatMember, fail, type Context } from "@/backend/services/chat-access";
 
 export async function POST(request: Request, context: Context) {
   const who = await chatMember(request, context);

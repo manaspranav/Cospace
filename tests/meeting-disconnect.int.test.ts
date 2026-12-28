@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { auth } from "@/lib/auth";
-import { pool } from "@/lib/db";
+import { auth } from "@/backend/auth/auth";
+import { pool } from "@/backend/db/pool";
 import { PATCH as changeAccess } from "@/app/api/rooms/[roomId]/access/route";
 import { POST as archive } from "@/app/api/rooms/[roomId]/archive/route";
 import { POST as askToken } from "@/app/api/rooms/[roomId]/meeting-token/route";
@@ -15,7 +15,7 @@ vi.mock("livekit-server-sdk", async (original) => ({
   },
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
+vi.mock("@/backend/auth/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
 
 const users: string[] = [];
 const loginAs = (id: string) =>

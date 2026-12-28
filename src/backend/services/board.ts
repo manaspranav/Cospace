@@ -1,5 +1,5 @@
 import { stampEditors, type Editors } from "@/lib/board-editors";
-import { pool } from "@/lib/db";
+import { pool } from "@/backend/db/pool";
 
 export type Board = {
   elements: unknown[];

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { pool } from "@/lib/db";
-import { directKey, listChats, loadChat, loadFile, markRead, sendMessage } from "@/server/chat";
+import { pool } from "@/backend/db/pool";
+import { directKey, listChats, loadChat, loadFile, markRead, sendMessage } from "@/backend/services/chat";
 import { addMember, createUser, createWorkspace, deleteUsers } from "./helpers/db";
 
 const users: string[] = [];

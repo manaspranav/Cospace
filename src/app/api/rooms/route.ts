@@ -1,10 +1,10 @@
 import { headers } from "next/headers";
 import { randomBytes } from "node:crypto";
-import { auth } from "@/lib/auth";
+import { auth } from "@/backend/auth/auth";
 import { createRoomWithOwner } from "@/backend/repositories/rooms";
 import { createRoomSchema } from "@/lib/validation/rooms";
-import { rateLimit } from "@/lib/security/rate-limit";
-import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
+import { rateLimit } from "@/backend/security/rate-limit";
+import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 
 export async function POST(request: Request) {
   const blocked = rejectUntrustedOrigin(request);

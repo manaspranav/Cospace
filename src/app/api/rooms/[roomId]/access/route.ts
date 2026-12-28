@@ -1,10 +1,10 @@
 import { headers } from "next/headers";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
-import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
-import { blockMember, setEveryoneCanEdit, setMemberCanEdit, unblockUser } from "@/server/access";
-import { getWorkspaceRole } from "@/server/invitations";
-import { disconnectFromMeeting, setScreenShare } from "@/server/meeting";
+import { auth } from "@/backend/auth/auth";
+import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
+import { blockMember, setEveryoneCanEdit, setMemberCanEdit, unblockUser } from "@/backend/services/access";
+import { getWorkspaceRole } from "@/backend/services/invitations";
+import { disconnectFromMeeting, setScreenShare } from "@/backend/services/meeting";
 
 const userId = z.string().min(1).max(100);
 const bodySchema = z.discriminatedUnion("action", [

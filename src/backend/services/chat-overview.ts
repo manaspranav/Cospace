@@ -1,4 +1,4 @@
-import { pool } from "@/lib/db";
+import { pool } from "@/backend/db/pool";
 import {
   buildMessagingOverview,
   type MessagingOverview,

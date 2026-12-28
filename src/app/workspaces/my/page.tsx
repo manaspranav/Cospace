@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/AppShell";
-import { auth } from "@/lib/auth";
+import { auth } from "@/backend/auth/auth";
 import {
   listArchivedWorkspaces,
   listWorkspacesForUser,
-} from "@/server/workspaces";
+} from "@/backend/services/workspaces";
 import MyWorkspacesClient from "./MyWorkspacesClient";
 
 export default async function MyWorkspacesPage() {

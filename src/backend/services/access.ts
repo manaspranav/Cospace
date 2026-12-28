@@ -1,4 +1,4 @@
-import { pool } from "@/lib/db";
+import { pool } from "@/backend/db/pool";
 
 // Who may edit a room's board, and who is blocked from it.
 

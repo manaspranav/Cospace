@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { rateLimit } from "@/lib/security/rate-limit";
-import { readJsonBody } from "@/lib/security/request";
-import { listChats, loadChat, markRead, sendMessage } from "@/server/chat";
-import { chatMember, fail, type Context } from "@/server/chat-access";
+import { rateLimit } from "@/backend/security/rate-limit";
+import { readJsonBody } from "@/backend/security/request";
+import { listChats, loadChat, markRead, sendMessage } from "@/backend/services/chat";
+import { chatMember, fail, type Context } from "@/backend/services/chat-access";
 
 const message = z.strictObject({ body: z.string().trim().min(1).max(2000) });
 const read = z.strictObject({ lastId: z.number().int().positive() });

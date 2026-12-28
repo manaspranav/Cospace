@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
-import { rejectUntrustedOrigin } from "@/lib/security/request";
-import { getWorkspaceRole } from "@/server/invitations";
-import { endMeeting } from "@/server/meeting";
-import { setWorkspaceArchived } from "@/server/workspaces";
+import { auth } from "@/backend/auth/auth";
+import { rejectUntrustedOrigin } from "@/backend/security/request";
+import { getWorkspaceRole } from "@/backend/services/invitations";
+import { endMeeting } from "@/backend/services/meeting";
+import { setWorkspaceArchived } from "@/backend/services/workspaces";
 
 type Context = { params: Promise<{ roomId: string }> };
 

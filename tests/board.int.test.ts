@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { pool } from "@/lib/db";
-import { loadBoard, saveBoard } from "@/server/board";
+import { pool } from "@/backend/db/pool";
+import { loadBoard, saveBoard } from "@/backend/services/board";
 import { createUser, createWorkspace, deleteUsers } from "./helpers/db";
 
 let owner: string;

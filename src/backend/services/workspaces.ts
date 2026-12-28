@@ -1,5 +1,5 @@
-import { pool } from "@/lib/db";
-import { deleteRoomImages } from "@/server/storage";
+import { pool } from "@/backend/db/pool";
+import { deleteRoomImages } from "@/backend/services/storage";
 
 export type WorkspaceSummary = {
   id: string;

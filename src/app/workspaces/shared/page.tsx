@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Calendar, Clock, DoorOpen, Users } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import ButtonLink from "@/components/ButtonLink";
-import { auth } from "@/lib/auth";
+import { auth } from "@/backend/auth/auth";
 import { formatActivityLabel, formatCreatedLabel } from "@/lib/format-time";
-import { listWorkspacesForUser } from "@/server/workspaces";
+import { listWorkspacesForUser } from "@/backend/services/workspaces";
 
 export default async function SharedWorkspacesPage() {
   const session = await auth.api.getSession({ headers: await headers() });

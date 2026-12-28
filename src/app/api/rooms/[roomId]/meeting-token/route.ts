@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
-import { canEditBoard } from "@/server/access";
-import { rateLimit } from "@/lib/security/rate-limit";
-import { rejectUntrustedOrigin } from "@/lib/security/request";
-import { getWorkspaceRole } from "@/server/invitations";
-import { enterMeeting, replyToMeeting } from "@/server/meeting-state";
-import { createMeetingToken } from "@/server/meeting";
+import { auth } from "@/backend/auth/auth";
+import { canEditBoard } from "@/backend/services/access";
+import { rateLimit } from "@/backend/security/rate-limit";
+import { rejectUntrustedOrigin } from "@/backend/security/request";
+import { getWorkspaceRole } from "@/backend/services/invitations";
+import { enterMeeting, replyToMeeting } from "@/backend/services/meeting-state";
+import { createMeetingToken } from "@/backend/services/meeting";
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 

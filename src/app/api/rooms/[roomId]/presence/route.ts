@@ -1,13 +1,13 @@
 import { headers } from "next/headers";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { auth } from "@/backend/auth/auth";
 import {
   recordPresenceAndListOnline,
   setMemberReaction,
 } from "@/backend/repositories/presence";
 import { findEmoji } from "@/lib/reactions";
-import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
-import { getWorkspaceRole } from "@/server/invitations";
+import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
+import { getWorkspaceRole } from "@/backend/services/invitations";
 
 type Context = { params: Promise<{ roomId: string }> };
 

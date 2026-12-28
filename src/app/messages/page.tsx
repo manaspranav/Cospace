@@ -1,8 +1,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/AppShell";
-import { auth } from "@/lib/auth";
-import { loadMessagingOverview } from "@/server/chat-overview";
+import { auth } from "@/backend/auth/auth";
+import { loadMessagingOverview } from "@/backend/services/chat-overview";
 import MessagesClient from "./MessagesClient";
 
 export default async function MessagesPage() {

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
-import { pool } from "@/lib/db";
-import { rateLimit } from "@/lib/security/rate-limit";
+import { pool } from "@/backend/db/pool";
+import { rateLimit } from "@/backend/security/rate-limit";
 
 const run = `test-${randomBytes(4).toString("hex")}`;
 

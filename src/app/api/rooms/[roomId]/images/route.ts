@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { auth } from "@/backend/auth/auth";
 import { detectImageType, MAX_IMAGE_BYTES } from "@/lib/image-type";
-import { rateLimit } from "@/lib/security/rate-limit";
-import { rejectUntrustedOrigin } from "@/lib/security/request";
-import { canEditBoard } from "@/server/access";
-import { getWorkspaceRole } from "@/server/invitations";
-import { saveImage } from "@/server/storage";
+import { rateLimit } from "@/backend/security/rate-limit";
+import { rejectUntrustedOrigin } from "@/backend/security/request";
+import { canEditBoard } from "@/backend/services/access";
+import { getWorkspaceRole } from "@/backend/services/invitations";
+import { saveImage } from "@/backend/services/storage";
 
 type Context = { params: Promise<{ roomId: string }> };
 

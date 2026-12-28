@@ -1,8 +1,8 @@
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
-import { rejectUntrustedOrigin } from "@/lib/security/request";
-import { directKey, GENERAL } from "@/server/chat";
-import { getWorkspaceRole } from "@/server/invitations";
+import { auth } from "@/backend/auth/auth";
+import { rejectUntrustedOrigin } from "@/backend/security/request";
+import { directKey, GENERAL } from "@/backend/services/chat";
+import { getWorkspaceRole } from "@/backend/services/invitations";
 
 export type Context = { params: Promise<{ roomId: string }> };
 export const fail = (status: number, error: string) => Response.json({ error }, { status });

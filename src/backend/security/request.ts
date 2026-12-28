@@ -1,3 +1,5 @@
+import { getAppOrigin } from "@/backend/config/env";
+
 const DEFAULT_MAX_BYTES = 10_000;
 
 // Block browser requests that come from a different website.
@@ -5,9 +7,7 @@ export function rejectUntrustedOrigin(request: Request): Response | null {
   const origin = request.headers.get("origin");
   if (origin === null) return null;
 
-  const allowed = new URL(
-    process.env.BETTER_AUTH_URL ?? "http://localhost:3000"
-  ).origin;
+  const allowed = getAppOrigin();
 
   if (origin !== allowed) {
     return Response.json({ error: "Forbidden." }, { status: 403 });

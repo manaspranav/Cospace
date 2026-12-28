@@ -1,4 +1,4 @@
-import { pool } from "@/lib/db";
+import { pool } from "@/backend/db/pool";
 
 // A meeting is running while someone in it has checked in recently.
 const ACTIVE = "COALESCE(w.meeting_seen_at > now() - interval '45 seconds', false)";

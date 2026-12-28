@@ -1,4 +1,4 @@
-import { pool } from "@/lib/db";
+import { pool } from "@/backend/db/pool";
 
 // Updates the caller's last_seen_at timestamp and lists active members from the last 15 seconds.
 export async function recordPresenceAndListOnline(roomId: string, userId: string) {

@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
-import { getWorkspaceRole } from "@/server/invitations";
-import { loadImage } from "@/server/storage";
+import { auth } from "@/backend/auth/auth";
+import { getWorkspaceRole } from "@/backend/services/invitations";
+import { loadImage } from "@/backend/services/storage";
 
 type Context = { params: Promise<{ roomId: string; imageId: string }> };
 

@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { auth } from "@/backend/auth/auth";
 import { listBoardDeletions } from "@/backend/repositories/board-deletions";
-import { getWorkspaceRole } from "@/server/invitations";
+import { getWorkspaceRole } from "@/backend/services/invitations";
 
 // What has been removed from the board, newest first. Members only.
 export async function GET(_request: Request, { params }: { params: Promise<{ roomId: string }> }) {

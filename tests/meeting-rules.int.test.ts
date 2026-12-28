@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { pool } from "@/lib/db";
-import { saveBoard } from "@/server/board";
-import { enterMeeting, keepMeeting, listAttendance, replyToMeeting, setMeetingRule } from "@/server/meeting-state";
+import { pool } from "@/backend/db/pool";
+import { saveBoard } from "@/backend/services/board";
+import { enterMeeting, keepMeeting, listAttendance, replyToMeeting, setMeetingRule } from "@/backend/services/meeting-state";
 import { addMember, createUser, createWorkspace, deleteUsers } from "./helpers/db";
 
 const users: string[] = [];

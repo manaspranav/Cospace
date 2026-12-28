@@ -1,12 +1,12 @@
 import { headers } from "next/headers";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
-import { rateLimit } from "@/lib/security/rate-limit";
-import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
+import { auth } from "@/backend/auth/auth";
+import { rateLimit } from "@/backend/security/rate-limit";
+import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 import {
   acceptInvitation,
   getInvitationWorkspaceState,
-} from "@/server/invitations";
+} from "@/backend/services/invitations";
 
 // Our tokens are always 43 URL-safe characters.
 const bodySchema = z.object({

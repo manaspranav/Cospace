@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
-import { auth } from "@/lib/auth";
-import { pool } from "@/lib/db";
+import { auth } from "@/backend/auth/auth";
+import { pool } from "@/backend/db/pool";
 
 const appUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 

@@ -4,8 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { Archive, MailOpen, XCircle } from "lucide-react";
 import AmbientBackground from "@/components/AmbientBackground";
 import ButtonLink from "@/components/ButtonLink";
-import { auth } from "@/lib/auth";
-import { getInvitationWorkspaceState } from "@/server/invitations";
+import { auth } from "@/backend/auth/auth";
+import { getInvitationWorkspaceState } from "@/backend/services/invitations";
 import JoinButton from "./JoinButton";
 
 // The address contains a secret, so don't pass it on to other websites.

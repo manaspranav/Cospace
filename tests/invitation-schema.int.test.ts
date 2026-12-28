@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { pool } from "@/lib/db";
+import { pool } from "@/backend/db/pool";
 import { createUser, createWorkspace, deleteUsers } from "./helpers/db";
 
 const userIds: string[] = [];

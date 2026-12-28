@@ -1,8 +1,8 @@
 import { headers } from "next/headers";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
-import { rejectUntrustedOrigin } from "@/lib/security/request";
-import { getWorkspaceRole, revokeInvitation } from "@/server/invitations";
+import { auth } from "@/backend/auth/auth";
+import { rejectUntrustedOrigin } from "@/backend/security/request";
+import { getWorkspaceRole, revokeInvitation } from "@/backend/services/invitations";
 
 export async function DELETE(
   request: Request,

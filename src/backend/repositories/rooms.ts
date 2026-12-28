@@ -1,4 +1,4 @@
-import { pool } from "@/lib/db";
+import { pool } from "@/backend/db/pool";
 
 // Creates a workspace and its owner membership atomically in one transaction.
 export async function createRoomWithOwner(

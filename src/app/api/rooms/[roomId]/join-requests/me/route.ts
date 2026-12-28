@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
-import { getJoinStatus } from "@/server/access";
+import { auth } from "@/backend/auth/auth";
+import { getJoinStatus } from "@/backend/services/access";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ roomId: string }> }) {
   const session = await auth.api.getSession({ headers: await headers() });

@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
-import { rejectUntrustedOrigin } from "@/lib/security/request";
-import { getWorkspaceRole } from "@/server/invitations";
-import { disconnectFromMeeting } from "@/server/meeting";
-import { removeMember } from "@/server/workspaces";
+import { auth } from "@/backend/auth/auth";
+import { rejectUntrustedOrigin } from "@/backend/security/request";
+import { getWorkspaceRole } from "@/backend/services/invitations";
+import { disconnectFromMeeting } from "@/backend/services/meeting";
+import { removeMember } from "@/backend/services/workspaces";
 
 export async function DELETE(
   request: Request,

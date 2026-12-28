@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
-import { rejectUntrustedOrigin } from "@/lib/security/request";
+import { auth } from "@/backend/auth/auth";
+import { rejectUntrustedOrigin } from "@/backend/security/request";
 import { saveBoardSchema } from "@/lib/validation/board";
-import { loadBoard, saveBackground, saveBoard } from "@/server/board";
-import { canEditBoard } from "@/server/access";
-import { getWorkspaceRole } from "@/server/invitations";
+import { loadBoard, saveBackground, saveBoard } from "@/backend/services/board";
+import { canEditBoard } from "@/backend/services/access";
+import { getWorkspaceRole } from "@/backend/services/invitations";
 
 type Context = { params: Promise<{ roomId: string }> };
 

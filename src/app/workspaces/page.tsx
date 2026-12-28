@@ -2,11 +2,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import DashboardClient from "@/components/DashboardClient";
-import { auth } from "@/lib/auth";
+import { auth } from "@/backend/auth/auth";
 import {
   listArchivedWorkspaces,
   listWorkspacesForUser,
-} from "@/server/workspaces";
+} from "@/backend/services/workspaces";
 
 export default async function WorkspacesPage() {
   const session = await auth.api.getSession({ headers: await headers() });

@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/AppShell";
-import { auth } from "@/lib/auth";
+import { auth } from "@/backend/auth/auth";
 import {
   listArchivedSharedWorkspaces,
   listArchivedWorkspaces,
-} from "@/server/workspaces";
+} from "@/backend/services/workspaces";
 import ArchivesClient from "./ArchivesClient";
 
 export default async function ArchivesPage() {

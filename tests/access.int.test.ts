@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { auth } from "@/lib/auth";
-import { pool } from "@/lib/db";
+import { auth } from "@/backend/auth/auth";
+import { pool } from "@/backend/db/pool";
 import { PATCH } from "@/app/api/rooms/[roomId]/access/route";
 import { GET, PUT } from "@/app/api/rooms/[roomId]/board/route";
-import { canEditBoard } from "@/server/access";
-import { acceptInvitation, createInvitation, getWorkspaceRole } from "@/server/invitations";
+import { canEditBoard } from "@/backend/services/access";
+import { acceptInvitation, createInvitation, getWorkspaceRole } from "@/backend/services/invitations";
 import { addMember, createUser, createWorkspace, deleteUsers } from "./helpers/db";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
+vi.mock("@/backend/auth/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
 
 const getSession = vi.mocked(auth.api.getSession);
 const loginAs = (id: string) => getSession.mockResolvedValue({ user: { id } } as never);

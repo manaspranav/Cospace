@@ -1,16 +1,19 @@
 import { betterAuth } from "better-auth";
-import { pool } from "@/lib/db";
+import { getAppUrl, getGoogleOAuthConfig } from "@/backend/config/env";
+import { pool } from "@/backend/db/pool";
+
+const google = getGoogleOAuthConfig();
 
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: getAppUrl(),
   database: pool,
   emailAndPassword: {
     enabled: true,
   },
   socialProviders: {
     google: {
-      clientId: process.env.GOOGLE_CLIENT_ID as string,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+      clientId: google.clientId,
+      clientSecret: google.clientSecret,
     },
   },
   // Limits repeated requests to the login system. Sign-in and sign-up allow

@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { auth } from "@/lib/auth";
-import { pool } from "@/lib/db";
+import { auth } from "@/backend/auth/auth";
+import { pool } from "@/backend/db/pool";
 import { GET } from "@/app/api/rooms/[roomId]/board/route";
-import { saveBoard } from "@/server/board";
+import { saveBoard } from "@/backend/services/board";
 import { createUser, createWorkspace, deleteUsers } from "./helpers/db";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
+vi.mock("@/backend/auth/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
 
 let owner: string;
 let roomId: string;
