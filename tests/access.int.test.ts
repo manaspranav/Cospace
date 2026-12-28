@@ -192,6 +192,15 @@ describe("room access", () => {
       expect(await answerJoinRequest(rId, restricted, true)).toBe(true);
       expect(await canEditBoard(rId, restricted)).toBe(true);
 
+      // Owner cannot be restricted or added to workspace_view_only.
+      expect(await setMemberCanEdit(rId, rOwner, false)).toBe(false);
+      expect(await canEditBoard(rId, rOwner)).toBe(true);
+      const ownerRestricted = await pool.query(
+        "SELECT 1 FROM workspace_view_only WHERE workspace_id = $1 AND user_id = $2",
+        [rId, rOwner]
+      );
+      expect(ownerRestricted.rowCount).toBe(0);
+
       // Workspace deletion cascades workspace_view_only cleanly.
       expect(await setMemberCanEdit(rId, restricted, false)).toBe(true);
       await pool.query("DELETE FROM workspace WHERE id = $1", [rId]);
@@ -202,6 +211,41 @@ describe("room access", () => {
       expect(afterDel.rowCount).toBe(0);
     } finally {
       await deleteUsers([rOwner, restricted, normal]);
+    }
+  });
+
+  it("serializes answerJoinRequest with setEveryoneCanEdit(false) so admitted members cannot bypass view-only", async () => {
+    const rOwner = await createUser("l1-race-owner");
+    const joiner = await createUser("l1-race-joiner");
+    const blocker = await pool.connect();
+    try {
+      const rId = await createWorkspace(rOwner);
+      await pool.query("INSERT INTO join_request (workspace_id, user_id) VALUES ($1, $2)", [
+        rId,
+        joiner,
+      ]);
+
+      // Hold the workspace row lock inside a transaction updating everyone to view-only.
+      await blocker.query("BEGIN");
+      await blocker.query("SELECT 1 FROM workspace WHERE id = $1 FOR UPDATE", [rId]);
+      await blocker.query("UPDATE workspace SET new_members_can_edit = false WHERE id = $1", [rId]);
+      await blocker.query(
+        "UPDATE workspace_member SET can_edit = false WHERE workspace_id = $1 AND role <> 'owner'",
+        [rId]
+      );
+
+      // Start admitting `joiner` concurrently — it must block on the workspace row lock.
+      const admitPromise = answerJoinRequest(rId, joiner, true);
+      await new Promise((resolve) => setTimeout(resolve, 60));
+
+      // Commit view-only switch; admitPromise now executes against committed state.
+      await blocker.query("COMMIT");
+      expect(await admitPromise).toBe(true);
+      expect(await canEditBoard(rId, joiner)).toBe(false);
+    } finally {
+      await blocker.query("ROLLBACK").catch(() => {});
+      blocker.release();
+      await deleteUsers([rOwner, joiner]);
     }
   });
 });
