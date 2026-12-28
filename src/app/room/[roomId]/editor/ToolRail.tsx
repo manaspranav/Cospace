@@ -26,9 +26,9 @@ export const BACKGROUNDS = [
   { id: "mint", label: "Mint", color: "#e3f6ea" },
 ];
 
-const tile = "flex h-20 flex-col items-center justify-center gap-1 rounded-xl text-[11px] text-slate-700";
+const tile = "flex h-20 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium text-[#171A35] transition-colors";
 
-// The dark tool rail, plus the Elements panel when a shape or line tool is active.
+// The tool rail, plus the Elements panel when a shape or line tool is active.
 export default function ToolRail({
   tool,
   shape,
@@ -66,7 +66,7 @@ export default function ToolRail({
     })),
     { id: "line", label: "Line", path: "M 6 34 L 34 6", active: tool === "line", pick: () => onTool("line") },
     { id: "arrow", label: "Arrow", path: "M 6 34 L 34 6 M 20 6 H 34 V 20", active: tool === "arrow", pick: () => onTool("arrow") },
-      ...(["pen", "text", "sticky"] as const).map((id) => ({
+    ...(["pen", "text", "sticky"] as const).map((id) => ({
       id: id as string,
       label: { pen: "Draw", text: "Text", sticky: "Sticky note" }[id],
       path: { pen: "M6 30C12 6 20 40 34 10", text: "M8 10V7h24v3M20 7v27", sticky: "M7 7h26v18l-8 8H7z" }[id],
@@ -77,25 +77,34 @@ export default function ToolRail({
 
   return (
     <>
-      <nav aria-label="Tools" className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-[#e9e9ee] bg-white p-1 shadow-sm">
+      <nav
+        aria-label="Tools"
+        className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-[#E7E9F1] bg-white p-1.5 shadow-[0_6px_20px_-6px_rgba(23,26,53,0.1)]"
+      >
         {RAIL.map((item) => {
           const active = !panel && (item.id === "rect" ? open && tool !== "arrow" : tool === item.id);
           return (
             <Fragment key={item.id}>
-            {(item.id === "pen" || item.id === "text") && <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-[#e9e9ee]" />}
-            <button
-              type="button"
-              title={`${item.label} (${item.key})`}
-              aria-pressed={active}
-              onClick={() => {
-                setPanel(null);
-                onTool(item.id);
-              }}
-              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors font-medium text-[#17132e] ${active ? "bg-[#17132e] !text-white" : "hover:bg-[#efeff3]"}`}
-            >
-              <Icon name={item.id as "select"} />
-              <span className="sr-only">{item.label}</span>
-            </button>
+              {(item.id === "pen" || item.id === "text") && (
+                <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-[#E7E9F1]" />
+              )}
+              <button
+                type="button"
+                title={`${item.label} (${item.key})`}
+                aria-pressed={active}
+                onClick={() => {
+                  setPanel(null);
+                  onTool(item.id);
+                }}
+                className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#4F6FE8] sm:h-10 sm:w-10 ${
+                  active
+                    ? "bg-[#4F6FE8] text-white shadow-[0_2px_8px_-2px_rgba(79,111,232,0.5)]"
+                    : "text-[#171A35] hover:bg-[#EAF0FF] hover:text-[#3E5DD4]"
+                }`}
+              >
+                <Icon name={item.id as "select"} />
+                <span className="sr-only">{item.label}</span>
+              </button>
             </Fragment>
           );
         })}
@@ -103,7 +112,7 @@ export default function ToolRail({
           type="button"
           title="Add image"
           onClick={() => fileInput.current?.click()}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors font-medium text-[#17132e] hover:bg-[#efeff3]"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[#171A35] transition-colors hover:bg-[#EAF0FF] hover:text-[#3E5DD4] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#4F6FE8] sm:h-10 sm:w-10"
         >
           <Icon name="image" />
           <span className="sr-only">Image</span>
@@ -134,7 +143,11 @@ export default function ToolRail({
               setPanel(panel === item.id ? null : item.id);
               onTool("select");
             }}
-            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors font-medium text-[#17132e] ${panel === item.id ? "bg-[#17132e] !text-white" : "hover:bg-[#efeff3]"}`}
+            className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#4F6FE8] sm:h-10 sm:w-10 ${
+              panel === item.id
+                ? "bg-[#4F6FE8] text-white shadow-[0_2px_8px_-2px_rgba(79,111,232,0.5)]"
+                : "text-[#171A35] hover:bg-[#EAF0FF] hover:text-[#3E5DD4]"
+            }`}
           >
             <Icon name={item.id as "select"} />
             <span className="sr-only">{item.label}</span>
@@ -142,64 +155,85 @@ export default function ToolRail({
         ))}
       </nav>
 
-      <div className="absolute left-2 top-full z-[3] flex h-[min(32rem,65dvh)] max-w-[calc(100%-1rem)] shadow-xl empty:hidden">
-      {panel === "templates" && (
-        <TemplateGallery
-          onClose={() => setPanel(null)}
-          onUse={(template) => {
-            setPanel(null);
-            onTemplate(template.elements);
-          }}
-        />
-      )}
-
-      {panel === "backgrounds" && (
-        <div className="flex w-56 flex-col gap-2 overflow-y-auto border-r border-[#e9e9ee] bg-white p-3">
-          <h3 className="text-sm font-semibold text-slate-900">Background for everyone</h3>
-          {BACKGROUNDS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={background === option.id}
-              onClick={() => onBackground(option.id)}
-              style={{ backgroundColor: option.color }}
-              className={`rounded-xl border border-[#e9e9ee] p-3 text-left text-sm font-medium text-slate-800 ${background === option.id ? "ring-2 ring-[#17132e]" : ""}`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {open && (
-        <div className="w-56 overflow-y-auto border-r border-[#e9e9ee] bg-white p-3">
-          <input
-            aria-label="Search shapes and tools"
-            placeholder="Search shapes and tools"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-9 w-full rounded-lg border border-[#e9e9ee] px-3 text-sm text-slate-900"
+      <div className="absolute left-2 top-full z-[3] mt-2 flex h-[min(32rem,65dvh)] max-w-[calc(100%-1rem)] overflow-hidden rounded-2xl border border-[#E7E9F1] shadow-[0_20px_48px_-16px_rgba(23,26,53,0.2)] empty:hidden">
+        {panel === "templates" && (
+          <TemplateGallery
+            onClose={() => setPanel(null)}
+            onUse={(template) => {
+              setPanel(null);
+              onTemplate(template.elements);
+            }}
           />
-          <h3 className="my-3 text-sm font-semibold text-slate-900">Shapes and tools</h3>
-          <div className="grid grid-cols-2 gap-2">
-            {items.map((item) => (
+        )}
+
+        {panel === "backgrounds" && (
+          <div className="flex w-56 flex-col gap-2 overflow-y-auto bg-white p-3.5">
+            <h3 className="text-sm font-semibold text-[#171A35]">
+              Background for everyone
+            </h3>
+            {BACKGROUNDS.map((option) => (
               <button
-                key={item.id}
+                key={option.id}
                 type="button"
-                aria-pressed={item.active}
-                onClick={item.pick}
-                className={`${tile} ${item.active ? "bg-[#efeff3] ring-2 ring-[#17132e]" : "bg-[#f7f7f8] hover:bg-[#efeff3]"}`}
+                aria-pressed={background === option.id}
+                onClick={() => onBackground(option.id)}
+                style={{ backgroundColor: option.color }}
+                className={`rounded-xl border px-3 py-2.5 text-left text-sm font-medium text-[#171A35] transition-all ${
+                  background === option.id
+                    ? "border-[#4F6FE8] ring-2 ring-[#4F6FE8]/30"
+                    : "border-[#E7E9F1] hover:border-[#CFD7F6]"
+                }`}
               >
-                <svg aria-hidden viewBox="0 0 40 40" className="h-10 w-10" fill="none" stroke="#17132e" strokeWidth={2.5}>
-                  <path d={item.path} strokeLinejoin="round" />
-                </svg>
-                {item.label}
+                {option.label}
               </button>
             ))}
           </div>
-          {items.length === 0 && <p className="text-sm text-slate-600">Nothing found.</p>}
-        </div>
-      )}
+        )}
+
+        {open && (
+          <div className="w-56 overflow-y-auto bg-white p-3.5">
+            <input
+              aria-label="Search shapes and tools"
+              placeholder="Search shapes and tools"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="cs-input h-9 py-1.5"
+            />
+            <h3 className="my-3 text-sm font-semibold text-[#171A35]">
+              Shapes and tools
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              {items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={item.active}
+                  onClick={item.pick}
+                  className={`${tile} ${
+                    item.active
+                      ? "bg-[#EAF0FF] ring-2 ring-[#4F6FE8]"
+                      : "bg-[#F7F8FC] hover:bg-[#EAF0FF]/60"
+                  }`}
+                >
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 40 40"
+                    className="h-9 w-9"
+                    fill="none"
+                    stroke={item.active ? "#4F6FE8" : "#171A35"}
+                    strokeWidth={2.2}
+                  >
+                    <path d={item.path} strokeLinejoin="round" />
+                  </svg>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            {items.length === 0 && (
+              <p className="mt-2 text-sm text-[#687086]">Nothing found.</p>
+            )}
+          </div>
+        )}
       </div>
     </>
   );

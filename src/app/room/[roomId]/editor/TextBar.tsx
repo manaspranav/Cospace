@@ -5,7 +5,7 @@ export type TextChange = Partial<
   Pick<Styled, "font" | "size" | "bold" | "italic" | "underline" | "strike" | "align">
 > & { color?: string; textColor?: string };
 
-const COLORS = ["#202A2E", "#ffffff", "#3D8277", "#dc2626", "#16a34a", "#2563eb"];
+const COLORS = ["#171A35", "#ffffff", "#4F6FE8", "#A69AEF", "#dc2626", "#16a34a"];
 const TOGGLES = [
   { key: "bold", label: "B", name: "Bold", look: "font-bold" },
   { key: "italic", label: "I", name: "Italic", look: "italic" },
@@ -13,21 +13,26 @@ const TOGGLES = [
   { key: "strike", label: "S", name: "Strikethrough", look: "line-through" },
 ] as const;
 
-const button = "h-8 min-w-8 rounded-lg px-2 text-sm text-slate-800";
+const button = "h-8 min-w-8 rounded-lg px-2 text-xs font-medium text-[#171A35] transition-colors";
 
 // Formatting for the selected text, shape or sticky note.
 export default function TextBar({ element, onChange }: { element: Styled; onChange: (change: TextChange) => void }) {
   const size = element.size ?? 18;
-  const look = (on: boolean) => `${button} ${on ? "bg-[#17132e] !text-white" : "hover:bg-[#f7f7f8]"}`;
+  const look = (on: boolean) =>
+    `${button} ${on ? "bg-[#4F6FE8] !text-white" : "hover:bg-[#EAF0FF] hover:text-[#3E5DD4]"}`;
   const resize = (step: number) => onChange({ size: Math.min(Math.max(size + step, 8), 200) });
 
   return (
-    <div role="group" aria-label="Text style" className="mt-2 flex flex-wrap items-center gap-1 rounded-2xl bg-white p-1.5 shadow-md">
+    <div
+      role="group"
+      aria-label="Text style"
+      className="mt-1 flex flex-wrap items-center gap-1 rounded-2xl border border-[#E7E9F1] bg-white p-1.5 shadow-[0_8px_24px_-8px_rgba(23,26,53,0.14)]"
+    >
       <select
         aria-label="Font"
         value={element.font ?? "sans"}
         onChange={(e) => onChange({ font: e.target.value as Styled["font"] })}
-        className="h-8 rounded-lg border border-[#e9e9ee] px-2 text-sm text-slate-900"
+        className="h-8 rounded-lg border border-[#E7E9F1] bg-white px-2 text-xs font-medium text-[#171A35] focus:border-[#4F6FE8] focus:outline-none"
       >
         <option value="sans">Sans</option>
         <option value="serif">Serif</option>
@@ -35,7 +40,7 @@ export default function TextBar({ element, onChange }: { element: Styled; onChan
         <option value="hand">Handwriting</option>
       </select>
       <button type="button" aria-label="Smaller text" onClick={() => resize(-2)} className={look(false)}>−</button>
-      <span className="w-8 text-center text-sm text-slate-900">{size}</span>
+      <span className="w-8 text-center text-xs font-semibold text-[#171A35]">{size}</span>
       <button type="button" aria-label="Bigger text" onClick={() => resize(2)} className={look(false)}>+</button>
       {TOGGLES.map((item) => (
         <button
@@ -69,7 +74,7 @@ export default function TextBar({ element, onChange }: { element: Styled; onChan
           aria-label={`Text colour ${color}`}
           onClick={() => onChange(element.type === "text" ? { color } : { textColor: color })}
           style={{ backgroundColor: color }}
-          className="h-6 w-6 rounded-full border border-slate-300"
+          className="h-5 w-5 rounded-full border border-[#D5D9E6] transition-transform hover:scale-110"
         />
       ))}
     </div>

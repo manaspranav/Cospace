@@ -12,7 +12,15 @@ type Toast = { key: string; name: string; emoji: string };
 function Emoji({ emoji, size }: { emoji: string; size: number }) {
   const found = findEmoji(emoji);
   if (!found) return <span>{emoji}</span>;
-  return <Image unoptimized src={`/reactions/${found.file}.webp`} alt={emoji} width={size} height={size} />;
+  return (
+    <Image
+      unoptimized
+      src={`/reactions/${found.file}.webp`}
+      alt={emoji}
+      width={size}
+      height={size}
+    />
+  );
 }
 
 export default function OnlineList({ roomId }: { roomId: string }) {
@@ -33,8 +41,14 @@ export default function OnlineList({ roomId }: { roomId: string }) {
       const key = `${person.userId}|${person.reactedAt}`;
       if (seen.current.has(key)) continue;
       seen.current.add(key);
-      setToasts((list) => [...list.slice(-3), { key, name: person.name, emoji: person.reaction! }]);
-      setTimeout(() => setToasts((list) => list.filter((t) => t.key !== key)), 4000);
+      setToasts((list) => [
+        ...list.slice(-3),
+        { key, name: person.name, emoji: person.reaction! },
+      ]);
+      setTimeout(
+        () => setToasts((list) => list.filter((t) => t.key !== key)),
+        4000
+      );
     }
   }
 
@@ -87,10 +101,16 @@ export default function OnlineList({ roomId }: { roomId: string }) {
     <div className="mt-3">
       <ul aria-label="Online now" className="space-y-1">
         {people.map((person) => (
-          <li key={person.userId} className="flex items-center gap-2.5 py-1 text-sm">
-            <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#efeff3] text-xs font-semibold text-[#17132e]">
+          <li
+            key={person.userId}
+            className="flex items-center gap-2.5 rounded-xl px-1 py-1.5 text-sm text-[#171A35]"
+          >
+            <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#EAF0FF] text-xs font-semibold text-[#3E5DD4]">
               {person.name.slice(0, 1).toUpperCase()}
-              <span aria-label="online" className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#17132e]" />
+              <span
+                aria-label="online"
+                className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#4F6FE8]"
+              />
             </span>
             <span className="min-w-0 flex-1 truncate">{person.name}</span>
             {person.reaction && <Emoji emoji={person.reaction} size={22} />}
@@ -98,41 +118,68 @@ export default function OnlineList({ roomId }: { roomId: string }) {
         ))}
       </ul>
 
-      <div className="mt-4 border-t border-[#e9e9ee] pt-3">
-        <h3 className="text-xs font-medium text-slate-600">Send a reaction</h3>
+      <div className="mt-4 border-t border-[#E7E9F1] pt-3">
+        <h3 className="text-xs font-semibold text-[#687086]">Send a reaction</h3>
         <div className="mt-2 grid grid-cols-6 gap-0.5">
           {QUICK.map(({ emoji, label }) => (
-            <button key={emoji} type="button" title={label} aria-label={label} onClick={() => react(emoji)}
-              className="grid h-11 place-items-center rounded-lg transition-transform hover:scale-110 hover:bg-[#efeff3] active:scale-95 motion-reduce:transform-none">
-              <Emoji emoji={emoji} size={26} />
+            <button
+              key={emoji}
+              type="button"
+              title={label}
+              aria-label={label}
+              onClick={() => react(emoji)}
+              className="grid h-10 place-items-center rounded-xl transition-transform hover:scale-110 hover:bg-[#EAF0FF] active:scale-95 motion-reduce:transform-none"
+            >
+              <Emoji emoji={emoji} size={24} />
             </button>
           ))}
-          <button type="button" aria-label="More reactions" aria-expanded={picking} onClick={() => setPicking(!picking)}
-            className="grid h-11 place-items-center rounded-lg text-xl text-slate-600 hover:bg-[#efeff3]">+</button>
+          <button
+            type="button"
+            aria-label="More reactions"
+            aria-expanded={picking}
+            onClick={() => setPicking(!picking)}
+            className="grid h-10 place-items-center rounded-xl text-lg font-medium text-[#687086] transition-colors hover:bg-[#F2F4FA] hover:text-[#171A35]"
+          >
+            +
+          </button>
         </div>
       </div>
 
       {picking && (
-        <EmojiPicker onClose={() => setPicking(false)} onPick={(emoji) => {
-          setPicking(false);
-          react(emoji);
-        }} />
+        <EmojiPicker
+          onClose={() => setPicking(false)}
+          onPick={(emoji) => {
+            setPicking(false);
+            react(emoji);
+          }}
+        />
       )}
 
       {/* Pop-ups that tell everyone in the room who reacted. */}
-      <ul aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-30 space-y-2">
+      <ul
+        aria-live="polite"
+        className="pointer-events-none fixed bottom-4 right-4 z-30 space-y-2"
+      >
         {toasts.map((toast) => (
-          <li key={toast.key} className="cs-pop flex items-center gap-3 rounded-full border border-[#e9e9ee] bg-white py-2 pl-2 pr-4 text-sm shadow-lg">
-            <span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-[#efeff3] text-xs font-semibold text-[#17132e]">
+          <li
+            key={toast.key}
+            className="cs-pop flex items-center gap-3 rounded-full border border-[#E7E9F1] bg-white py-2 pl-2 pr-4 text-sm text-[#171A35] shadow-[0_12px_32px_-10px_rgba(23,26,53,0.18)]"
+          >
+            <span
+              aria-hidden="true"
+              className="grid h-8 w-8 place-items-center rounded-full bg-[#EAF0FF] text-xs font-semibold text-[#4F6FE8]"
+            >
               {toast.name.slice(0, 1).toUpperCase()}
             </span>
-            <span><span className="font-semibold">{toast.name}</span> reacted</span>
-            <Emoji emoji={toast.emoji} size={32} />
+            <span>
+              <span className="font-semibold">{toast.name}</span> reacted
+            </span>
+            <Emoji emoji={toast.emoji} size={30} />
           </li>
         ))}
       </ul>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
+        <p role="alert" className="mt-2 text-xs text-[#B42318]">
           {error}
         </p>
       )}

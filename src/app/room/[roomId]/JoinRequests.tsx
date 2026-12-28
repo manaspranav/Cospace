@@ -53,21 +53,60 @@ export default function JoinRequests({ roomId }: { roomId: string }) {
   if (people.length === 0) return null;
 
   return (
-    <section aria-live="polite" className="fixed left-1/2 top-16 z-30 max-h-[60vh] w-[min(24rem,calc(100vw-1.5rem))] -translate-x-1/2 overflow-y-auto rounded-2xl border border-[#e9e9ee] bg-white p-4 shadow-2xl">
-      <h2 className="text-sm font-semibold">Waiting to join ({people.length})</h2>
-      <ul className="mt-2 space-y-3">
+    <section
+      aria-live="polite"
+      className="fixed left-1/2 top-16 z-30 max-h-[60vh] w-[min(25rem,calc(100vw-1.5rem))] -translate-x-1/2 overflow-y-auto rounded-2xl border border-[#D5DDF9] bg-white p-4 shadow-[0_20px_48px_-14px_rgba(23,26,53,0.22)]"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-[#171A35]">
+          Waiting to join
+        </h2>
+        <span className="rounded-full bg-[#EAF0FF] px-2 py-0.5 text-xs font-semibold text-[#3E5DD4]">
+          {people.length}
+        </span>
+      </div>
+      <ul className="mt-3 space-y-2.5">
         {people.map((person) => (
-          <li key={person.userId} className="flex items-center gap-2">
+          <li
+            key={person.userId}
+            className="flex items-center gap-2.5 rounded-xl border border-[#E7E9F1] bg-[#F7F8FC] p-2.5"
+          >
+            <span
+              aria-hidden="true"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#EAF0FF] text-xs font-semibold text-[#4F6FE8]"
+            >
+              {person.name.slice(0, 1).toUpperCase()}
+            </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{person.name}</p>
-              <p className="truncate text-xs text-slate-500">{person.email}</p>
+              <p className="truncate text-sm font-medium text-[#171A35]">
+                {person.name}
+              </p>
+              <p className="truncate text-xs text-[#687086]">{person.email}</p>
             </div>
-            <button type="button" disabled={busy} onClick={() => answer(person.userId, false)} className="rounded-lg border border-[#e9e9ee] px-3 py-1.5 text-xs font-medium hover:bg-[#f7f7f8]">Deny</button>
-            <button type="button" disabled={busy} onClick={() => answer(person.userId, true)} className="rounded-lg bg-[#17132e] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2d2852]">Admit</button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => answer(person.userId, false)}
+              className="rounded-lg border border-[#E7E9F1] bg-white px-2.5 py-1.5 text-xs font-medium text-[#687086] transition-colors hover:bg-[#F2F4FA] hover:text-[#171A35]"
+            >
+              Deny
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => answer(person.userId, true)}
+              className="rounded-lg bg-[#4F6FE8] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#3E5DD4]"
+            >
+              Admit
+            </button>
           </li>
         ))}
       </ul>
-      {error && <p role="alert" className="mt-2 text-xs text-[#a8482f]">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-[#B42318]">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { X } from "lucide-react";
 import { boundsOf } from "@/lib/board-geometry";
 import { around } from "@/lib/board-guides";
 import { TEMPLATES, type Template } from "@/lib/board-templates";
@@ -23,41 +24,95 @@ export default function TemplateGallery({ onUse, onClose }: { onUse: (template: 
   );
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-3" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-30 flex items-center justify-center bg-[#171A35]/35 p-3 backdrop-blur-[3px]"
+      onClick={onClose}
+    >
       <div
         role="dialog"
         aria-label="Templates"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.key === "Escape" && onClose()}
-        className="flex max-h-full w-full max-w-4xl flex-col gap-3 overflow-y-auto rounded-xl bg-[#f7f7f8] p-4 text-[#17132e] shadow-2xl"
+        className="flex max-h-full w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#E7E9F1] bg-[#F7F8FC] p-5 text-[#171A35] shadow-[0_24px_60px_-16px_rgba(23,26,53,0.3)]"
       >
-        <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold">Templates</h2>
-          <input autoFocus aria-label="Search templates" placeholder="Search templates" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg border border-[#e9e9ee] bg-white px-3 text-sm" />
-          <button type="button" onClick={onClose} className="cs-btn px-3 text-sm">Close</button>
+        <div className="flex items-center gap-3">
+          <h2 className="text-lg font-bold text-[#171A35]">Templates</h2>
+          <input
+            autoFocus
+            aria-label="Search templates"
+            placeholder="Search templates..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="cs-input h-9 min-w-0 flex-1 bg-white py-1.5"
+          />
+          <button
+            type="button"
+            aria-label="Close templates"
+            onClick={onClose}
+            className="rounded-xl p-2 text-[#687086] transition-colors hover:bg-white hover:text-[#171A35]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1.5">
           {["All", ...new Set(TEMPLATES.map((t) => t.category))].map((name) => (
-            <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)} className="cs-btn px-3 text-sm">{name}</button>
+            <button
+              key={name}
+              type="button"
+              aria-pressed={category === name}
+              onClick={() => setCategory(name)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                category === name
+                  ? "bg-[#4F6FE8] text-white"
+                  : "border border-[#E7E9F1] bg-white text-[#687086] hover:text-[#171A35]"
+              }`}
+            >
+              {name}
+            </button>
           ))}
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <ul className="grid max-h-96 grid-cols-2 content-start gap-2 overflow-y-auto">
+        <div className="grid gap-4 md:grid-cols-2">
+          <ul className="grid max-h-96 grid-cols-2 content-start gap-2.5 overflow-y-auto pr-1">
             {shown.map((t) => (
               <li key={t.name}>
-                <button type="button" aria-pressed={chosen === t} onClick={() => setChosen(t)} className={`w-full rounded-lg border bg-white p-2 text-left ${chosen === t ? "border-[#17132e] ring-2 ring-[#17132e]" : "border-[#e9e9ee]"}`}>
+                <button
+                  type="button"
+                  aria-pressed={chosen === t}
+                  onClick={() => setChosen(t)}
+                  className={`w-full rounded-xl border bg-white p-2.5 text-left transition-all ${
+                    chosen === t
+                      ? "border-[#4F6FE8] ring-2 ring-[#4F6FE8]/30"
+                      : "border-[#E7E9F1] hover:border-[#CFD7F6]"
+                  }`}
+                >
                   <Preview template={t} className="h-20" />
-                  <span className="text-sm font-medium">{t.name}</span>
+                  <span className="mt-1 block truncate text-xs font-semibold text-[#171A35]">
+                    {t.name}
+                  </span>
                 </button>
               </li>
             ))}
-            {shown.length === 0 && <li className="col-span-2 text-sm">No templates match. Try another word or category.</li>}
+            {shown.length === 0 && (
+              <li className="col-span-2 py-8 text-center text-sm text-[#687086]">
+                No templates match. Try another word or category.
+              </li>
+            )}
           </ul>
-          <div className="flex flex-col gap-2 rounded-lg bg-white p-3">
-            <Preview template={chosen} className="h-64" />
-            <h3 className="font-semibold">{chosen.name}</h3>
-            <p className="text-sm">{chosen.description} Made for CoSpace.</p>
-            <button type="button" onClick={() => onUse(chosen)} className="h-9 rounded-lg bg-[#17132e] text-sm font-semibold text-white hover:bg-[#2d2852]">Use template</button>
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#E7E9F1] bg-white p-4">
+            <Preview template={chosen} className="h-60" />
+            <div>
+              <h3 className="text-base font-bold text-[#171A35]">{chosen.name}</h3>
+              <p className="mt-1 text-sm text-[#687086]">
+                {chosen.description} Made for CoSpace.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onUse(chosen)}
+              className="mt-auto h-10 rounded-xl bg-[#4F6FE8] text-sm font-semibold text-white shadow-[0_2px_8px_-2px_rgba(79,111,232,0.45)] transition-colors hover:bg-[#3E5DD4]"
+            >
+              Use template
+            </button>
           </div>
         </div>
       </div>

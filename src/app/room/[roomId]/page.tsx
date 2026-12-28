@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeft, Settings, Share2, Users } from "lucide-react";
 import ArchiveButton from "@/components/ArchiveButton";
 import { auth } from "@/lib/auth";
 import type { BoardElement } from "@/lib/validation/board";
@@ -53,56 +54,118 @@ export default async function RoomPage({
 
   return (
     // Covers the whole window, including the site's navbar and footer.
-    <main className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#f7f7f8] text-[#17132e]">
-      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-[#e9e9ee] bg-white px-3 py-2">
-        <Link href="/workspaces" aria-label="Back to my workspaces" className="cs-btn px-2.5 py-1">←</Link>
-        <span aria-hidden className="hidden h-8 w-8 place-items-center sm:grid rounded-lg bg-[#17132e] text-sm font-bold text-white">C</span>
-        <span className="hidden text-base font-semibold tracking-tight sm:inline">CoSpace</span>
-        <div className="flex min-w-0 flex-1 items-center gap-2 border-l border-[#e9e9ee] pl-3">
-          <h1 className="truncate text-sm font-medium">{name}</h1>
+    <main className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#F7F8FC] text-[#171A35]">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-[#E7E9F1] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(23,26,53,0.03)] sm:px-4">
+        <Link
+          href="/workspaces"
+          aria-label="Back to my workspaces"
+          title="Back to my workspaces"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E7E9F1] bg-white text-[#687086] transition-colors hover:border-[#CFD7F6] hover:bg-[#F7F9FF] hover:text-[#171A35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8]"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        </Link>
+
+        <span
+          aria-hidden="true"
+          className="hidden h-8 w-8 shrink-0 place-items-center rounded-[10px] text-white shadow-[0_2px_6px_-1px_rgba(79,111,232,0.45)] sm:grid"
+          style={{
+            background: "linear-gradient(135deg, #4F6FE8 0%, #6D80F0 65%, #A69AEF 100%)",
+          }}
+        >
+          <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="none">
+            <path
+              d="M16.5 7.9a5.8 5.8 0 1 0 0 8.2"
+              stroke="white"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
+            <circle cx="17.2" cy="12" r="2" fill="white" fillOpacity="0.92" />
+          </svg>
+        </span>
+        <span className="hidden text-[15px] font-bold tracking-tight text-[#171A35] sm:inline">
+          CoSpace
+        </span>
+
+        <div className="flex min-w-0 flex-1 items-center gap-2 border-l border-[#E7E9F1] pl-3">
+          <h1 className="truncate text-sm font-semibold text-[#171A35]">
+            {name}
+          </h1>
           {role === "owner" && (
             <RenameRoom roomId={roomId} currentName={name} />
           )}
         </div>
+
         <div className="flex w-full flex-wrap items-center justify-end gap-2 md:w-auto">
-        <PeoplePanel names={members.map((member) => member.name)}>
-          <h2 className="text-sm font-semibold text-slate-900">Collaborating now</h2>
-          <OnlineList roomId={roomId} />
-        </PeoplePanel>
-        <Chat roomId={roomId} />
-        <Meeting roomId={roomId} />
-        {role === "owner" && <JoinRequests roomId={roomId} />}
-        <SharePanel secondary label={role === "owner" ? "Settings" : "Members"} title={role === "owner" ? "Room settings" : "Members"} subtitle={role === "owner" ? "Members, access and archive" : "Who is in this room"}>
-          <MemberList roomId={roomId} members={members} access={access} sharing={sharing} userId={session.user.id} />
-          {role === "owner" && <MeetingSettings roomId={roomId} />}
-          {role === "owner" && (
-            <section className="rounded-xl border border-[#e9e9ee] bg-white p-4">
-              <h3 className="text-sm font-semibold">Archive room</h3>
-              <p className="mb-3 mt-1 text-xs text-slate-600">Closes the room and stops invite links. You can restore it later.</p>
-              <ArchiveButton roomId={roomId} archived={false} />
-            </section>
-          )}
-        </SharePanel>
-        {role === "owner" && (
-          <SharePanel label="Share" title="Share this room" subtitle="Invite people with a link">
-            <InvitePanel roomId={roomId} memberCount={members.length} />
+          <PeoplePanel names={members.map((member) => member.name)}>
+            <h2 className="text-sm font-semibold text-[#171A35]">
+              Collaborating now
+            </h2>
+            <OnlineList roomId={roomId} />
+          </PeoplePanel>
+          <Chat roomId={roomId} />
+          <Meeting roomId={roomId} />
+          {role === "owner" && <JoinRequests roomId={roomId} />}
+          <SharePanel
+            secondary
+            label={role === "owner" ? "Settings" : "Members"}
+            icon={
+              role === "owner" ? (
+                <Settings className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Users className="h-4 w-4" aria-hidden="true" />
+              )
+            }
+            title={role === "owner" ? "Room settings" : "Members"}
+            subtitle={
+              role === "owner"
+                ? "Members, access and archive"
+                : "Who is in this room"
+            }
+          >
+            <MemberList
+              roomId={roomId}
+              members={members}
+              access={access}
+              sharing={sharing}
+              userId={session.user.id}
+            />
+            {role === "owner" && <MeetingSettings roomId={roomId} />}
+            {role === "owner" && (
+              <section className="rounded-2xl border border-[#E7E9F1] bg-white p-4 shadow-[0_1px_2px_rgba(23,26,53,0.03)]">
+                <h3 className="text-sm font-semibold text-[#171A35]">
+                  Archive room
+                </h3>
+                <p className="mb-3 mt-1 text-xs leading-5 text-[#687086]">
+                  Closes the room and stops invite links. You can restore it later.
+                </p>
+                <ArchiveButton roomId={roomId} archived={false} />
+              </section>
+            )}
           </SharePanel>
-        )}
+          {role === "owner" && (
+            <SharePanel
+              label="Share"
+              icon={<Share2 className="h-4 w-4" aria-hidden="true" />}
+              title="Share this room"
+              subtitle="Invite people with a link"
+            >
+              <InvitePanel roomId={roomId} memberCount={members.length} />
+            </SharePanel>
+          )}
         </div>
       </header>
 
       <div className="relative flex min-h-0 flex-1">
         <section className="min-w-0 flex-1">
-            <Board
-              roomId={roomId}
-              initialCanEdit={canEdit}
-              initialElements={board.elements as BoardElement[]}
-              initialVersion={board.version}
-              initialBackground={board.background}
-              initialEditors={board.editors}
-            />
+          <Board
+            roomId={roomId}
+            initialCanEdit={canEdit}
+            initialElements={board.elements as BoardElement[]}
+            initialVersion={board.version}
+            initialBackground={board.background}
+            initialEditors={board.editors}
+          />
         </section>
-
       </div>
     </main>
   );

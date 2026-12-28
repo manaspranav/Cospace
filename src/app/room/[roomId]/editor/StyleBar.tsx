@@ -2,13 +2,13 @@ import type { BoardElement } from "@/lib/validation/board";
 
 export type StyleChange = { color?: string; fill?: string; width?: number; opacity?: number; dashed?: true };
 
-const COLORS = ["#202A2E", "#ffffff", "#3D8277", "#dc2626", "#16a34a", "#2563eb", "#fde68a", "#fbcfe8", "#bfdbfe", "#bbf7d0"];
-const select = "h-8 rounded-lg border border-[#e9e9ee] px-2 text-sm text-slate-900";
+const COLORS = ["#171A35", "#ffffff", "#4F6FE8", "#A69AEF", "#dc2626", "#16a34a", "#fde68a", "#fbcfe8", "#bfdbfe", "#bbf7d0"];
+const select = "h-8 rounded-lg border border-[#E7E9F1] bg-white px-2 text-xs font-medium text-[#171A35] focus:border-[#4F6FE8] focus:outline-none";
 
 function Swatches({ name, value, onPick }: { name: string; value?: string; onPick: (color: string) => void }) {
   return (
     <span className="flex items-center gap-1">
-      <span className="text-xs font-semibold text-slate-700">{name}</span>
+      <span className="text-xs font-semibold text-[#687086]">{name}</span>
       {COLORS.map((color) => (
         <button
           key={color}
@@ -17,7 +17,9 @@ function Swatches({ name, value, onPick }: { name: string; value?: string; onPic
           aria-pressed={value === color}
           onClick={() => onPick(color)}
           style={{ backgroundColor: color }}
-          className={`h-5 w-5 rounded-full border border-slate-300 ${value === color ? "ring-2 ring-[#17132e]" : ""}`}
+          className={`h-5 w-5 rounded-full border border-[#D5D9E6] transition-transform hover:scale-110 ${
+            value === color ? "ring-2 ring-[#4F6FE8] ring-offset-1" : ""
+          }`}
         />
       ))}
     </span>
@@ -29,11 +31,19 @@ export default function StyleBar({ element, onChange }: { element: BoardElement;
   const widths = element.type === "rect" ? [0, 1, 3, 6, 10] : [1, 3, 6, 10, 20];
 
   return (
-    <div role="group" aria-label="Object style" className="mt-2 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-2 shadow-md">
+    <div
+      role="group"
+      aria-label="Object style"
+      className="mt-1 flex flex-wrap items-center gap-3 rounded-2xl border border-[#E7E9F1] bg-white p-2 shadow-[0_8px_24px_-8px_rgba(23,26,53,0.14)]"
+    >
       {element.type === "rect" && (
         <>
           <Swatches name="Fill" value={element.fill} onPick={(fill) => onChange({ fill })} />
-          <button type="button" onClick={() => onChange({ fill: undefined })} className="rounded-lg px-2 py-1 text-xs text-slate-800 hover:bg-[#f7f7f8]">
+          <button
+            type="button"
+            onClick={() => onChange({ fill: undefined })}
+            className="rounded-lg px-2 py-1 text-xs font-medium text-[#687086] hover:bg-[#F2F4FA] hover:text-[#171A35]"
+          >
             No fill
           </button>
         </>
@@ -56,8 +66,13 @@ export default function StyleBar({ element, onChange }: { element: BoardElement;
       )}
 
       {element.type === "path" && (
-        <label className="flex items-center gap-1 text-sm text-slate-800">
-          <input type="checkbox" checked={!!element.dashed} onChange={(e) => onChange({ dashed: e.target.checked || undefined })} />
+        <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#171A35]">
+          <input
+            type="checkbox"
+            checked={!!element.dashed}
+            onChange={(e) => onChange({ dashed: e.target.checked || undefined })}
+            className="h-3.5 w-3.5 rounded accent-[#4F6FE8]"
+          />
           Dashed
         </label>
       )}

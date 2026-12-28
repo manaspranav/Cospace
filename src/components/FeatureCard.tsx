@@ -12,12 +12,12 @@ export default function FeatureCard({
   description,
 }: FeatureCardProps) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#f3f3f6] text-[#17132e]">
-        <Icon size={22} aria-hidden="true" />
+    <div className="cs-card-interactive flex flex-col p-6">
+      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EAF0FF] text-[#4F6FE8]">
+        <Icon size={20} strokeWidth={2} aria-hidden="true" />
       </div>
-      <h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+      <h3 className="mt-5 text-[16px] font-semibold text-[#171A35]">{title}</h3>
+      <p className="mt-2 text-sm leading-6 text-[#687086]">{description}</p>
     </div>
   );
 }

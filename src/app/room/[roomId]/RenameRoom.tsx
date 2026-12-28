@@ -3,8 +3,15 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Check, Pencil } from "lucide-react";
 
-export default function RenameRoom({ roomId, currentName }: { roomId: string; currentName: string }) {
+export default function RenameRoom({
+  roomId,
+  currentName,
+}: {
+  roomId: string;
+  currentName: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(currentName);
@@ -52,16 +59,33 @@ export default function RenameRoom({ roomId, currentName }: { roomId: string; cu
           setError("");
           setOpen(!open);
         }}
-        className="cs-btn cs-secondary px-3 text-xs"
+        className="cs-btn cs-secondary px-2.5 text-xs text-[#687086] hover:text-[#171A35]"
       >
-        ✎ Rename
+        <Pencil className="h-3 w-3" aria-hidden="true" />
+        <span className="hidden sm:inline">Rename</span>
       </button>
-      {saved && <span role="status" className="absolute left-0 top-10 z-20 whitespace-nowrap rounded-lg bg-[#17132e] px-3 py-1.5 text-xs text-white">✓ Name saved</span>}
+      {saved && (
+        <span
+          role="status"
+          className="absolute left-0 top-10 z-20 inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#171A35] px-3 py-1.5 text-xs font-medium text-white shadow-lg"
+        >
+          <Check className="h-3.5 w-3.5 text-[#A69AEF]" aria-hidden="true" />
+          Name saved
+        </span>
+      )}
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={close} />
-          <form onSubmit={handleSubmit} className="fixed left-3 right-3 top-16 z-20 rounded-xl border border-[#e9e9ee] bg-white p-4 shadow-xl sm:absolute sm:left-0 sm:right-auto sm:top-10 sm:w-80">
-            <label htmlFor="rename-room" className="block text-sm font-semibold">Rename room</label>
+          <form
+            onSubmit={handleSubmit}
+            className="fixed left-3 right-3 top-16 z-20 rounded-2xl border border-[#E7E9F1] bg-white p-4 shadow-[0_18px_40px_-14px_rgba(23,26,53,0.2)] sm:absolute sm:left-0 sm:right-auto sm:top-10 sm:w-80"
+          >
+            <label
+              htmlFor="rename-room"
+              className="block text-sm font-semibold text-[#171A35]"
+            >
+              Rename room
+            </label>
             <input
               id="rename-room"
               autoFocus
@@ -69,14 +93,32 @@ export default function RenameRoom({ roomId, currentName }: { roomId: string; cu
               value={name}
               onChange={(e) => setName(e.target.value)}
               aria-invalid={!valid}
-              className="mt-2 h-10 w-full rounded-lg border border-[#e9e9ee] px-3 text-sm outline-none focus:border-[#17132e] focus:ring-2 focus:ring-[#efeff3]"
+              className="cs-input mt-2"
             />
-            <p role={error ? "alert" : undefined} className={`mt-2 text-xs ${error ? "text-[#a8482f]" : "text-slate-500"}`}>
+            <p
+              role={error ? "alert" : undefined}
+              className={`mt-2 text-xs ${
+                error ? "text-[#B42318]" : "text-[#687086]"
+              }`}
+            >
               {error || "Use 3 to 80 characters."}
             </p>
-            <div className="mt-3 flex justify-end gap-2">
-              <button type="button" onClick={close} disabled={saving} className="cs-btn px-3 text-sm disabled:opacity-50">Cancel</button>
-              <button type="submit" disabled={!valid || saving} className="cs-btn cs-primary px-4 text-sm">{saving ? "Saving…" : "Rename"}</button>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={close}
+                disabled={saving}
+                className="cs-btn px-3 text-sm text-[#687086] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!valid || saving}
+                className="cs-btn cs-primary px-4 text-sm"
+              >
+                {saving ? "Saving…" : "Save name"}
+              </button>
             </div>
           </form>
         </>

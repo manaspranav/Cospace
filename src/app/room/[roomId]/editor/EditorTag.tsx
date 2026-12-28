@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const COLORS = ["#3D8277", "#B5654B", "#4A6578", "#7A6A4F", "#6F5B7E", "#202A2E"];
+const COLORS = ["#4F6FE8", "#7C6AE6", "#3E5DD4", "#5B6A8E", "#8B7CE8", "#171A35"];
 
 // The same name always gets the same colour.
 function colorFor(name: string) {
@@ -33,8 +33,8 @@ export default function EditorTag({ name, x, y, unit }: { name: string; x: numbe
       <circle cx={14} cy={-14} r={9} fill={color} stroke="#fff" strokeWidth={1.5} />
       <text x={14} y={-10.5} textAnchor="middle" fontSize={10} fontWeight={700} fill="#fff">{[...name][0]?.toUpperCase()}</text>
       <g className={`transition-opacity duration-150 ${hover || pinned ? "opacity-100" : "opacity-0"}`} pointerEvents="none">
-        <rect x={26} y={-24} width={short.length * 6.6 + 14} height={20} rx={5} fill="#fff" stroke={color} />
-        <text x={33} y={-10} fontSize={11} fontWeight={600} fill="#17132e">{short}</text>
+        <rect x={26} y={-24} width={short.length * 6.6 + 14} height={20} rx={6} fill="#fff" stroke={color} />
+        <text x={33} y={-10} fontSize={11} fontWeight={600} fill="#171A35">{short}</text>
       </g>
     </g>
   );

@@ -17,7 +17,7 @@ describe("safeNextPath", () => {
     ["a short token", "/invite/abc"],
     ["extra path after the token", `${invitePath}/../../account`],
     ["extra text after the token", `${invitePath}?next=https://evil.example`],
-  ])("falls back to /account for %s", (_label, value) => {
-    expect(safeNextPath(value)).toBe("/account");
+  ])("falls back to /workspaces for %s", (_label, value) => {
+    expect(safeNextPath(value)).toBe("/workspaces");
   });
 });

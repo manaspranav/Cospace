@@ -2,26 +2,69 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  LiveKitRoom, RoomAudioRenderer, StartAudio, VideoTrack, isTrackReference,
-  useLocalParticipant, useTracks, type TrackReferenceOrPlaceholder,
+  LiveKitRoom,
+  RoomAudioRenderer,
+  StartAudio,
+  VideoTrack,
+  isTrackReference,
+  useLocalParticipant,
+  useTracks,
+  type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
 import { Track } from "livekit-client";
-import { Eye, EyeOff, Mic, MicOff, Minus, MonitorUp, PhoneOff, Plus, Smile, Video, VideoOff } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Mic,
+  MicOff,
+  Minus,
+  MonitorUp,
+  PhoneOff,
+  Plus,
+  Smile,
+  Video,
+  VideoOff,
+} from "lucide-react";
 import { QUICK } from "@/lib/reactions";
 
 type Pass = { url: string; token: string };
 
-const round = "grid h-12 w-12 place-items-center rounded-full";
-const toggle = (on: boolean) => `${round} ${on ? "bg-white/10 hover:bg-white/20" : "bg-[#ff7a7a] hover:bg-[#f26464]"}`;
+const round = "grid h-11 w-11 place-items-center rounded-full transition-colors";
+const toggle = (on: boolean) =>
+  `${round} ${on ? "bg-white/12 text-white hover:bg-white/22" : "bg-[#D92D20] text-white hover:bg-[#B42318]"}`;
 
-function Controls({ mic, cam, onMic, onCam }: { mic: boolean; cam: boolean; onMic: () => void; onCam: () => void }) {
+function Controls({
+  mic,
+  cam,
+  onMic,
+  onCam,
+}: {
+  mic: boolean;
+  cam: boolean;
+  onMic: () => void;
+  onCam: () => void;
+}) {
   return (
     <>
-      <button type="button" title={mic ? "Mute microphone" : "Unmute microphone"} aria-label="Microphone" aria-pressed={mic} onClick={onMic} className={toggle(mic)}>
-        {mic ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
+      <button
+        type="button"
+        title={mic ? "Mute microphone" : "Unmute microphone"}
+        aria-label="Microphone"
+        aria-pressed={mic}
+        onClick={onMic}
+        className={toggle(mic)}
+      >
+        {mic ? <Mic className="h-[18px] w-[18px]" /> : <MicOff className="h-[18px] w-[18px]" />}
       </button>
-      <button type="button" title={cam ? "Turn camera off" : "Turn camera on"} aria-label="Camera" aria-pressed={cam} onClick={onCam} className={toggle(cam)}>
-        {cam ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
+      <button
+        type="button"
+        title={cam ? "Turn camera off" : "Turn camera on"}
+        aria-label="Camera"
+        aria-pressed={cam}
+        onClick={onCam}
+        className={toggle(cam)}
+      >
+        {cam ? <Video className="h-[18px] w-[18px]" /> : <VideoOff className="h-[18px] w-[18px]" />}
       </button>
     </>
   );
@@ -51,8 +94,18 @@ function Preview({ on }: { on: boolean }) {
   }, [on]);
 
   return (
-    <div className="grid aspect-video w-full max-w-md place-items-center overflow-hidden rounded-2xl bg-black/40 text-sm text-white/70">
-      {on && !error ? <video ref={ref} autoPlay muted playsInline className="h-full w-full -scale-x-100 object-cover" /> : <p className="px-4">{on ? error : "Camera is off"}</p>}
+    <div className="grid aspect-video w-full max-w-md place-items-center overflow-hidden rounded-2xl border border-white/10 bg-black/35 text-sm text-white/75">
+      {on && !error ? (
+        <video
+          ref={ref}
+          autoPlay
+          muted
+          playsInline
+          className="h-full w-full -scale-x-100 object-cover"
+        />
+      ) : (
+        <p className="px-4">{on ? error : "Camera is off"}</p>
+      )}
     </div>
   );
 }
@@ -61,30 +114,45 @@ type Box = { x?: number; y?: number; w?: number; min?: boolean };
 
 // One draggable, resizable window. Only the window itself takes pointer events,
 // so the whiteboard around it stays editable.
-function Tile({ track, index }: { track: TrackReferenceOrPlaceholder; index: number }) {
+function Tile({
+  track,
+  index,
+}: {
+  track: TrackReferenceOrPlaceholder;
+  index: number;
+}) {
   const [box, setBox] = useState<Box>({});
   const p = track.participant;
   const screen = track.source === Track.Source.ScreenShare;
   const name = `${p.name || "Member"}${p.isLocal ? " (you)" : ""}${screen ? "’s screen" : ""}`;
 
   const small = window.innerWidth < 640;
-  const base = small ? 112 : 192;
+  const base = small ? 112 : 196;
   const w = Math.min(box.w ?? (screen ? base * 2 : base), window.innerWidth - 16);
-  const h = box.min ? 32 : (w * 9) / 16;
+  const h = box.min ? 34 : (w * 9) / 16;
   // Default: stacked down the right side, starting a new column when full.
-  const step = (base * 9) / 16 + 8;
+  const step = (base * 9) / 16 + 10;
   const rows = Math.max(1, Math.floor((window.innerHeight - 220) / step));
   const clamp = (v: number, max: number) => Math.max(8, Math.min(v, max - 8));
-  const x = clamp(box.x ?? window.innerWidth - w - 12 - Math.floor(index / rows) * (base + 8), window.innerWidth - w);
+  const x = clamp(
+    box.x ?? window.innerWidth - w - 14 - Math.floor(index / rows) * (base + 10),
+    window.innerWidth - w
+  );
   const y = clamp(box.y ?? 128 + (index % rows) * step, window.innerHeight - h);
 
   // Follows the pointer until it is released, for both moving and resizing.
   function drag(e: React.PointerEvent, to: (dx: number, dy: number) => Box) {
-    if ((e.target as Element).closest("button") && e.currentTarget.tagName !== "BUTTON") return;
+    if (
+      (e.target as Element).closest("button") &&
+      e.currentTarget.tagName !== "BUTTON"
+    ) {
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     const { clientX, clientY } = e;
-    const move = (m: PointerEvent) => setBox((b) => ({ ...b, ...to(m.clientX - clientX, m.clientY - clientY) }));
+    const move = (m: PointerEvent) =>
+      setBox((b) => ({ ...b, ...to(m.clientX - clientX, m.clientY - clientY) }));
     const stop = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", stop);
@@ -99,25 +167,71 @@ function Tile({ track, index }: { track: TrackReferenceOrPlaceholder; index: num
     <div
       onPointerDown={(e) => drag(e, (dx, dy) => ({ x: x + dx, y: y + dy }))}
       style={{ left: x, top: y, width: w, height: h }}
-      className={`fixed z-20 cursor-move touch-none select-none overflow-hidden rounded-xl bg-[#17132e] text-white shadow-lg ring-2 ${p.isSpeaking ? "ring-[#6eebc8]" : "ring-white/70"}`}
+      className={`fixed z-20 cursor-move touch-none select-none overflow-hidden rounded-2xl bg-[#171A35] text-white shadow-[0_14px_34px_-10px_rgba(23,26,53,0.45)] ring-2 ${
+        p.isSpeaking ? "ring-[#4F6FE8]" : "ring-white/80"
+      }`}
     >
       {!box.min &&
         (isTrackReference(track) && !track.publication.isMuted ? (
-          <VideoTrack trackRef={track} className={`pointer-events-none h-full w-full ${screen ? "object-contain" : "object-cover"} ${p.isLocal && !screen ? "-scale-x-100" : ""}`} />
+          <VideoTrack
+            trackRef={track}
+            className={`pointer-events-none h-full w-full ${screen ? "object-contain" : "object-cover"} ${p.isLocal && !screen ? "-scale-x-100" : ""}`}
+          />
         ) : (
-          <span className="grid h-full place-items-center text-xl font-semibold">{name.slice(0, 1).toUpperCase()}</span>
+          <span
+            className="grid h-full place-items-center text-xl font-semibold text-white/95"
+            style={{
+              background:
+                "linear-gradient(135deg, rgba(79,111,232,0.3) 0%, rgba(166,154,239,0.22) 100%)",
+            }}
+          >
+            {name.slice(0, 1).toUpperCase()}
+          </span>
         ))}
-      <div className="absolute inset-x-0 bottom-0 flex h-8 items-center gap-1.5 bg-black/50 pl-2 pr-6 text-xs">
-        {p.isMicrophoneEnabled ? <Mic aria-label="Microphone on" className="h-3 w-3 shrink-0" /> : <MicOff aria-label="Muted" className="h-3 w-3 shrink-0 text-[#f09a86]" />}
-        {!p.isCameraEnabled && !screen && <VideoOff aria-label="Camera off" className="h-3 w-3 shrink-0 text-[#f09a86]" />}
+      <div className="absolute inset-x-0 bottom-0 flex h-[34px] items-center gap-1.5 bg-[#171A35]/70 pl-2.5 pr-6 text-xs backdrop-blur-sm">
+        {p.isMicrophoneEnabled ? (
+          <Mic aria-label="Microphone on" className="h-3 w-3 shrink-0" />
+        ) : (
+          <MicOff
+            aria-label="Muted"
+            className="h-3 w-3 shrink-0 text-[#FDA29B]"
+          />
+        )}
+        {!p.isCameraEnabled && !screen && (
+          <VideoOff
+            aria-label="Camera off"
+            className="h-3 w-3 shrink-0 text-[#FDA29B]"
+          />
+        )}
         <span className="min-w-0 flex-1 truncate">{name}</span>
-        <button type="button" aria-label={box.min ? "Restore video" : "Minimise video"} onClick={() => setBox({ ...box, x, y, min: !box.min })}>
-          {box.min ? <Plus className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
+        <button
+          type="button"
+          aria-label={box.min ? "Restore video" : "Minimise video"}
+          onClick={() => setBox({ ...box, x, y, min: !box.min })}
+          className="rounded p-0.5 hover:bg-white/20"
+        >
+          {box.min ? (
+            <Plus className="h-3.5 w-3.5" />
+          ) : (
+            <Minus className="h-3.5 w-3.5" />
+          )}
         </button>
       </div>
       {!box.min && (
-        <button type="button" aria-label="Resize video" onPointerDown={(e) => drag(e, (dx) => ({ x, y, w: Math.max(112, Math.min(w + dx, 640)) }))}
-          className="absolute bottom-0 right-0 h-6 w-6 cursor-nwse-resize touch-none">◢</button>
+        <button
+          type="button"
+          aria-label="Resize video"
+          onPointerDown={(e) =>
+            drag(e, (dx) => ({
+              x,
+              y,
+              w: Math.max(112, Math.min(w + dx, 640)),
+            }))
+          }
+          className="absolute bottom-0 right-0 h-6 w-6 cursor-nwse-resize touch-none text-[10px] text-white/70 hover:text-white"
+        >
+          ◢
+        </button>
       )}
     </div>
   );
@@ -134,53 +248,134 @@ function Tiles() {
     window.addEventListener("resize", resized);
     return () => window.removeEventListener("resize", resized);
   }, []);
-  return tracks.map((t, i) => <Tile key={`${t.participant.identity}-${t.source}`} track={t} index={i} />);
+  return tracks.map((t, i) => (
+    <Tile key={`${t.participant.identity}-${t.source}`} track={t} index={i} />
+  ));
 }
 
-const bar = "fixed bottom-16 left-1/2 z-20 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl bg-[#17132e] p-2 text-white shadow-2xl sm:bottom-3";
-const plain = `${round} bg-white/10 hover:bg-white/20`;
+const bar =
+  "fixed bottom-16 left-1/2 z-20 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#171A35]/95 p-2 text-white shadow-[0_20px_50px_-14px_rgba(23,26,53,0.45)] backdrop-blur-md sm:bottom-3";
+const plain = `${round} bg-white/12 text-white hover:bg-white/22`;
 
-function CallBar({ roomId, hidden, onHide, onLeave }: { roomId: string; hidden: boolean; onHide: () => void; onLeave: () => void }) {
-  const { localParticipant, isMicrophoneEnabled: mic, isCameraEnabled: cam, isScreenShareEnabled: sharing } = useLocalParticipant();
+function CallBar({
+  roomId,
+  hidden,
+  onHide,
+  onLeave,
+}: {
+  roomId: string;
+  hidden: boolean;
+  onHide: () => void;
+  onLeave: () => void;
+}) {
+  const {
+    localParticipant,
+    isMicrophoneEnabled: mic,
+    isCameraEnabled: cam,
+    isScreenShareEnabled: sharing,
+  } = useLocalParticipant();
   const [error, setError] = useState("");
   const [reacting, setReacting] = useState(false);
-  const run = (job: Promise<unknown>, message = "Allow camera and microphone access in your browser.") =>
-    job.then(() => setError(""), () => setError(message));
+  const run = (
+    job: Promise<unknown>,
+    message = "Allow camera and microphone access in your browser."
+  ) => job.then(() => setError(""), () => setError(message));
 
   // The same reactions as the people panel, so everyone in the room sees them.
   function react(reaction: string) {
     setReacting(false);
     run(
-      fetch(`/api/rooms/${roomId}/presence`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reaction }) })
-        .then((res) => { if (!res.ok) throw new Error(); }),
+      fetch(`/api/rooms/${roomId}/presence`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reaction }),
+      }).then((res) => {
+        if (!res.ok) throw new Error();
+      }),
       "Could not send the reaction."
     );
   }
 
   return (
     <div className={bar}>
-      {error && <p role="alert" className="w-full text-center text-xs text-[#f09a86]">{error}</p>}
+      {error && (
+        <p role="alert" className="w-full text-center text-xs text-[#FDA29B]">
+          {error}
+        </p>
+      )}
       {reacting && (
-        <div className="flex w-full justify-center gap-1">
+        <div className="flex w-full justify-center gap-1 border-b border-white/10 pb-2">
           {QUICK.map(({ emoji, label }) => (
-            <button key={emoji} type="button" aria-label={label} onClick={() => react(emoji)} className="h-10 w-10 rounded-lg text-xl hover:bg-white/10">{emoji}</button>
+            <button
+              key={emoji}
+              type="button"
+              aria-label={label}
+              onClick={() => react(emoji)}
+              className="h-9 w-9 rounded-xl text-lg hover:bg-white/15"
+            >
+              {emoji}
+            </button>
           ))}
         </div>
       )}
-      <StartAudio label="Enable sound" className="rounded-full bg-[#6EEBC8] text-[#17132E] px-4 py-2 text-sm" />
-      <Controls mic={mic} cam={cam} onMic={() => run(localParticipant.setMicrophoneEnabled(!mic))} onCam={() => run(localParticipant.setCameraEnabled(!cam))} />
-      <button type="button" title="Share screen" aria-label="Share screen" aria-pressed={sharing} className={sharing ? `${round} bg-[#6EEBC8] text-[#17132E]` : plain}
-        onClick={() => run(localParticipant.setScreenShareEnabled(!sharing, { audio: true }), "Screen sharing was cancelled, or isn’t allowed for you.")}>
-        <MonitorUp className="h-5 w-5" />
+      <StartAudio
+        label="Enable sound"
+        className="rounded-full bg-[#4F6FE8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3E5DD4]"
+      />
+      <Controls
+        mic={mic}
+        cam={cam}
+        onMic={() => run(localParticipant.setMicrophoneEnabled(!mic))}
+        onCam={() => run(localParticipant.setCameraEnabled(!cam))}
+      />
+      <button
+        type="button"
+        title="Share screen"
+        aria-label="Share screen"
+        aria-pressed={sharing}
+        className={
+          sharing ? `${round} bg-[#4F6FE8] text-white hover:bg-[#3E5DD4]` : plain
+        }
+        onClick={() =>
+          run(
+            localParticipant.setScreenShareEnabled(!sharing, { audio: true }),
+            "Screen sharing was cancelled, or isn’t allowed for you."
+          )
+        }
+      >
+        <MonitorUp className="h-[18px] w-[18px]" />
       </button>
-      <button type="button" title="Reactions" aria-label="Reactions" aria-expanded={reacting} onClick={() => setReacting(!reacting)} className={plain}>
-        <Smile className="h-5 w-5" />
+      <button
+        type="button"
+        title="Reactions"
+        aria-label="Reactions"
+        aria-expanded={reacting}
+        onClick={() => setReacting(!reacting)}
+        className={plain}
+      >
+        <Smile className="h-[18px] w-[18px]" />
       </button>
-      <button type="button" title={hidden ? "Show videos" : "Hide videos"} aria-label={hidden ? "Show videos" : "Hide videos"} onClick={onHide} className={plain}>
-        {hidden ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
+      <button
+        type="button"
+        title={hidden ? "Show videos" : "Hide videos"}
+        aria-label={hidden ? "Show videos" : "Hide videos"}
+        onClick={onHide}
+        className={plain}
+      >
+        {hidden ? (
+          <Eye className="h-[18px] w-[18px]" />
+        ) : (
+          <EyeOff className="h-[18px] w-[18px]" />
+        )}
       </button>
-      <button type="button" title="Leave meeting" aria-label="Leave meeting" onClick={onLeave} className={`${round} bg-[#ff7a7a] hover:bg-[#f26464]`}>
-        <PhoneOff className="h-5 w-5" />
+      <button
+        type="button"
+        title="Leave meeting"
+        aria-label="Leave meeting"
+        onClick={onLeave}
+        className={`${round} bg-[#D92D20] text-white hover:bg-[#B42318]`}
+      >
+        <PhoneOff className="h-[18px] w-[18px]" />
       </button>
     </div>
   );
@@ -195,7 +390,18 @@ export default function Meeting({ roomId }: { roomId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const [status, setStatus] = useState<{ active: boolean; canStart: boolean; startedAt: string | null; startedBy: string | null; declined: boolean; attendance?: { userId: string; name: string; status: "in" | "left" | "declined" | "waiting" }[] } | null>(null);
+  const [status, setStatus] = useState<{
+    active: boolean;
+    canStart: boolean;
+    startedAt: string | null;
+    startedBy: string | null;
+    declined: boolean;
+    attendance?: {
+      userId: string;
+      name: string;
+      status: "in" | "left" | "declined" | "waiting";
+    }[];
+  } | null>(null);
   const [dismissed, setDismissed] = useState("");
   const inCall = pass !== null;
 
@@ -214,19 +420,29 @@ export default function Meeting({ roomId }: { roomId: string }) {
     }
     check();
     const timer = setInterval(check, 4000);
-    return () => { stopped = true; clearInterval(timer); };
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
   }, [roomId, inCall]);
 
   const live = status?.active ?? false;
   const locked = !inCall && !live && !status?.canStart;
-  const invite = live && !inCall && !open && status?.startedAt !== dismissed && !status?.declined;
+  const invite =
+    live &&
+    !inCall &&
+    !open &&
+    status?.startedAt !== dismissed &&
+    !status?.declined;
   const people = live ? status?.attendance : undefined;
 
   async function join() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/rooms/${roomId}/meeting-token`, { method: "POST" });
+      const res = await fetch(`/api/rooms/${roomId}/meeting-token`, {
+        method: "POST",
+      });
       const data = await res.json();
       if (res.ok) setPass(data);
       else setError(data.error ?? "Could not join the meeting.");
@@ -246,62 +462,181 @@ export default function Meeting({ roomId }: { roomId: string }) {
 
   return (
     <>
-      <button type="button" disabled={locked} onClick={() => setOpen(true)} title={locked ? "The owner hasn’t allowed you to start meetings" : undefined}
-        className="flex h-9 items-center gap-2 rounded-lg border border-[#e9e9ee] px-3 text-sm font-semibold hover:bg-[#f7f7f8] disabled:opacity-50">
-        <Video className="h-4 w-4" /> {inCall ? "In meeting" : live ? "Join" : "Meet"}
-        {live && <span aria-label="Meeting in progress" className="h-2 w-2 rounded-full bg-[#ff7a7a]" />}
+      <button
+        type="button"
+        disabled={locked}
+        onClick={() => setOpen(true)}
+        title={
+          locked
+            ? "The owner hasn’t allowed you to start meetings"
+            : undefined
+        }
+        className={`flex h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8] disabled:opacity-50 ${
+          inCall
+            ? "border-[#CFD7F6] bg-[#EAF0FF] text-[#3E5DD4]"
+            : "border-[#E7E9F1] bg-white text-[#171A35] shadow-[0_1px_2px_rgba(23,26,53,0.03)] hover:border-[#CFD7F6] hover:bg-[#F7F9FF]"
+        }`}
+      >
+        <Video className="h-4 w-4" aria-hidden="true" />
+        {inCall ? "In meeting" : live ? "Join" : "Meet"}
+        {live && (
+          <span
+            aria-label="Meeting in progress"
+            className="cs-pulse-soft h-2 w-2 rounded-full bg-[#4F6FE8]"
+          />
+        )}
       </button>
       {people && (
         <details className="relative">
-          <summary title="Who joined" className="flex h-9 cursor-pointer list-none items-center rounded-lg border border-[#e9e9ee] px-3 text-sm font-semibold">
-            {people.filter((p) => p.status === "in").length}/{people.length} joined
+          <summary
+            title="Who joined"
+            className="flex h-9 cursor-pointer list-none items-center rounded-xl border border-[#E7E9F1] bg-white px-3 text-xs font-semibold text-[#171A35] shadow-[0_1px_2px_rgba(23,26,53,0.03)] hover:border-[#CFD7F6] hover:bg-[#F7F9FF]"
+          >
+            {people.filter((p) => p.status === "in").length}/{people.length}{" "}
+            joined
           </summary>
-          <div className="fixed right-3 top-16 z-30 max-h-[60dvh] w-64 overflow-y-auto rounded-2xl border border-[#e9e9ee] bg-white p-4 shadow-2xl">
-            {([["in", "In the meeting"], ["left", "Left"], ["declined", "Declined"], ["waiting", "No answer yet"]] as const).map(([key, title]) => {
+          <div className="fixed right-3 top-16 z-30 max-h-[60dvh] w-64 overflow-y-auto rounded-2xl border border-[#E7E9F1] bg-white p-4 shadow-[0_20px_48px_-14px_rgba(23,26,53,0.2)]">
+            {(
+              [
+                ["in", "In the meeting"],
+                ["left", "Left"],
+                ["declined", "Declined"],
+                ["waiting", "No answer yet"],
+              ] as const
+            ).map(([key, title]) => {
               const group = people.filter((p) => p.status === key);
-              return group.length > 0 && (
-                <div key={key} className="mb-3 last:mb-0">
-                  <h3 className="text-xs font-semibold text-slate-500">{title} ({group.length})</h3>
-                  <ul className="mt-1 text-sm">{group.map((p) => <li key={p.userId} className="truncate py-0.5">{p.name}</li>)}</ul>
-                </div>
+              return (
+                group.length > 0 && (
+                  <div key={key} className="mb-3 last:mb-0">
+                    <h3 className="text-xs font-semibold text-[#687086]">
+                      {title} ({group.length})
+                    </h3>
+                    <ul className="mt-1 space-y-0.5 text-sm text-[#171A35]">
+                      {group.map((p) => (
+                        <li key={p.userId} className="truncate py-0.5">
+                          {p.name}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
               );
             })}
           </div>
         </details>
       )}
       {invite && (
-        <div role="alert" className="fixed right-3 top-16 z-30 w-72 rounded-2xl border border-[#e9e9ee] bg-white p-4 shadow-2xl">
-          <p className="text-sm font-semibold">{status?.startedBy ?? "Someone"} started a meeting</p>
-          <div className="mt-3 flex justify-end gap-2">
-            <button type="button" onClick={() => { setDismissed(status?.startedAt ?? ""); fetch(`/api/rooms/${roomId}/meeting`, { method: "PUT" }).catch(() => {}); }} className="rounded-lg border border-[#e9e9ee] px-3 py-1.5 text-sm">Decline</button>
-            <button type="button" onClick={() => setOpen(true)} className="rounded-lg bg-[#17132e] px-4 py-1.5 text-sm font-semibold text-white">Join</button>
+        <div
+          role="alert"
+          className="cs-pop fixed right-3 top-16 z-30 w-72 rounded-2xl border border-[#D5DDF9] bg-white p-4 shadow-[0_20px_48px_-14px_rgba(23,26,53,0.22)]"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#4F6FE8]">
+            Meeting live
+          </p>
+          <p className="mt-1 text-sm font-semibold text-[#171A35]">
+            {status?.startedBy ?? "Someone"} started a meeting
+          </p>
+          <div className="mt-3.5 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setDismissed(status?.startedAt ?? "");
+                fetch(`/api/rooms/${roomId}/meeting`, { method: "PUT" }).catch(
+                  () => {}
+                );
+              }}
+              className="rounded-xl border border-[#E7E9F1] bg-white px-3 py-1.5 text-xs font-medium text-[#687086] hover:bg-[#F2F4FA] hover:text-[#171A35]"
+            >
+              Decline
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="rounded-xl bg-[#4F6FE8] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#3E5DD4]"
+            >
+              Join
+            </button>
           </div>
         </div>
       )}
       {open && (
         <>
           {!pass ? (
-            <div role="dialog" aria-label="Join meeting" className="fixed bottom-3 left-1/2 z-20 flex max-h-[80dvh] w-[min(22rem,calc(100vw-1rem))] -translate-x-1/2 flex-col items-center gap-3 overflow-y-auto rounded-2xl bg-[#17132e] p-4 text-center text-white shadow-2xl">
-              <h2 className="text-xl font-semibold">Ready to join?</h2>
+            <div
+              role="dialog"
+              aria-label="Join meeting"
+              className="fixed bottom-4 left-1/2 z-20 flex max-h-[82dvh] w-[min(23rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col items-center gap-4 overflow-y-auto rounded-2xl border border-white/10 bg-[#171A35]/95 p-5 text-center text-white shadow-[0_24px_60px_-14px_rgba(23,26,53,0.5)] backdrop-blur-md"
+            >
+              <div>
+                <h2 className="text-lg font-bold">Ready to join?</h2>
+                <p className="mt-0.5 text-xs text-white/65">
+                  Videos float separately so you can keep working on the board.
+                </p>
+              </div>
               <Preview on={cam} />
               <div className="flex gap-3">
-                <Controls mic={mic} cam={cam} onMic={() => setMic(!mic)} onCam={() => setCam(!cam)} />
+                <Controls
+                  mic={mic}
+                  cam={cam}
+                  onMic={() => setMic(!mic)}
+                  onCam={() => setCam(!cam)}
+                />
               </div>
-              {error && <p role="alert" className="text-sm text-[#f09a86]">{error}</p>}
-              <div className="flex gap-3">
-                <button type="button" onClick={leave} className="rounded-lg border border-white/20 px-5 py-2.5 text-sm">Cancel</button>
-                <button type="button" disabled={busy} onClick={join} className="rounded-lg bg-[#6EEBC8] text-[#17132E] px-6 py-2.5 text-sm font-semibold disabled:opacity-60">{busy ? "Joining…" : "Join meeting"}</button>
+              {error && (
+                <p role="alert" className="text-xs text-[#FDA29B]">
+                  {error}
+                </p>
+              )}
+              <div className="flex w-full gap-2.5">
+                <button
+                  type="button"
+                  onClick={leave}
+                  className="flex-1 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-medium text-white/90 transition-colors hover:bg-white/10"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={join}
+                  className="flex-1 rounded-xl bg-[#4F6FE8] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#3E5DD4] disabled:opacity-60"
+                >
+                  {busy ? "Joining…" : "Join meeting"}
+                </button>
               </div>
             </div>
           ) : (
-            <LiveKitRoom serverUrl={pass.url} token={pass.token} connect audio={mic} video={cam} onDisconnected={leave}
-              onError={() => setError("Connection problem. Leave and join again.")}
-              onMediaDeviceFailure={() => setError("Could not use your camera or microphone.")}
-              className="contents">
-              {error && <p role="alert" className="fixed left-1/2 top-16 z-20 -translate-x-1/2 rounded-lg bg-[#17132e] px-3 py-2 text-xs text-[#f09a86]">{error}</p>}
+            <LiveKitRoom
+              serverUrl={pass.url}
+              token={pass.token}
+              connect
+              audio={mic}
+              video={cam}
+              onDisconnected={leave}
+              onError={() =>
+                setError("Connection problem. Leave and join again.")
+              }
+              onMediaDeviceFailure={() =>
+                setError("Could not use your camera or microphone.")
+              }
+              className="contents"
+            >
+              {error && (
+                <p
+                  role="alert"
+                  className="fixed left-1/2 top-16 z-20 -translate-x-1/2 rounded-xl bg-[#171A35] px-3.5 py-2 text-xs text-[#FDA29B] shadow-lg"
+                >
+                  {error}
+                </p>
+              )}
               {!hidden && <Tiles />}
               <RoomAudioRenderer />
-              <CallBar roomId={roomId} hidden={hidden} onHide={() => setHidden(!hidden)} onLeave={leave} />
+              <CallBar
+                roomId={roomId}
+                hidden={hidden}
+                onHide={() => setHidden(!hidden)}
+                onLeave={leave}
+              />
             </LiveKitRoom>
           )}
         </>

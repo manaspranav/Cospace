@@ -64,7 +64,7 @@ export default function Board({
   const draggedRef = useRef<BoardElement[]>([]);
   const [guides, setGuides] = useState<Guides>({});
   const [tool, setTool] = useState<Tool>("select");
-  const [color, setColor] = useState("#17132e");
+  const [color, setColor] = useState("#171A35");
   const [shape, setShape] = useState<ShapeName>("rectangle");
   // The colour being tried out in the picker for a selected object.
   const [picking, setPicking] = useState<{ id: string; color: string } | null>(null);
@@ -592,7 +592,7 @@ export default function Board({
     } else if (tool === "sticky") {
       e.preventDefault();
       const note: BoardElement = {
-        id: newId(), type: "rect", shape: "sticky", color: "#17132e", fill: "#fde68a", width: 0,
+        id: newId(), type: "rect", shape: "sticky", color: "#171A35", fill: "#fde68a", width: 0,
         x: from[0] - 90, y: from[1] - 90, w: 180, h: 180, size: 18,
       };
       add(note);
@@ -706,8 +706,8 @@ export default function Board({
   const typed = editing && (visible.find((item) => item.id === editing.element.id) ?? editing.element);
   const typedBox = typed && boundsOf(typed);
 
-  const plain = "cs-btn px-3 py-1.5 text-sm disabled:opacity-40";
-  const bar = "flex flex-wrap items-center gap-1 rounded-xl border border-[#e9e9ee] bg-white p-1.5 shadow-md";
+  const plain = "cs-btn px-2.5 py-1.5 text-xs sm:text-sm disabled:opacity-40";
+  const bar = "flex flex-wrap items-center gap-1 rounded-2xl border border-[#E7E9F1] bg-white p-1.5 shadow-[0_6px_20px_-6px_rgba(23,26,53,0.12)]";
   // Where the floating selection toolbar goes, in screen pixels.
   const boxes = !locked && tool === "select" && dragged.length === 0 ? visible.filter((item) => ids.includes(item.id)).map((item) => boundsOf(item)) : [];
   const pickedTop = (Math.min(...boxes.map((b) => b.y)) - view.y) * view.zoom;
@@ -717,7 +717,7 @@ export default function Board({
 
   return (
     <div className="flex h-full min-h-[30rem] flex-col">
-      <div className="relative z-[3] flex shrink-0 flex-wrap items-center justify-center gap-2 border-b border-[#e9e9ee] bg-white p-2">
+      <div className="relative z-[3] flex shrink-0 flex-wrap items-center justify-center gap-2 border-b border-[#E7E9F1] bg-white/95 p-2 backdrop-blur-sm">
       {canEdit && <ToolRail tool={tool} shape={shape} onTool={setTool} onShape={setShape} onTemplate={insert} background={background} onBackground={chooseBackground} onImage={addImage} />}
       <div className={`${bar} max-w-full`}>
         <input
@@ -738,7 +738,7 @@ export default function Board({
             setColor(e.target.value);
             if (chosen) setPicking({ id: chosen.id, color: e.target.value });
           }}
-          className="h-8 w-10 cursor-pointer"
+          className="h-8 w-9 cursor-pointer rounded-lg border border-[#E7E9F1] bg-white p-0.5"
         />
         <button type="button" onClick={undo} disabled={locked || past.length === 0} className={plain} title="Undo (Ctrl+Z)" aria-label="Undo"><Undo2 className="h-4 w-4" /></button>
         <button type="button" onClick={redo} disabled={locked || future.length === 0} className={plain} title="Redo (Ctrl+Y)" aria-label="Redo"><Redo2 className="h-4 w-4" /></button>
@@ -746,37 +746,37 @@ export default function Board({
           <summary title="More" aria-label="More board options" className={`${plain} grid cursor-pointer list-none place-items-center`}>
             <MoreHorizontal className="h-4 w-4" />
           </summary>
-          <div onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")} className="absolute right-0 top-full z-[4] mt-2 flex w-52 flex-col rounded-2xl border border-[#e9e9ee] bg-white p-1 shadow-xl">
+          <div onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")} className="absolute right-0 top-full z-[4] mt-2 flex w-52 flex-col gap-0.5 rounded-2xl border border-[#E7E9F1] bg-white p-1.5 shadow-[0_18px_40px_-14px_rgba(23,26,53,0.2)]">
         <button
           type="button" data-danger
           onClick={() => window.confirm("Clear the whole board for everyone?") && change([])}
           disabled={locked || elements.length === 0}
-          className={plain}
+          className={`${plain} justify-start`}
         >
           Clear
         </button>
-        <button type="button" aria-pressed={showHistory} onClick={() => setShowHistory(!showHistory)} className={`${plain} cs-toggle`}>
+        <button type="button" aria-pressed={showHistory} onClick={() => setShowHistory(!showHistory)} className={`${plain} cs-toggle justify-start`}>
           {showHistory ? "✓ Hide edit history" : "Show edit history"}
         </button>
-            <button type="button" aria-pressed={showDeleted} onClick={() => setShowDeleted(!showDeleted)} className={`${plain} cs-toggle`}>
+            <button type="button" aria-pressed={showDeleted} onClick={() => setShowDeleted(!showDeleted)} className={`${plain} cs-toggle justify-start`}>
               {showDeleted ? "Hide deleted items" : "Show deleted items"}
             </button>
           </div>
         </details>
-        <span role="status" className={`flex items-center gap-1.5 px-2 text-xs font-semibold ${status === "Unsaved changes" ? "text-[#d94a4a]" : "text-slate-600"}`}>
-          <span aria-hidden className={`h-2 w-2 rounded-full ${status === "Saved" ? "bg-emerald-500" : status === "Saving..." ? "bg-amber-400" : "bg-[#ff7a7a]"}`} />
+        <span role="status" className={`flex items-center gap-1.5 px-2 text-xs font-medium ${status === "Unsaved changes" ? "text-[#B42318]" : "text-[#687086]"}`}>
+          <span aria-hidden className={`h-2 w-2 rounded-full ${status === "Saved" ? "bg-[#4F6FE8]" : status === "Saving..." ? "bg-[#A69AEF] cs-pulse-soft" : "bg-[#D92D20]"}`} />
           {status === "Unsaved changes" ? "Not saved" : status === "Saved" ? "Saved to workspace" : status}
         </span>
         {!locked && (
           <>
             <button type="button" onClick={save} disabled={status === "Saved" || status === "Saving..."} title="Save to this workspace (Ctrl+S)"
-              className="rounded-lg bg-[#17132e] px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-35">
+              className="rounded-xl bg-[#4F6FE8] px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_2px_6px_-1px_rgba(79,111,232,0.4)] transition-colors hover:bg-[#3E5DD4] disabled:opacity-35 disabled:shadow-none sm:text-sm">
               Save
             </button>
-            <button type="button" role="switch" aria-checked={autoSave} onClick={toggleAutoSave} title="Save every change automatically" className="flex items-center gap-2 px-1 text-xs font-semibold">
+            <button type="button" role="switch" aria-checked={autoSave} onClick={toggleAutoSave} title="Save every change automatically" className="flex items-center gap-2 px-1 text-xs font-medium text-[#171A35]">
               Auto-save
-              <span aria-hidden className={`flex h-5 w-9 rounded-full p-0.5 transition-colors ${autoSave ? "justify-end bg-[#17132e]" : "justify-start bg-slate-300"}`}>
-                <span className="h-4 w-4 rounded-full bg-white shadow" />
+              <span aria-hidden className={`flex h-5 w-9 rounded-full p-0.5 transition-colors ${autoSave ? "justify-end bg-[#4F6FE8]" : "justify-start bg-[#D5D9E6]"}`}>
+                <span className="h-4 w-4 rounded-full bg-white shadow-sm" />
               </span>
             </button>
           </>
@@ -851,19 +851,19 @@ export default function Board({
                 height={outline.h}
                 transform={`rotate(${item.rotation ?? 0} ${center(outline).join(" ")})`}
                 fill="none"
-                stroke="#17132e"
+                stroke="#4F6FE8"
                 strokeWidth={1.5 * unit}
                 strokeDasharray={5 * unit}
                 pointerEvents="none"
               />
             );
           })}
-        <g stroke="#D98265" strokeWidth={unit} pointerEvents="none">
+        <g stroke="#A69AEF" strokeWidth={unit} pointerEvents="none">
           {guides.x !== undefined && <line x1={guides.x} x2={guides.x} y1={view.y} y2={view.y + size.h / view.zoom} />}
           {guides.y !== undefined && <line y1={guides.y} y2={guides.y} x1={view.x} x2={view.x + size.w / view.zoom} />}
         </g>
         {chosen && box && (
-          <g transform={`rotate(${chosen.rotation ?? 0} ${center(box).join(" ")})`} stroke="#17132e" strokeWidth={1.5 * unit} fill="#fff">
+          <g transform={`rotate(${chosen.rotation ?? 0} ${center(box).join(" ")})`} stroke="#4F6FE8" strokeWidth={1.5 * unit} fill="#fff">
             <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="none" pointerEvents="none" />
             <circle data-handle="rotate" cx={box.x + box.w / 2} cy={box.y - 24 * unit} r={7 * unit} className="cursor-grab" />
             {(["nw", "ne", "sw", "se"] as const).map((corner) => (
@@ -945,7 +945,7 @@ export default function Board({
             e.preventDefault();
             e.currentTarget.blur();
           }}
-          className={`absolute resize-none overflow-hidden rounded bg-transparent leading-tight outline-2 outline-[#17132e] ${
+          className={`absolute resize-none overflow-hidden rounded bg-transparent leading-tight outline-2 outline-[#4F6FE8] ${
             typed.type === "rect" ? "p-2" : "whitespace-nowrap"
           }`}
           style={{
@@ -956,7 +956,7 @@ export default function Board({
             fontSize: (typed.size ?? 18) * view.zoom,
             ...textCss(typed),
             textAlign: typed.type === "rect" ? (typed.align ?? "center") : "left",
-            color: typed.type === "rect" ? (typed.textColor ?? "#17132e") : typed.color,
+            color: typed.type === "rect" ? (typed.textColor ?? "#171A35") : typed.color,
             transform: `rotate(${typed.rotation ?? 0}deg)`,
           }}
         />

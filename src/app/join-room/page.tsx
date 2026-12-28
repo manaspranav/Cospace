@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { FormEvent } from "react";
+import { ArrowLeft, DoorOpen } from "lucide-react";
+import AmbientBackground from "@/components/AmbientBackground";
 
 // Turns what was typed into a page on our own site, or null if it isn't recognised.
 function destinationFor(input: string): string | null {
@@ -46,61 +48,81 @@ export default function JoinRoomPage() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Join a room
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Paste a room ID or an invitation link to join your team.
-        </p>
+    <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-14 sm:py-20">
+      <AmbientBackground variant="auth" />
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          <div>
-            <label
-              htmlFor="room-input"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Room ID or invitation link
-            </label>
-            <input
-              id="room-input"
-              type="text"
-              value={roomInput}
-              onChange={(e) => setRoomInput(e.target.value)}
-              placeholder="e.g. a3091c7db20e"
-              aria-invalid={error ? true : false}
-              aria-describedby={error ? "room-input-error" : undefined}
-              className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
-                error
-                  ? "border-red-500 focus:ring-red-200"
-                  : "border-slate-300 focus:border-[#4a4570] focus:ring-[#e0dfe8]"
-              }`}
-            />
-            {error && (
-              <p
-                id="room-input-error"
-                role="alert"
-                className="mt-1 text-sm text-red-600"
-              >
-                {error}
-              </p>
-            )}
+      <div className="w-full max-w-md">
+        <Link
+          href="/workspaces"
+          className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#687086] transition-colors hover:text-[#171A35]"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to workspaces
+        </Link>
+
+        <div className="cs-card p-7 sm:p-8">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F2EFFD] text-[#6B5CE7]">
+            <DoorOpen size={21} aria-hidden="true" />
           </div>
 
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-[#17132e] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#2d2852] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17132e]"
-          >
-            Join Room
-          </button>
-        </form>
+          <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#171A35]">
+            Join a room
+          </h1>
+          <p className="mt-1.5 text-sm leading-6 text-[#687086]">
+            Paste a room ID or invitation link to open a shared workspace with your team.
+          </p>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          <Link href="/" className="font-medium text-[#17132e] hover:text-[#2d2852]">
-            Back to home
-          </Link>
-        </p>
+          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+            <div>
+              <label
+                htmlFor="room-input"
+                className="block text-sm font-medium text-[#171A35]"
+              >
+                Room ID or invitation link
+              </label>
+              <input
+                id="room-input"
+                type="text"
+                value={roomInput}
+                onChange={(e) => setRoomInput(e.target.value)}
+                placeholder="e.g. a3091c7db20e or https://.../invite/..."
+                aria-invalid={error ? true : false}
+                aria-describedby={error ? "room-input-error" : "room-input-hint"}
+                className="cs-input mt-1.5"
+              />
+              {error ? (
+                <p
+                  id="room-input-error"
+                  role="alert"
+                  className="mt-1.5 text-xs font-medium text-[#B42318]"
+                >
+                  {error}
+                </p>
+              ) : (
+                <p id="room-input-hint" className="mt-1.5 text-xs text-[#687086]">
+                  Works with full invite URLs, room links, or 12-character room IDs.
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-[#4F6FE8] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_-2px_rgba(79,111,232,0.48)] transition-all hover:bg-[#3E5DD4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8]"
+            >
+              Join Room
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-[#687086]">
+            Need a new space instead?{" "}
+            <Link
+              href="/create-room"
+              className="font-semibold text-[#4F6FE8] transition-colors hover:text-[#3E5DD4]"
+            >
+              Create a room
+            </Link>
+          </p>
+        </div>
       </div>
     </main>
   );

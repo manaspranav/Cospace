@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
+import { AlertCircle, ArrowLeft, Plus } from "lucide-react";
+import AmbientBackground from "@/components/AmbientBackground";
 
 type FormErrors = {
   roomName?: string;
@@ -84,96 +87,108 @@ export default function CreateRoomPage() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Create a room
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Start a shared workspace and invite your team.
-        </p>
+    <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-14 sm:py-20">
+      <AmbientBackground variant="auth" />
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          <div>
-            <label
-              htmlFor="room-name"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Room name
-            </label>
-            <input
-              id="room-name"
-              type="text"
-              value={roomName}
-              onChange={(e) => setRoomName(e.target.value)}
-              placeholder="e.g. Project Brainstorm"
-              aria-invalid={errors.roomName ? true : false}
-              aria-describedby={errors.roomName ? "room-name-error" : undefined}
-              className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
-                errors.roomName
-                  ? "border-red-500 focus:ring-red-200"
-                  : "border-slate-300 focus:border-[#4a4570] focus:ring-[#e0dfe8]"
-              }`}
-            />
-            {errors.roomName && (
-              <p
-                id="room-name-error"
-                role="alert"
-                className="mt-1 text-sm text-red-600"
-              >
-                {errors.roomName}
-              </p>
-            )}
+      <div className="w-full max-w-md">
+        <Link
+          href="/workspaces"
+          className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#687086] transition-colors hover:text-[#171A35]"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to workspaces
+        </Link>
+
+        <div className="cs-card p-7 sm:p-8">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EAF0FF] text-[#4F6FE8]">
+            <Plus size={22} aria-hidden="true" />
           </div>
 
-          <div>
-            <label
-              htmlFor="display-name"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Your display name
-            </label>
-            <input
-              id="display-name"
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="e.g. Manas"
-              aria-invalid={errors.displayName ? true : false}
-              aria-describedby={
-                errors.displayName ? "display-name-error" : undefined
-              }
-              className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
-                errors.displayName
-                  ? "border-red-500 focus:ring-red-200"
-                  : "border-slate-300 focus:border-[#4a4570] focus:ring-[#e0dfe8]"
-              }`}
-            />
-            {errors.displayName && (
-              <p
-                id="display-name-error"
-                role="alert"
-                className="mt-1 text-sm text-red-600"
+          <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#171A35]">
+            Create a room
+          </h1>
+          <p className="mt-1.5 text-sm leading-6 text-[#687086]">
+            Start a new shared whiteboard workspace and invite your team.
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+            <div>
+              <label
+                htmlFor="room-name"
+                className="block text-sm font-medium text-[#171A35]"
               >
-                {errors.displayName}
-              </p>
+                Room name
+              </label>
+              <input
+                id="room-name"
+                type="text"
+                value={roomName}
+                onChange={(e) => setRoomName(e.target.value)}
+                placeholder="e.g. Project Brainstorm"
+                aria-invalid={errors.roomName ? true : false}
+                aria-describedby={errors.roomName ? "room-name-error" : undefined}
+                className="cs-input mt-1.5"
+              />
+              {errors.roomName && (
+                <p
+                  id="room-name-error"
+                  role="alert"
+                  className="mt-1.5 text-xs font-medium text-[#B42318]"
+                >
+                  {errors.roomName}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="display-name"
+                className="block text-sm font-medium text-[#171A35]"
+              >
+                Your display name
+              </label>
+              <input
+                id="display-name"
+                type="text"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="e.g. Manas"
+                aria-invalid={errors.displayName ? true : false}
+                aria-describedby={
+                  errors.displayName ? "display-name-error" : undefined
+                }
+                className="cs-input mt-1.5"
+              />
+              {errors.displayName && (
+                <p
+                  id="display-name-error"
+                  role="alert"
+                  className="mt-1.5 text-xs font-medium text-[#B42318]"
+                >
+                  {errors.displayName}
+                </p>
+              )}
+            </div>
+
+            {serverError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 text-sm text-[#B42318]"
+              >
+                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{serverError}</span>
+              </div>
             )}
-          </div>
 
-          {serverError && (
-            <p role="alert" className="text-sm text-red-600">
-              {serverError}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-lg bg-[#17132e] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#2d2852] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17132e] disabled:opacity-60"
-          >
-            {submitting ? "Creating..." : "Create Room"}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-xl bg-[#4F6FE8] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_-2px_rgba(79,111,232,0.48)] transition-all hover:bg-[#3E5DD4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8] disabled:opacity-60"
+            >
+              {submitting ? "Creating..." : "Create Room"}
+            </button>
+          </form>
+        </div>
       </div>
     </main>
   );
