@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Archive, CheckCircle2, FolderKanban, Plus, Search, X } from "lucide-react";
+import { AlertTriangle, Archive, CheckCircle2, FolderKanban, Plus, Search, X } from "lucide-react";
 import ButtonLink from "@/frontend/components/ButtonLink";
 import WorkspaceCard, { type WorkspaceCardData } from "@/frontend/components/WorkspaceCard";
 
@@ -18,22 +18,29 @@ export default function MyWorkspacesClient({
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | "owner" | "member">("all");
   const [sort, setSort] = useState<"active" | "newest" | "oldest" | "name">("newest");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ kind: "ok" | "warn"; text: string } | null>(null);
 
-  function handleRemoved(id: string, reason: "archived" | "deleted" | "left") {
+  function handleRemoved(id: string, reason: "archived" | "deleted" | "left", warning?: string) {
     const target = active.find((w) => w.id === id);
     setActive((prev) => prev.filter((w) => w.id !== id));
     if (reason === "archived") {
       setArchivedCount((c) => c + 1);
-      setNotice(`"${target?.name ?? "Workspace"}" moved to Archives.`);
-    } else if (reason === "left") {
-      setNotice(
-        `Removed "${target?.name ?? "Workspace"}" from your workspace list. You can rejoin later using a valid invitation link.`
-      );
-    } else {
-      setNotice(`"${target?.name ?? "Workspace"}" was permanently deleted.`);
     }
-    window.setTimeout(() => setNotice(""), 5000);
+    if (warning) {
+      setNotice({ kind: "warn", text: warning });
+      return;
+    }
+    if (reason === "archived") {
+      setNotice({ kind: "ok", text: `"${target?.name ?? "Workspace"}" moved to Archives.` });
+    } else if (reason === "left") {
+      setNotice({
+        kind: "ok",
+        text: `Removed "${target?.name ?? "Workspace"}" from your workspace list. You can rejoin later using a valid invitation link.`,
+      });
+    } else {
+      setNotice({ kind: "ok", text: `"${target?.name ?? "Workspace"}" was permanently deleted.` });
+    }
+    window.setTimeout(() => setNotice(null), 5000);
   }
 
   const filtered = useMemo(() => {
@@ -61,17 +68,25 @@ export default function MyWorkspacesClient({
     <div className="mx-auto w-full max-w-6xl space-y-7">
       {notice && (
         <div
-          role="status"
-          className="cs-pop flex items-center justify-between gap-3 rounded-2xl border border-[#D7C9E4] bg-white px-4 py-3 text-sm font-medium text-[#492F5B] shadow-[0_8px_24px_-10px_rgba(109,75,131,0.22)]"
+          role={notice.kind === "warn" ? "alert" : "status"}
+          className={`cs-pop flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-[0_8px_24px_-10px_rgba(109,75,131,0.22)] ${
+            notice.kind === "warn"
+              ? "border-[#E7C996] bg-[#FFF8EB] text-[#7A4E0B]"
+              : "border-[#D7C9E4] bg-white text-[#492F5B]"
+          }`}
         >
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6D4B83]" aria-hidden="true" />
-            {notice}
+            {notice.kind === "warn" ? (
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6D4B83]" aria-hidden="true" />
+            )}
+            {notice.text}
           </span>
           <button
             type="button"
             aria-label="Dismiss message"
-            onClick={() => setNotice("")}
+            onClick={() => setNotice(null)}
             className="rounded-lg p-1 text-[#756B80] hover:bg-[#EEE7F6]"
           >
             <X className="h-4 w-4" aria-hidden="true" />

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { archiveRoom, leaveRoom } from "@/frontend/services/rooms";
+import { readActionWarning } from "@/frontend/lib/pending-warning";
 import {
   Archive,
   ArrowRight,
@@ -41,14 +42,14 @@ export default function WorkspaceCard({
   workspace: WorkspaceCardData;
   coverHeight?: string;
   ctaLabel?: string;
-  onRemoved?: (id: string, reason: "archived" | "deleted" | "left") => void;
+  onRemoved?: (id: string, reason: "archived" | "deleted" | "left", warning?: string) => void;
 }) {
   const isOwner = workspace.role === "owner";
   const [askingArchive, setAskingArchive] = useState(false);
   const [askingDelete, setAskingDelete] = useState(false);
   const [askingLeave, setAskingLeave] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: "ok" | "warn" | "err"; text: string } | null>(null);
   const [removed, setRemoved] = useState(false);
 
   async function handleArchive() {
@@ -57,11 +58,14 @@ export default function WorkspaceCard({
     try {
       const res = await archiveRoom(workspace.id);
       if (res.ok) {
+        const warning = await readActionWarning(res);
         if (onRemoved) {
-          onRemoved(workspace.id, "archived");
+          onRemoved(workspace.id, "archived", warning);
           return;
         }
-        setFeedback({ kind: "ok", text: "Workspace archived." });
+        setFeedback(
+          warning ? { kind: "warn", text: warning } : { kind: "ok", text: "Workspace archived." }
+        );
         setRemoved(true);
         return;
       }
@@ -76,13 +80,17 @@ export default function WorkspaceCard({
     setBusy(false);
   }
 
-  function handleDeleted() {
+  function handleDeleted(warning?: string) {
     if (onRemoved) {
-      onRemoved(workspace.id, "deleted");
+      onRemoved(workspace.id, "deleted", warning);
       return;
     }
     setRemoved(true);
-    setFeedback({ kind: "ok", text: "Workspace permanently deleted." });
+    setFeedback(
+      warning
+        ? { kind: "warn", text: warning }
+        : { kind: "ok", text: "Workspace permanently deleted." }
+    );
   }
 
   async function handleLeave() {
@@ -92,11 +100,16 @@ export default function WorkspaceCard({
     try {
       const res = await leaveRoom(workspace.id);
       if (res.status === 204 || res.ok) {
+        const warning = await readActionWarning(res);
         if (onRemoved) {
-          onRemoved(workspace.id, "left");
+          onRemoved(workspace.id, "left", warning);
           return;
         }
-        setFeedback({ kind: "ok", text: "Removed from your workspace list." });
+        setFeedback(
+          warning
+            ? { kind: "warn", text: warning }
+            : { kind: "ok", text: "Removed from your workspace list." }
+        );
         setRemoved(true);
         return;
       }
@@ -113,7 +126,14 @@ export default function WorkspaceCard({
 
   if (removed) {
     return (
-      <div className="flex items-center justify-center rounded-2xl border border-dashed border-[#D7C9E4] bg-[#FAF7FD] p-6 text-center text-sm font-medium text-[#6D4B83]">
+      <div
+        role={feedback?.kind === "warn" ? "alert" : "status"}
+        className={`flex items-center justify-center rounded-2xl border border-dashed p-6 text-center text-sm font-medium ${
+          feedback?.kind === "warn"
+            ? "border-[#E7C996] bg-[#FFF8EB] text-[#7A4E0B]"
+            : "border-[#D7C9E4] bg-[#FAF7FD] text-[#6D4B83]"
+        }`}
+      >
         {feedback?.text ?? "Updating workspaces..."}
       </div>
     );

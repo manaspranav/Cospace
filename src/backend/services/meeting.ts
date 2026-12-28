@@ -5,6 +5,31 @@ import { pool } from "@/backend/db/pool";
 // Read on each call, so tests and deployments can set them at run time.
 const config = getLiveKitConfig;
 
+export type MeetingSyncResult =
+  | { ok: true }
+  | { ok: false; failedCount: number };
+
+// Distinguishes benign "participant or room already gone" responses from real
+// LiveKit outages, timeouts, auth failures (401/403), or 5xx errors.
+function isAlreadyAbsentError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { status?: unknown; code?: unknown; message?: unknown };
+  if (candidate.status === 404 || candidate.code === "not_found") return true;
+  return (
+    typeof candidate.message === "string" &&
+    /\b(participant|room) does not exist\b/i.test(candidate.message)
+  );
+}
+
+function summarizeError(error: unknown) {
+  const candidate = (error ?? {}) as { status?: unknown; code?: unknown; name?: unknown };
+  return {
+    name: typeof candidate.name === "string" ? candidate.name : "Error",
+    ...(typeof candidate.status === "number" ? { status: candidate.status } : {}),
+    ...(typeof candidate.code === "string" ? { code: candidate.code } : {}),
+  };
+}
+
 // View-only members may talk and be seen, but not share their screen.
 const sources = (canShare: boolean) => [
   TrackSource.CAMERA,
@@ -13,21 +38,55 @@ const sources = (canShare: boolean) => [
 ];
 
 // Applies an edit-permission change to people already in the call.
-export async function setScreenShare(roomId: string, userId: string | null, allowed: boolean) {
+export async function setScreenShare(
+  roomId: string,
+  userId: string | null,
+  allowed: boolean
+): Promise<MeetingSyncResult> {
   const c = config();
-  if (!c) return;
-  const { rows } = await pool.query(
-    "SELECT user_id FROM workspace_member WHERE workspace_id = $1 AND role <> 'owner' AND ($2::text IS NULL OR user_id = $2)",
-    [roomId, userId]
+  if (!c) return { ok: true };
+
+  let rows: { user_id: string }[];
+  try {
+    const result = await pool.query(
+      "SELECT user_id FROM workspace_member WHERE workspace_id = $1 AND role <> 'owner' AND ($2::text IS NULL OR user_id = $2)",
+      [roomId, userId]
+    );
+    rows = result.rows;
+  } catch (error) {
+    console.error("[meeting] permission query failed", { roomId, ...summarizeError(error) });
+    return { ok: false, failedCount: 1 };
+  }
+
+  const permission = {
+    canSubscribe: true,
+    canPublish: true,
+    canPublishData: false,
+    canPublishSources: sources(allowed),
+  };
+
+  const results = await Promise.all(
+    rows.map(async (r) => {
+      try {
+        await service(c).updateParticipant(roomId, r.user_id, { permission });
+        return true;
+      } catch (error) {
+        if (isAlreadyAbsentError(error)) {
+          console.warn("[meeting] permission update skipped participant does not exist");
+          return true;
+        }
+        console.error("[meeting] permission update failed", {
+          roomId,
+          userId: r.user_id,
+          ...summarizeError(error),
+        });
+        return false;
+      }
+    })
   );
-  const permission = { canSubscribe: true, canPublish: true, canPublishData: false, canPublishSources: sources(allowed) };
-  await Promise.all(
-    rows.map((r) =>
-      service(c)
-        .updateParticipant(roomId, r.user_id, { permission })
-        .catch((error) => console.warn("[meeting] permission update skipped", error.message))
-    )
-  );
+
+  const failedCount = results.filter((ok) => !ok).length;
+  return failedCount === 0 ? { ok: true } : { ok: false, failedCount };
 }
 
 // A short-lived pass for one person in one room. The caller must check membership first.
@@ -50,27 +109,53 @@ const service = (c: NonNullable<ReturnType<typeof config>>) =>
   new RoomServiceClient(c.url.replace(/^ws/, "http"), c.key, c.secret);
 
 // Drops someone from the call and cancels the passes they already hold.
-// A failure is logged, never thrown: the database change has already happened.
-export async function disconnectFromMeeting(roomId: string, userId: string) {
+// Already-absent participants succeed; real LiveKit failures return { ok: false }.
+export async function disconnectFromMeeting(
+  roomId: string,
+  userId: string
+): Promise<MeetingSyncResult> {
   const c = config();
-  if (!c) return;
+  if (!c) return { ok: true };
   try {
     await service(c).removeParticipant(roomId, userId, {
       revokeTokenTs: BigInt(Math.floor(Date.now() / 1000) + 1),
     });
+    return { ok: true };
   } catch (error) {
-    // Usually means they were not in a call.
-    console.warn("[meeting] disconnect skipped", (error as Error).message);
+    if (isAlreadyAbsentError(error)) {
+      console.warn("[meeting] disconnect skipped participant does not exist");
+      return { ok: true };
+    }
+    console.error("[meeting] disconnect failed", {
+      roomId,
+      userId,
+      ...summarizeError(error),
+    });
+    return { ok: false, failedCount: 1 };
   }
 }
 
-// Disconnects every member, for when a room is archived.
-export async function endMeeting(roomId: string) {
-  if (!config()) return;
+// Disconnects every member, for when a room is archived or deleted.
+export async function endMeeting(roomId: string): Promise<MeetingSyncResult> {
+  if (!config()) return { ok: true };
   try {
-    const { rows } = await pool.query("SELECT user_id FROM workspace_member WHERE workspace_id = $1", [roomId]);
-    await Promise.all(rows.map((r) => disconnectFromMeeting(roomId, r.user_id)));
+    const { rows } = await pool.query(
+      "SELECT user_id FROM workspace_member WHERE workspace_id = $1",
+      [roomId]
+    );
+    const results = await Promise.all(
+      rows.map((r) => disconnectFromMeeting(roomId, r.user_id))
+    );
+    const failedCount = results.reduce(
+      (sum, r) => sum + (r.ok ? 0 : r.failedCount),
+      0
+    );
+    return failedCount === 0 ? { ok: true } : { ok: false, failedCount };
   } catch (error) {
-    console.error("[meeting] could not end the meeting", error);
+    console.error("[meeting] could not end the meeting", {
+      roomId,
+      ...summarizeError(error),
+    });
+    return { ok: false, failedCount: 1 };
   }
 }

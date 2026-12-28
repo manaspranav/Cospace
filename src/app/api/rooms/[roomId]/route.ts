@@ -120,10 +120,21 @@ export async function DELETE(
     }
 
     // Disconnect active meeting participants before cascading delete removes membership rows.
-    await endMeeting(roomId);
+    const sync = await endMeeting(roomId);
 
     const deleted = await deleteWorkspace(roomId, session.user.id);
     if (!deleted) return notFound();
+
+    if (!sync.ok) {
+      return Response.json(
+        {
+          warning:
+            "This workspace was permanently deleted, but we could not disconnect everyone from the active meeting right now.",
+          meetingDisconnectFailed: true,
+        },
+        { status: 200 }
+      );
+    }
 
     return new Response(null, { status: 204 });
   } catch (error) {

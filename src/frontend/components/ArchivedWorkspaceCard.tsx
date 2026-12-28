@@ -22,12 +22,12 @@ export default function ArchivedWorkspaceCard({
 }: {
   workspace: ArchivedCardData;
   canManage: boolean;
-  onRemoved?: (id: string, reason: "restored" | "deleted") => void;
+  onRemoved?: (id: string, reason: "restored" | "deleted", warning?: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [askingDelete, setAskingDelete] = useState(false);
   const [error, setError] = useState("");
-  const [doneMessage, setDoneMessage] = useState("");
+  const [doneMessage, setDoneMessage] = useState<{ kind: "ok" | "warn"; text: string } | null>(null);
 
   async function handleRestore() {
     setBusy(true);
@@ -39,7 +39,7 @@ export default function ArchivedWorkspaceCard({
           onRemoved(workspace.id, "restored");
           return;
         }
-        setDoneMessage("Workspace restored to active list.");
+        setDoneMessage({ kind: "ok", text: "Workspace restored to active list." });
         return;
       }
       const data = await res.json().catch(() => null);
@@ -50,18 +50,29 @@ export default function ArchivedWorkspaceCard({
     setBusy(false);
   }
 
-  function handleDeleted() {
+  function handleDeleted(warning?: string) {
     if (onRemoved) {
-      onRemoved(workspace.id, "deleted");
+      onRemoved(workspace.id, "deleted", warning);
       return;
     }
-    setDoneMessage("Workspace permanently deleted.");
+    setDoneMessage(
+      warning
+        ? { kind: "warn", text: warning }
+        : { kind: "ok", text: "Workspace permanently deleted." }
+    );
   }
 
   if (doneMessage) {
     return (
-      <li className="rounded-2xl border border-dashed border-[#D7C9E4] bg-[#FAF7FD] px-5 py-6 text-center text-sm font-medium text-[#6D4B83]">
-        {doneMessage}
+      <li
+        role={doneMessage.kind === "warn" ? "alert" : "status"}
+        className={`rounded-2xl border border-dashed px-5 py-6 text-center text-sm font-medium ${
+          doneMessage.kind === "warn"
+            ? "border-[#E7C996] bg-[#FFF8EB] text-[#7A4E0B]"
+            : "border-[#D7C9E4] bg-[#FAF7FD] text-[#6D4B83]"
+        }`}
+      >
+        {doneMessage.text}
       </li>
     );
   }

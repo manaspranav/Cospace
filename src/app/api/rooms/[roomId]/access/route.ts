@@ -47,12 +47,33 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ro
     else if (change.action === "block") found = await blockMember(roomId, change.userId);
     else found = await unblockUser(roomId, change.userId);
 
-    if (found && change.action === "block") await disconnectFromMeeting(roomId, change.userId);
+    let sync: { ok: true } | { ok: false; failedCount: number } = { ok: true };
+    let warning = "";
+    let flag: "meetingDisconnectFailed" | "meetingPermissionsSyncFailed" =
+      "meetingDisconnectFailed";
 
-    if (change.action === "everyone") await setScreenShare(roomId, null, change.canEdit);
-    else if (found && change.action === "member") await setScreenShare(roomId, change.userId, change.canEdit);
+    if (found && change.action === "block") {
+      sync = await disconnectFromMeeting(roomId, change.userId);
+      warning =
+        "The member was blocked, but we could not disconnect them from the active meeting right now.";
+      flag = "meetingDisconnectFailed";
+    } else if (change.action === "everyone") {
+      sync = await setScreenShare(roomId, null, change.canEdit);
+      warning =
+        "Room access was updated, but we could not update screen-share permissions in the active meeting right now.";
+      flag = "meetingPermissionsSyncFailed";
+    } else if (found && change.action === "member") {
+      sync = await setScreenShare(roomId, change.userId, change.canEdit);
+      warning =
+        "Member access was updated, but we could not update screen-share permissions in the active meeting right now.";
+      flag = "meetingPermissionsSyncFailed";
+    }
 
-    return found ? new Response(null, { status: 204 }) : fail(404, "Not found.");
+    if (!found) return fail(404, "Not found.");
+    if (!sync.ok) {
+      return Response.json({ warning, [flag]: true }, { status: 200 });
+    }
+    return new Response(null, { status: 204 });
   } catch (error) {
     console.error("[access] change failed", error);
     return fail(500, "Could not change access.");

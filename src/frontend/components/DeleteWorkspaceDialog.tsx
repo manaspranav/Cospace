@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Trash2, X } from "lucide-react";
+import { readActionWarning } from "@/frontend/lib/pending-warning";
 import { deleteRoom } from "@/frontend/services/rooms";
 
 export default function DeleteWorkspaceDialog({
@@ -13,7 +14,7 @@ export default function DeleteWorkspaceDialog({
   roomId: string;
   roomName: string;
   onClose: () => void;
-  onDeleted: () => void;
+  onDeleted: (warning?: string) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const inFlightRef = useRef(false);
@@ -38,8 +39,9 @@ export default function DeleteWorkspaceDialog({
       const res = await deleteRoom(roomId, typed.trim());
 
       if (res.status === 204 || res.ok) {
+        const warning = await readActionWarning(res);
         ref.current?.close();
-        onDeleted();
+        onDeleted(warning);
         return;
       }
 

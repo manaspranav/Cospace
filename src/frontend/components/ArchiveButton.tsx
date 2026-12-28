@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, RotateCcw } from "lucide-react";
+import { readActionWarning, savePendingWarning } from "@/frontend/lib/pending-warning";
 import { archiveRoom, restoreRoom } from "@/frontend/services/rooms";
 import ConfirmDialog from "./ConfirmDialog";
 
@@ -27,7 +28,11 @@ export default function ArchiveButton({
         ? await restoreRoom(roomId)
         : await archiveRoom(roomId);
       if (res.ok) {
-        if (!archived) router.push("/workspaces");
+        const warning = await readActionWarning(res);
+        if (!archived) {
+          if (warning) savePendingWarning(warning);
+          router.push("/workspaces");
+        }
         router.refresh();
         return;
       }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowRight,
   Calendar,
   CheckCircle2,
@@ -17,6 +18,7 @@ import ButtonLink from "@/frontend/components/ButtonLink";
 import CardActionMenu from "@/frontend/components/CardActionMenu";
 import ConfirmDialog from "@/frontend/components/ConfirmDialog";
 import { formatActivityLabel, formatCreatedLabel } from "@/frontend/lib/format-time";
+import { readActionWarning } from "@/frontend/lib/pending-warning";
 import { leaveRoom } from "@/frontend/services/rooms";
 
 export type SharedWorkspaceItem = {
@@ -35,7 +37,7 @@ function SharedWorkspaceRow({
   onLeft,
 }: {
   workspace: SharedWorkspaceItem;
-  onLeft: (workspace: SharedWorkspaceItem) => void;
+  onLeft: (workspace: SharedWorkspaceItem, warning?: string) => void;
 }) {
   const [askingLeave, setAskingLeave] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -48,7 +50,8 @@ function SharedWorkspaceRow({
     try {
       const res = await leaveRoom(workspace.id);
       if (res.status === 204 || res.ok) {
-        onLeft(workspace);
+        const warning = await readActionWarning(res);
+        onLeft(workspace, warning);
         return;
       }
       const data = await res.json().catch(() => null);
@@ -185,31 +188,44 @@ export default function SharedWorkspacesClient({
   initialShared: SharedWorkspaceItem[];
 }) {
   const [shared, setShared] = useState<SharedWorkspaceItem[]>(initialShared);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ kind: "ok" | "warn"; text: string } | null>(null);
 
-  function handleLeft(workspace: SharedWorkspaceItem) {
+  function handleLeft(workspace: SharedWorkspaceItem, warning?: string) {
     setShared((prev) => prev.filter((item) => item.id !== workspace.id));
-    setNotice(
-      `Removed "${workspace.name}" from your workspace list. You can rejoin later using a valid invitation link.`
-    );
-    window.setTimeout(() => setNotice(""), 5500);
+    if (warning) {
+      setNotice({ kind: "warn", text: warning });
+      return;
+    }
+    setNotice({
+      kind: "ok",
+      text: `Removed "${workspace.name}" from your workspace list. You can rejoin later using a valid invitation link.`,
+    });
+    window.setTimeout(() => setNotice(null), 5500);
   }
 
   return (
     <>
       {notice && (
         <div
-          role="status"
-          className="cs-pop flex items-center justify-between gap-3 rounded-2xl border border-[#D7C9E4] bg-white px-4 py-3 text-sm font-medium text-[#492F5B] shadow-[0_8px_24px_-10px_rgba(109,75,131,0.22)]"
+          role={notice.kind === "warn" ? "alert" : "status"}
+          className={`cs-pop flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-[0_8px_24px_-10px_rgba(109,75,131,0.22)] ${
+            notice.kind === "warn"
+              ? "border-[#E7C996] bg-[#FFF8EB] text-[#7A4E0B]"
+              : "border-[#D7C9E4] bg-white text-[#492F5B]"
+          }`}
         >
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6D4B83]" aria-hidden="true" />
-            {notice}
+            {notice.kind === "warn" ? (
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6D4B83]" aria-hidden="true" />
+            )}
+            {notice.text}
           </span>
           <button
             type="button"
             aria-label="Dismiss message"
-            onClick={() => setNotice("")}
+            onClick={() => setNotice(null)}
             className="rounded-lg p-1 text-[#756B80] hover:bg-[#EEE7F6]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
