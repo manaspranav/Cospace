@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/backend/auth/auth";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/backend/security/request";
 import { getWorkspaceRole } from "@/backend/services/invitations";
 import { disconnectFromMeeting } from "@/backend/services/meeting";
@@ -27,6 +28,9 @@ export async function DELETE(
     if (role !== "owner") {
       return Response.json({ error: "Only the room owner can remove members." }, { status: 403 });
     }
+
+    const limited = await rateLimit(`member-remove|${roomId}|${session.user.id}`, RATE_LIMITS.memberRemove);
+    if (limited) return limited;
 
     if (!(await removeMember(roomId, userId))) return notFound();
     await disconnectFromMeeting(roomId, userId);

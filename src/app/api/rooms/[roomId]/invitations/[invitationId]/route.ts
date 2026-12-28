@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/backend/auth/auth";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/backend/security/request";
 import { getWorkspaceRole, revokeInvitation } from "@/backend/services/invitations";
 
@@ -34,6 +35,9 @@ export async function DELETE(
         { status: 403 }
       );
     }
+
+    const limited = await rateLimit(`invite-revoke|${roomId}|${session.user.id}`, RATE_LIMITS.revokeInvite);
+    if (limited) return limited;
 
     if (!(await revokeInvitation(roomId, invitationId))) return notFound();
 

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/backend/auth/auth";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 import { getMeeting, keepMeeting, listAttendance, listStarters, markInCall, replyToMeeting, setMeetingRule } from "@/backend/services/meeting-state";
 
@@ -35,6 +36,8 @@ export async function GET(request: Request, context: Context) {
 export async function POST(request: Request, context: Context) {
   const who = await enter(request, context);
   if (who instanceof Response) return who;
+  const limited = await rateLimit(`meeting-keep|${who.roomId}|${who.userId}`, RATE_LIMITS.meetingKeepAlive);
+  if (limited) return limited;
   await keepMeeting(who.roomId);
   await markInCall(who.roomId, who.userId);
   return new Response(null, { status: 204 });
@@ -44,6 +47,8 @@ export async function POST(request: Request, context: Context) {
 export async function PUT(request: Request, context: Context) {
   const who = await enter(request, context);
   if (who instanceof Response) return who;
+  const limited = await rateLimit(`meeting-reply|${who.roomId}|${who.userId}`, RATE_LIMITS.meetingReply);
+  if (limited) return limited;
   await replyToMeeting(who.roomId, who.userId, "declined");
   return new Response(null, { status: 204 });
 }
@@ -52,6 +57,8 @@ export async function PATCH(request: Request, context: Context) {
   const who = await enter(request, context);
   if (who instanceof Response) return who;
   if (who.meeting.role !== "owner") return fail(403, "Only the room owner can change this.");
+  const limited = await rateLimit(`meeting-rules|${who.roomId}|${who.userId}`, RATE_LIMITS.meetingRules);
+  if (limited) return limited;
   const body = await readJsonBody(request);
   if (!body.ok) return body.response;
   const parsed = schema.safeParse(body.data);

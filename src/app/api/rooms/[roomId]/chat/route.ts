@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { rateLimit } from "@/backend/security/rate-limit";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readJsonBody } from "@/backend/security/request";
 import { listChats, loadChat, markRead, sendMessage } from "@/backend/services/chat";
 import { chatMember, fail, type Context } from "@/backend/services/chat-access";
@@ -16,7 +16,7 @@ export async function GET(request: Request, context: Context) {
 export async function POST(request: Request, context: Context) {
   const who = await chatMember(request, context);
   if (who instanceof Response) return who;
-  const limited = await rateLimit(`chat|${who.userId}`, 30);
+  const limited = await rateLimit(`chat|${who.userId}`, RATE_LIMITS.chatMessage);
   if (limited) return limited;
   const body = await readJsonBody(request);
   if (!body.ok) return body.response;
@@ -29,6 +29,8 @@ export async function POST(request: Request, context: Context) {
 export async function PATCH(request: Request, context: Context) {
   const who = await chatMember(request, context);
   if (who instanceof Response) return who;
+  const limited = await rateLimit(`chat-read|${who.roomId}|${who.userId}`, RATE_LIMITS.chatRead);
+  if (limited) return limited;
   const body = await readJsonBody(request);
   if (!body.ok) return body.response;
   const parsed = read.safeParse(body.data);

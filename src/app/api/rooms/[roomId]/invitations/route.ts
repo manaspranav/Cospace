@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { auth } from "@/backend/auth/auth";
 import { getAppUrl } from "@/backend/config/env";
-import { rateLimit } from "@/backend/security/rate-limit";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/backend/security/request";
 import { createInvitation, getWorkspaceRole } from "@/backend/services/invitations";
 
@@ -36,7 +36,7 @@ export async function POST(
       );
     }
 
-    const limited = await rateLimit(`create-invite|${session.user.id}`, 10);
+    const limited = await rateLimit(`create-invite|${session.user.id}`, RATE_LIMITS.createInvite);
     if (limited) return limited;
 
     const invitation = await createInvitation(roomId, session.user.id);

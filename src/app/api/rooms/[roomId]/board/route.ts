@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/backend/auth/auth";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readLimitedBytes, rejectUntrustedOrigin } from "@/backend/security/request";
 import { saveBoardSchema } from "@/shared/validation/board";
 import { loadBoard, saveBackground, saveBoard } from "@/backend/services/board";
@@ -69,6 +70,12 @@ export async function PUT(request: Request, context: Context) {
     const roomId = await editorRoom(context);
     if (roomId instanceof Response) return roomId;
 
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (session) {
+      const limited = await rateLimit(`board-save|${roomId}|${session.user.id}`, RATE_LIMITS.boardSave);
+      if (limited) return limited;
+    }
+
     const bytes = await readLimitedBytes(request, MAX_BYTES);
     if (bytes === null) return fail(413, "The board is too large to save.");
 
@@ -82,7 +89,6 @@ export async function PUT(request: Request, context: Context) {
     const parsed = saveBoardSchema.safeParse(data);
     if (!parsed.success) return fail(400, "Invalid drawing data.");
 
-    const session = await auth.api.getSession({ headers: await headers() });
     const version = await saveBoard(roomId, parsed.data.elements, parsed.data.version, session?.user.name);
     if (version === null) {
       return fail(409, "Someone else changed the board. Reload to see it.");
@@ -102,6 +108,12 @@ export async function PATCH(request: Request, context: Context) {
   try {
     const roomId = await editorRoom(context);
     if (roomId instanceof Response) return roomId;
+
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (session) {
+      const limited = await rateLimit(`board-bg|${roomId}|${session.user.id}`, RATE_LIMITS.boardBackground);
+      if (limited) return limited;
+    }
 
     const bytes = await readLimitedBytes(request, MAX_BYTES);
     if (bytes === null) return fail(413, "Invalid request.");

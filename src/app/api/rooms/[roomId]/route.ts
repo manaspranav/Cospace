@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/backend/auth/auth";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 import { createRoomSchema } from "@/shared/validation/rooms";
 import { getWorkspaceRole } from "@/backend/services/invitations";
@@ -40,6 +41,9 @@ export async function PATCH(
     if (role !== "owner") {
       return Response.json({ error: "Only the room owner can rename it." }, { status: 403 });
     }
+
+    const limited = await rateLimit(`room-rename|${roomId}|${session.user.id}`, RATE_LIMITS.roomRename);
+    if (limited) return limited;
 
     const parsed = renameSchema.safeParse(body.data);
     if (!parsed.success) {
@@ -97,6 +101,9 @@ export async function DELETE(
       }
       return notFound();
     }
+
+    const limited = await rateLimit(`room-delete|${roomId}|${session.user.id}`, RATE_LIMITS.roomDelete);
+    if (limited) return limited;
 
     // Require exact confirmation name when a JSON body is supplied (or always from UI).
     const body = await readJsonBody(request);
