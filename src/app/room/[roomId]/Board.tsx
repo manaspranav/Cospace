@@ -763,13 +763,22 @@ export default function Board({
             </button>
           </div>
         </details>
-        <span role="status" className="px-2 text-xs text-slate-600">{status}</span>
+        <span role="status" className={`flex items-center gap-1.5 px-2 text-xs font-semibold ${status === "Unsaved changes" ? "text-[#d94a4a]" : "text-slate-600"}`}>
+          <span aria-hidden className={`h-2 w-2 rounded-full ${status === "Saved" ? "bg-emerald-500" : status === "Saving..." ? "bg-amber-400" : "bg-[#ff7a7a]"}`} />
+          {status === "Unsaved changes" ? "Not saved" : status === "Saved" ? "Saved to workspace" : status}
+        </span>
         {!locked && (
           <>
-            <button type="button" role="switch" aria-checked={autoSave} onClick={toggleAutoSave} title="Save changes automatically" className={plain}>
-              Auto-save {autoSave ? "on" : "off"}
+            <button type="button" onClick={save} disabled={status === "Saved" || status === "Saving..."} title="Save to this workspace (Ctrl+S)"
+              className="rounded-lg bg-[#17132e] px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-35">
+              Save
             </button>
-            {!autoSave && <button type="button" onClick={save} title="Save (Ctrl+S)" className="rounded-lg bg-[#17132e] px-3 py-1.5 text-sm font-semibold text-white">Save</button>}
+            <button type="button" role="switch" aria-checked={autoSave} onClick={toggleAutoSave} title="Save every change automatically" className="flex items-center gap-2 px-1 text-xs font-semibold">
+              Auto-save
+              <span aria-hidden className={`flex h-5 w-9 rounded-full p-0.5 transition-colors ${autoSave ? "justify-end bg-[#17132e]" : "justify-start bg-slate-300"}`}>
+                <span className="h-4 w-4 rounded-full bg-white shadow" />
+              </span>
+            </button>
           </>
         )}
       </div>
