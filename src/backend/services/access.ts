@@ -38,22 +38,66 @@ export async function setMemberCanEdit(
   userId: string,
   canEdit: boolean
 ): Promise<boolean> {
-  const { rowCount } = await pool.query(
-    `UPDATE workspace_member SET can_edit = $3
-     WHERE workspace_id = $1 AND user_id = $2 AND role <> 'owner'`,
-    [workspaceId, userId, canEdit]
-  );
-  return rowCount === 1;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rowCount } = await client.query(
+      `UPDATE workspace_member SET can_edit = $3
+       WHERE workspace_id = $1 AND user_id = $2 AND role <> 'owner'`,
+      [workspaceId, userId, canEdit]
+    );
+    if (rowCount === 1) {
+      if (canEdit) {
+        await client.query(
+          "DELETE FROM workspace_view_only WHERE workspace_id = $1 AND user_id = $2",
+          [workspaceId, userId]
+        );
+      } else {
+        await client.query(
+          `INSERT INTO workspace_view_only (workspace_id, user_id)
+           VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+          [workspaceId, userId]
+        );
+      }
+      await client.query("COMMIT");
+      return true;
+    }
+    await client.query("ROLLBACK");
+    return false;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 // Changes all current members, and what future members get.
+// Switching everyone to can-edit clears individual view-only restrictions
+// (matching the confirmation dialog); switching everyone to view-only keeps
+// existing per-member restrictions intact.
 export async function setEveryoneCanEdit(workspaceId: string, canEdit: boolean): Promise<void> {
-  // One statement, so both changes happen or neither does.
-  await pool.query(
-    `WITH defaults AS (UPDATE workspace SET new_members_can_edit = $2 WHERE id = $1)
-     UPDATE workspace_member SET can_edit = $2 WHERE workspace_id = $1 AND role <> 'owner'`,
-    [workspaceId, canEdit]
-  );
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("UPDATE workspace SET new_members_can_edit = $2 WHERE id = $1", [
+      workspaceId,
+      canEdit,
+    ]);
+    await client.query(
+      "UPDATE workspace_member SET can_edit = $2 WHERE workspace_id = $1 AND role <> 'owner'",
+      [workspaceId, canEdit]
+    );
+    if (canEdit) {
+      await client.query("DELETE FROM workspace_view_only WHERE workspace_id = $1", [workspaceId]);
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 // Removes a member and stops them rejoining. Returns false if they are not a member.
@@ -126,7 +170,11 @@ export async function answerJoinRequest(workspaceId: string, userId: string, adm
     admit
       ? `WITH r AS (DELETE FROM join_request WHERE workspace_id = $1 AND user_id = $2 RETURNING *)
          INSERT INTO workspace_member (workspace_id, user_id, role, can_edit)
-         SELECT r.workspace_id, r.user_id, 'member', w.new_members_can_edit
+         SELECT r.workspace_id, r.user_id, 'member',
+                w.new_members_can_edit AND NOT EXISTS (
+                  SELECT 1 FROM workspace_view_only v
+                  WHERE v.workspace_id = r.workspace_id AND v.user_id = r.user_id
+                )
          FROM r JOIN workspace w ON w.id = r.workspace_id
          ON CONFLICT DO NOTHING`
       : "DELETE FROM join_request WHERE workspace_id = $1 AND user_id = $2",
