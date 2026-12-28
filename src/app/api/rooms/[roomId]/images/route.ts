@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { auth } from "@/backend/auth/auth";
 import { detectImageType, MAX_IMAGE_BYTES } from "@/shared/domain/image-type";
 import { rateLimit } from "@/backend/security/rate-limit";
-import { rejectUntrustedOrigin } from "@/backend/security/request";
+import { readLimitedBytes, rejectUntrustedOrigin } from "@/backend/security/request";
 import { canEditBoard } from "@/backend/services/access";
 import { getWorkspaceRole } from "@/backend/services/invitations";
 import { saveImage } from "@/backend/services/storage";
@@ -10,25 +10,6 @@ import { saveImage } from "@/backend/services/storage";
 type Context = { params: Promise<{ roomId: string }> };
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
-
-// Reads the body, giving up as soon as it grows past the limit.
-async function readLimitedBytes(request: Request): Promise<Buffer | null> {
-  const reader = request.body?.getReader();
-  if (!reader) return Buffer.alloc(0);
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > MAX_IMAGE_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks);
-}
 
 // The request body is the image file itself.
 export async function POST(request: Request, { params }: Context) {
@@ -52,7 +33,7 @@ export async function POST(request: Request, { params }: Context) {
     const limited = await rateLimit(`upload-image|${session.user.id}`, 20);
     if (limited) return limited;
 
-    const bytes = await readLimitedBytes(request);
+    const bytes = await readLimitedBytes(request, MAX_IMAGE_BYTES);
     if (bytes === null) return fail(413, "Images must be 5 MB or smaller.");
 
     const extension = detectImageType(bytes);

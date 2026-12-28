@@ -25,7 +25,7 @@ CoSpace applies layered security across authentication, authorization, HTTP head
 ## HTTP & Input Protections
 
 - **Origin Validation:** `rejectUntrustedOrigin` (`src/backend/security/request.ts`) blocks state-changing cross-origin browser requests (`403`).
-- **Bounded Bodies:** `readJsonBody` rejects oversized JSON payloads (`413`) and malformed JSON (`400`).
+- **Bounded Bodies:** `readLimitedBytes` counts bytes as they arrive and stops at the route's limit (`413`), with or without `Content-Length`. Uploads, board saves and `readJsonBody` use it; `readJsonBody` also rejects malformed JSON (`400`). Better Auth's `/api/auth/*` routes read their own bodies, so also set a request size limit at the hosting proxy.
 - **Zod Validation:** All room, board, chart, and reaction inputs are validated strictly before persistence.
 - **Rate Limiting:** `src/backend/security/rate-limit.ts` enforces atomic database-backed request limits (`429`).
 - **Token Hashing:** Invitation tokens are cryptographically generated and stored hashed (`src/backend/security/invite-token.ts`).

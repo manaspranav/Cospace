@@ -81,4 +81,27 @@ describe("readJsonBody", () => {
     const result = await readJsonBody(post(body), Buffer.byteLength(body));
     expect(result.ok).toBe(true);
   });
+
+  it("stops reading a streamed body that has no Content-Length", async () => {
+    let pulled = 0;
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          if (pulled === 1000) return controller.close();
+          pulled++;
+          controller.enqueue(new Uint8Array(10));
+        },
+      },
+      { highWaterMark: 0 }
+    );
+    const request = new Request("http://localhost:3000/api/test", {
+      method: "POST",
+      body,
+      duplex: "half",
+    } as RequestInit);
+    const result = await readJsonBody(request, 100);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.response.status).toBe(413);
+    expect(pulled).toBe(11);
+  });
 });

@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/backend/auth/auth";
-import { rejectUntrustedOrigin } from "@/backend/security/request";
+import { readLimitedBytes, rejectUntrustedOrigin } from "@/backend/security/request";
 import { saveBoardSchema } from "@/shared/validation/board";
 import { loadBoard, saveBackground, saveBoard } from "@/backend/services/board";
 import { canEditBoard } from "@/backend/services/access";
@@ -40,25 +40,6 @@ async function editorRoom(context: Context): Promise<string | Response> {
   return roomId;
 }
 
-// Reads the body, giving up as soon as it grows past the limit.
-async function readLimitedText(request: Request): Promise<string | null> {
-  const reader = request.body?.getReader();
-  if (!reader) return "";
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > MAX_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
-
 export async function GET(request: Request, context: Context) {
   try {
     const roomId = await memberRoom(context);
@@ -88,12 +69,12 @@ export async function PUT(request: Request, context: Context) {
     const roomId = await editorRoom(context);
     if (roomId instanceof Response) return roomId;
 
-    const text = await readLimitedText(request);
-    if (text === null) return fail(413, "The board is too large to save.");
+    const bytes = await readLimitedBytes(request, MAX_BYTES);
+    if (bytes === null) return fail(413, "The board is too large to save.");
 
     let data: unknown;
     try {
-      data = JSON.parse(text);
+      data = JSON.parse(bytes.toString("utf8"));
     } catch {
       return fail(400, "Invalid request.");
     }
@@ -122,12 +103,12 @@ export async function PATCH(request: Request, context: Context) {
     const roomId = await editorRoom(context);
     if (roomId instanceof Response) return roomId;
 
-    const text = await readLimitedText(request);
-    if (text === null) return fail(413, "Invalid request.");
+    const bytes = await readLimitedBytes(request, MAX_BYTES);
+    if (bytes === null) return fail(413, "Invalid request.");
 
     let data: unknown;
     try {
-      data = JSON.parse(text);
+      data = JSON.parse(bytes.toString("utf8"));
     } catch {
       return fail(400, "Invalid request.");
     }
