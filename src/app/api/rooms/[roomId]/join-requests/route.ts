@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/backend/auth/auth";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 import { answerJoinRequest, listJoinRequests } from "@/backend/services/access";
 import { getWorkspaceRole } from "@/backend/services/invitations";
@@ -32,6 +33,12 @@ export async function POST(request: Request, context: Context) {
   if (blocked) return blocked;
   const roomId = await ownedRoom(context);
   if (roomId instanceof Response) return roomId;
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (session) {
+    const limited = await rateLimit(`join-req|${roomId}|${session.user.id}`, RATE_LIMITS.joinRequestDecision);
+    if (limited) return limited;
+  }
 
   const body = await readJsonBody(request);
   if (!body.ok) return body.response;

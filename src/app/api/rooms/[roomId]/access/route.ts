@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/backend/auth/auth";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 import { blockMember, setEveryoneCanEdit, setMemberCanEdit, unblockUser } from "@/backend/services/access";
 import { getWorkspaceRole } from "@/backend/services/invitations";
@@ -30,6 +31,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ro
     const role = await getWorkspaceRole(roomId, session.user.id);
     if (role === null) return fail(404, "Room not found.");
     if (role !== "owner") return fail(403, "Only the room owner can change access.");
+
+    const limited = await rateLimit(`room-access|${roomId}|${session.user.id}`, RATE_LIMITS.roomAccess);
+    if (limited) return limited;
 
     const body = await readJsonBody(request);
     if (!body.ok) return body.response;

@@ -1,5 +1,5 @@
 import { detectImageType, IMAGE_TYPES } from "@/shared/domain/image-type";
-import { rateLimit } from "@/backend/security/rate-limit";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readLimitedBytes } from "@/backend/security/request";
 import { loadFile, MAX_FILE_BYTES, sendMessage } from "@/backend/services/chat";
 import { chatMember, fail, type Context } from "@/backend/services/chat-access";
@@ -7,13 +7,23 @@ import { chatMember, fail, type Context } from "@/backend/services/chat-access";
 export async function POST(request: Request, context: Context) {
   const who = await chatMember(request, context);
   if (who instanceof Response) return who;
-  const limited = await rateLimit(`chat-file|${who.userId}`, 10);
+  const limited = await rateLimit(`chat-file|${who.userId}`, RATE_LIMITS.chatFile);
   if (limited) return limited;
   const name = (new URL(request.url).searchParams.get("name") ?? "").replace(/[\x00-\x1f/\\]/g, "").trim().slice(-120);
   const data = await readLimitedBytes(request, MAX_FILE_BYTES);
   if (data === null) return fail(413, "Files must be 2 MB or smaller.");
   if (!name || data.length === 0) return fail(400, "Choose a file that is not empty.");
-  await sendMessage(who.roomId, who.userId, name, who.conversation, { name, image: detectImageType(data) !== null, data });
+  const result = await sendMessage(who.roomId, who.userId, name, who.conversation, {
+    name,
+    image: detectImageType(data) !== null,
+    data,
+  });
+  if (!result.ok) {
+    if (result.reason === "quota_exceeded") {
+      return fail(413, "This workspace has reached its file storage limit.");
+    }
+    return fail(404, "Room not found.");
+  }
   return new Response(null, { status: 201 });
 }
 

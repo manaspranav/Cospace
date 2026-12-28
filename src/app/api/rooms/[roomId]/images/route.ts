@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
 import { auth } from "@/backend/auth/auth";
 import { detectImageType, MAX_IMAGE_BYTES } from "@/shared/domain/image-type";
-import { rateLimit } from "@/backend/security/rate-limit";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readLimitedBytes, rejectUntrustedOrigin } from "@/backend/security/request";
 import { canEditBoard } from "@/backend/services/access";
 import { getWorkspaceRole } from "@/backend/services/invitations";
-import { saveImage } from "@/backend/services/storage";
+import { saveBoardImage } from "@/backend/services/storage";
 
 type Context = { params: Promise<{ roomId: string }> };
 
@@ -30,7 +30,7 @@ export async function POST(request: Request, { params }: Context) {
       return fail(403, "You can view this board but not edit it.");
     }
 
-    const limited = await rateLimit(`upload-image|${session.user.id}`, 20);
+    const limited = await rateLimit(`upload-image|${session.user.id}`, RATE_LIMITS.uploadImage);
     if (limited) return limited;
 
     const bytes = await readLimitedBytes(request, MAX_IMAGE_BYTES);
@@ -39,8 +39,14 @@ export async function POST(request: Request, { params }: Context) {
     const extension = detectImageType(bytes);
     if (!extension) return fail(415, "Only PNG, JPEG, GIF and WebP images are allowed.");
 
-    const imageId = await saveImage(roomId, bytes, extension);
-    return Response.json({ imageId }, { status: 201 });
+    const result = await saveBoardImage(roomId, session.user.id, bytes, extension);
+    if (!result.ok) {
+      if (result.reason === "quota_exceeded") {
+        return fail(413, "This workspace has reached its image storage limit.");
+      }
+      return fail(404, "Room not found.");
+    }
+    return Response.json({ imageId: result.imageId }, { status: 201 });
   } catch (error) {
     console.error("[images] upload failed", error);
     return fail(500, "Could not upload the image.");

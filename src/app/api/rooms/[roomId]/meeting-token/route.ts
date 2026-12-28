@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { auth } from "@/backend/auth/auth";
 import { canEditBoard } from "@/backend/services/access";
-import { rateLimit } from "@/backend/security/rate-limit";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/backend/security/request";
 import { getWorkspaceRole } from "@/backend/services/invitations";
 import { enterMeeting, replyToMeeting } from "@/backend/services/meeting-state";
@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ roo
       return fail(404, "Room not found.");
     }
 
-    const limited = await rateLimit(`meeting-token|${session.user.id}`, 20);
+    const limited = await rateLimit(`meeting-token|${session.user.id}`, RATE_LIMITS.meetingToken);
     if (limited) return limited;
 
     const pass = await createMeetingToken(roomId, session.user.id, session.user.name, await canEditBoard(roomId, session.user.id));

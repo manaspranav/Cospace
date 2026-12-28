@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/backend/auth/auth";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/backend/security/request";
 import { getWorkspaceRole } from "@/backend/services/invitations";
 import { endMeeting } from "@/backend/services/meeting";
@@ -26,6 +27,12 @@ async function change(request: Request, { params }: Context, archived: boolean) 
     if (archived && (await getWorkspaceRole(roomId, session.user.id)) === "member") {
       return Response.json({ error: "Only the room owner can archive it." }, { status: 403 });
     }
+
+    const limited = await rateLimit(
+      `${archived ? "room-archive" : "room-restore"}|${roomId}|${session.user.id}`,
+      archived ? RATE_LIMITS.roomArchive : RATE_LIMITS.roomRestore
+    );
+    if (limited) return limited;
 
     // The database only changes the room if this user owns it.
     if (!(await setWorkspaceArchived(roomId, session.user.id, archived))) return notFound();

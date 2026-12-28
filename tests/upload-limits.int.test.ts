@@ -10,7 +10,10 @@ import { createUser, createWorkspace, deleteUsers } from "./helpers/db";
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/backend/auth/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
 // Keep image uploads off the disk during tests.
-vi.mock("@/backend/services/storage", () => ({ saveImage: vi.fn(async () => "test-image") }));
+vi.mock("@/backend/services/storage", () => ({
+  saveImage: vi.fn(async () => "test-image"),
+  saveBoardImage: vi.fn(async () => ({ ok: true, imageId: "test-image" })),
+}));
 
 const getSession = vi.mocked(auth.api.getSession);
 let owner: string;
@@ -58,6 +61,17 @@ async function storedFiles(): Promise<number> {
   return rows[0].n;
 }
 
+async function deleteOwnedRateLimits() {
+  await pool.query(`DELETE FROM "rateLimit" WHERE key = ANY($1::text[])`, [
+    [
+      `api|chat-file|${owner}`,
+      `api|chat-file|${outsider}`,
+      `api|upload-image|${owner}`,
+      `api|upload-image|${outsider}`,
+    ],
+  ]);
+}
+
 beforeAll(async () => {
   owner = await createUser("owner");
   outsider = await createUser("outsider");
@@ -65,6 +79,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await deleteOwnedRateLimits();
   await deleteUsers([owner, outsider]);
   await pool.end();
 });
@@ -72,7 +87,7 @@ afterAll(async () => {
 beforeEach(async () => {
   vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
   await pool.query("DELETE FROM chat_message WHERE workspace_id = $1", [roomId]);
-  await pool.query('DELETE FROM "rateLimit"');
+  await deleteOwnedRateLimits();
   loginAs(owner);
 });
 

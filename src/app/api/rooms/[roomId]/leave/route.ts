@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/backend/auth/auth";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/backend/security/request";
 import { disconnectFromMeeting } from "@/backend/services/meeting";
 import { leaveWorkspace } from "@/backend/services/workspaces";
@@ -24,6 +25,9 @@ export async function DELETE(
   }
 
   try {
+    const limited = await rateLimit(`room-leave|${roomId}|${session.user.id}`, RATE_LIMITS.roomLeave);
+    if (limited) return limited;
+
     const result = await leaveWorkspace(roomId, session.user.id);
 
     if (result === "owner") {

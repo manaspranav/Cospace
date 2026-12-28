@@ -6,6 +6,7 @@ import {
   setMemberReaction,
 } from "@/backend/repositories/presence";
 import { findEmoji } from "@/shared/domain/reactions";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 import { getWorkspaceRole } from "@/backend/services/invitations";
 
@@ -37,6 +38,9 @@ export async function POST(request: Request, context: Context) {
     const who = await member(request, context);
     if (who instanceof Response) return who;
 
+    const limited = await rateLimit(`presence|${who.roomId}|${who.userId}`, RATE_LIMITS.presencePing);
+    if (limited) return limited;
+
     const online = await recordPresenceAndListOnline(who.roomId, who.userId);
     return Response.json({ online }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
@@ -50,6 +54,9 @@ export async function PUT(request: Request, context: Context) {
   try {
     const who = await member(request, context);
     if (who instanceof Response) return who;
+
+    const limited = await rateLimit(`reaction|${who.roomId}|${who.userId}`, RATE_LIMITS.presenceReaction);
+    if (limited) return limited;
 
     const body = await readJsonBody(request);
     if (!body.ok) return body.response;

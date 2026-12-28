@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { auth } from "@/backend/auth/auth";
 import { createRoomWithOwner } from "@/backend/repositories/rooms";
 import { createRoomSchema } from "@/shared/validation/rooms";
-import { rateLimit } from "@/backend/security/rate-limit";
+import { rateLimit, RATE_LIMITS } from "@/backend/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 
 export async function POST(request: Request) {
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const limited = await rateLimit(`create-room|${session.user.id}`, 10);
+  const limited = await rateLimit(`create-room|${session.user.id}`, RATE_LIMITS.createRoom);
   if (limited) return limited;
 
   const body = await readJsonBody(request);

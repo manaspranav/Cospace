@@ -1,7 +1,12 @@
+import { getWorkspaceChatQuotaBytes } from "@/backend/config/env";
 import { pool } from "@/backend/db/pool";
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
 export const GENERAL = "general";
+
+export type SendMessageResult =
+  | { ok: true }
+  | { ok: false; reason: "quota_exceeded" | "workspace_missing"; usedBytes?: number; quotaBytes?: number };
 
 // Both people get the same key, and it is always built here, never by the browser.
 export const directKey = (a: string, b: string) => `dm:${[a, b].sort().join(":")}`;
@@ -51,14 +56,62 @@ export async function listChats(roomId: string, userId: string) {
 }
 
 export async function sendMessage(
-  roomId: string, userId: string, body: string, conversation = GENERAL,
+  roomId: string,
+  userId: string,
+  body: string,
+  conversation = GENERAL,
   file?: { name: string; image: boolean; data: Buffer }
-) {
-  await pool.query(
-    `INSERT INTO chat_message (workspace_id, sender_id, body, conversation, file_name, file_image, file_data)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [roomId, userId, body, conversation, file?.name ?? null, file?.image ?? false, file?.data ?? null]
-  );
+): Promise<SendMessageResult> {
+  if (!file) {
+    await pool.query(
+      `INSERT INTO chat_message (workspace_id, sender_id, body, conversation, file_name, file_image, file_data)
+       VALUES ($1, $2, $3, $4, NULL, false, NULL)`,
+      [roomId, userId, body, conversation]
+    );
+    return { ok: true };
+  }
+
+  const quotaBytes = getWorkspaceChatQuotaBytes();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    // Serialize concurrent uploads for the same workspace on its parent row so
+    // two simultaneous requests can never both pass the quota check.
+    const { rowCount } = await client.query(
+      "SELECT 1 FROM workspace WHERE id = $1 FOR UPDATE",
+      [roomId]
+    );
+    if (rowCount === 0) {
+      await client.query("ROLLBACK");
+      return { ok: false, reason: "workspace_missing" };
+    }
+
+    const { rows } = await client.query(
+      `SELECT COALESCE(sum(octet_length(file_data)), 0)::bigint AS used
+       FROM chat_message
+       WHERE workspace_id = $1 AND file_data IS NOT NULL`,
+      [roomId]
+    );
+    const usedBytes = Number(rows[0].used);
+    if (usedBytes + file.data.length > quotaBytes) {
+      await client.query("ROLLBACK");
+      return { ok: false, reason: "quota_exceeded", usedBytes, quotaBytes };
+    }
+
+    await client.query(
+      `INSERT INTO chat_message (workspace_id, sender_id, body, conversation, file_name, file_image, file_data)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [roomId, userId, body, conversation, file.name, file.image, file.data]
+    );
+    await client.query("COMMIT");
+    return { ok: true };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 // Only from the team chat or a direct chat this person is part of.
