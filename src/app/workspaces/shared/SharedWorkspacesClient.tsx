@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -10,11 +10,11 @@ import {
   DoorOpen,
   ExternalLink,
   LogOut,
-  MoreVertical,
   Users,
   X,
 } from "lucide-react";
 import ButtonLink from "@/frontend/components/ButtonLink";
+import CardActionMenu from "@/frontend/components/CardActionMenu";
 import ConfirmDialog from "@/frontend/components/ConfirmDialog";
 import { formatActivityLabel, formatCreatedLabel } from "@/frontend/lib/format-time";
 import { leaveRoom } from "@/frontend/services/rooms";
@@ -37,27 +37,9 @@ function SharedWorkspaceRow({
   workspace: SharedWorkspaceItem;
   onLeft: (workspace: SharedWorkspaceItem) => void;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [askingLeave, setAskingLeave] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
 
   async function handleLeave() {
     if (busy) return;
@@ -143,33 +125,18 @@ function SharedWorkspaceRow({
           />
         </span>
 
-        <div ref={menuRef} className="relative">
-          <button
-            type="button"
-            aria-label={`Actions for ${workspace.name}`}
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-            disabled={busy}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setMenuOpen((v) => !v);
-            }}
-            className="grid h-8 w-8 place-items-center rounded-xl border border-[#E8E0EF] bg-white text-[#756B80] transition-colors hover:bg-[#EEE7F6] hover:text-[#292333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D4B83] disabled:opacity-50"
-          >
-            <MoreVertical className="h-4 w-4" aria-hidden="true" />
-          </button>
-
-          {menuOpen && (
-            <div
-              role="menu"
-              onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-10 z-30 w-56 overflow-hidden rounded-xl border border-[#E8E0EF] bg-white p-1.5 shadow-[0_16px_38px_-10px_rgba(41,35,51,0.24)]"
-            >
+        <CardActionMenu
+          label={`Actions for ${workspace.name}`}
+          widthClass="w-56"
+          disabled={busy}
+          buttonClassName="grid h-8 w-8 place-items-center rounded-xl border border-[#E8E0EF] bg-white text-[#756B80] transition-colors hover:bg-[#EEE7F6] hover:text-[#292333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D4B83] disabled:opacity-50"
+        >
+          {(close) => (
+            <>
               <Link
                 href={`/room/${workspace.id}`}
                 role="menuitem"
-                onClick={() => setMenuOpen(false)}
+                onClick={close}
                 className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#292333] transition-colors hover:bg-[#EEE7F6]"
               >
                 <ExternalLink className="h-3.5 w-3.5 text-[#6D4B83]" aria-hidden="true" />
@@ -180,9 +147,8 @@ function SharedWorkspaceRow({
                 type="button"
                 role="menuitem"
                 disabled={busy}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMenuOpen(false);
+                onClick={() => {
+                  close();
                   setAskingLeave(true);
                 }}
                 className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#943449] transition-colors hover:bg-[#FBF1F3]"
@@ -190,9 +156,9 @@ function SharedWorkspaceRow({
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 Remove from My Workspaces
               </button>
-            </div>
+            </>
           )}
-        </div>
+        </CardActionMenu>
       </div>
 
       {askingLeave && (

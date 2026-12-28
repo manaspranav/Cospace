@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { archiveRoom, leaveRoom } from "@/frontend/services/rooms";
 import {
@@ -9,7 +9,6 @@ import {
   Clock,
   ExternalLink,
   LogOut,
-  MoreVertical,
   Trash2,
   Users,
 } from "lucide-react";
@@ -17,6 +16,7 @@ import {
   formatActivityLabel,
   formatCreatedLabel,
 } from "@/frontend/lib/format-time";
+import CardActionMenu from "./CardActionMenu";
 import ConfirmDialog from "./ConfirmDialog";
 import DeleteWorkspaceDialog from "./DeleteWorkspaceDialog";
 import WorkspaceCover from "./WorkspaceCover";
@@ -44,30 +44,12 @@ export default function WorkspaceCard({
   onRemoved?: (id: string, reason: "archived" | "deleted" | "left") => void;
 }) {
   const isOwner = workspace.role === "owner";
-  const [menuOpen, setMenuOpen] = useState(false);
   const [askingArchive, setAskingArchive] = useState(false);
   const [askingDelete, setAskingDelete] = useState(false);
   const [askingLeave, setAskingLeave] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [removed, setRemoved] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
 
   async function handleArchive() {
     setBusy(true);
@@ -159,92 +141,76 @@ export default function WorkspaceCard({
       />
 
       {/* Three-dot action menu floating above stretched link */}
-      <div ref={menuRef} className="absolute right-3 top-3 z-20">
-        <button
-          type="button"
-          aria-label={`Actions for ${workspace.name}`}
-          aria-expanded={menuOpen}
-          aria-haspopup="menu"
+      <div className="absolute right-3 top-3 z-20">
+        <CardActionMenu
+          label={`Actions for ${workspace.name}`}
+          widthClass={isOwner ? "w-48" : "w-56"}
           disabled={busy}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setMenuOpen((v) => !v);
-          }}
-          className="grid h-8 w-8 place-items-center rounded-xl bg-white/90 text-[#292333] shadow-[0_2px_8px_rgba(41,35,51,0.14)] backdrop-blur-sm transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D4B83]"
+          buttonClassName="grid h-8 w-8 place-items-center rounded-xl bg-white/90 text-[#292333] shadow-[0_2px_8px_rgba(41,35,51,0.14)] backdrop-blur-sm transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D4B83] disabled:opacity-50"
         >
-          <MoreVertical className="h-4 w-4" aria-hidden="true" />
-        </button>
+          {(close) => (
+            <>
+              <Link
+                href={`/room/${workspace.id}`}
+                role="menuitem"
+                onClick={close}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#292333] transition-colors hover:bg-[#EEE7F6]"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-[#6D4B83]" aria-hidden="true" />
+                Open Workspace
+              </Link>
 
-        {menuOpen && (
-          <div
-            role="menu"
-            onClick={(e) => e.stopPropagation()}
-            className="absolute right-0 top-10 z-30 w-48 overflow-hidden rounded-xl border border-[#E8E0EF] bg-white p-1.5 shadow-[0_16px_38px_-10px_rgba(41,35,51,0.24)]"
-          >
-            <Link
-              href={`/room/${workspace.id}`}
-              role="menuitem"
-              onClick={() => setMenuOpen(false)}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#292333] transition-colors hover:bg-[#EEE7F6]"
-            >
-              <ExternalLink className="h-3.5 w-3.5 text-[#6D4B83]" aria-hidden="true" />
-              Open Workspace
-            </Link>
-
-            {isOwner ? (
-              <>
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={busy}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuOpen(false);
-                    setAskingArchive(true);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#292333] transition-colors hover:bg-[#EEE7F6]"
-                >
-                  <Archive className="h-3.5 w-3.5 text-[#6D4B83]" aria-hidden="true" />
-                  Archive Workspace
-                </button>
-                <div className="my-1 border-t border-[#E8E0EF]" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={busy}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuOpen(false);
-                    setAskingDelete(true);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#943449] transition-colors hover:bg-[#FBF1F3]"
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Delete Workspace
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="my-1 border-t border-[#E8E0EF]" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={busy}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuOpen(false);
-                    setAskingLeave(true);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#943449] transition-colors hover:bg-[#FBF1F3]"
-                >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  Remove from My Workspaces
-                </button>
-              </>
-            )}
-          </div>
-        )}
+              {isOwner ? (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={busy}
+                    onClick={() => {
+                      close();
+                      setAskingArchive(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#292333] transition-colors hover:bg-[#EEE7F6]"
+                  >
+                    <Archive className="h-3.5 w-3.5 text-[#6D4B83]" aria-hidden="true" />
+                    Archive Workspace
+                  </button>
+                  <div className="my-1 border-t border-[#E8E0EF]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={busy}
+                    onClick={() => {
+                      close();
+                      setAskingDelete(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#943449] transition-colors hover:bg-[#FBF1F3]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Delete Workspace
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="my-1 border-t border-[#E8E0EF]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={busy}
+                    onClick={() => {
+                      close();
+                      setAskingLeave(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#943449] transition-colors hover:bg-[#FBF1F3]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    Remove from My Workspaces
+                  </button>
+                </>
+              )}
+            </>
+          )}
+        </CardActionMenu>
       </div>
 
       {/* Card body */}
