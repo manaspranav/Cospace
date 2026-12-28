@@ -51,6 +51,16 @@ function imagePath(rId: string, imgId: string) {
   return path.resolve(process.cwd(), "uploads", rId, imgId);
 }
 
+async function deleteOwnedRateLimits(ids: string[]) {
+  if (ids.length === 0) return;
+  await pool.query(
+    `DELETE FROM "rateLimit"
+     WHERE key LIKE 'api|%'
+       AND split_part(key, '|', array_length(string_to_array(key, '|'), 1)) = ANY($1::text[])`,
+    [ids]
+  );
+}
+
 beforeAll(async () => {
   owner = await createUser("m3-owner");
   member = await createUser("m3-member");
@@ -68,7 +78,7 @@ beforeEach(async () => {
      VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING`,
     [roomId, member]
   );
-  await pool.query(`DELETE FROM "rateLimit" WHERE key LIKE 'api|%'`);
+  await deleteOwnedRateLimits(userIds);
   loginAs(owner);
 });
 
@@ -76,7 +86,7 @@ afterAll(async () => {
   for (const rId of roomIds) {
     await deleteWorkspace(rId, owner).catch(() => {});
   }
-  await pool.query(`DELETE FROM "rateLimit" WHERE key LIKE 'api|%'`);
+  await deleteOwnedRateLimits(userIds);
   await deleteUsers(userIds);
   await pool.end();
 });
