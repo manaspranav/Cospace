@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { RotateCcw, X } from "lucide-react";
 import { boundsOf } from "@/frontend/lib/board-geometry";
+import { fetchBoardDeletions } from "@/frontend/services/board";
 import type { BoardElement } from "@/shared/validation/board";
 import Shape from "./Shape";
 
@@ -24,7 +25,7 @@ export default function DeletedPanel({
   useEffect(() => {
     let stopped = false;
     async function load() {
-      const res = await fetch(`/api/rooms/${roomId}/deleted`).catch(() => null);
+      const res = await fetchBoardDeletions(roomId).catch(() => null);
       if (res?.ok && !stopped) setItems((await res.json()).deleted);
     }
     load();

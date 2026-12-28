@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Pencil } from "lucide-react";
+import { renameRoom } from "@/frontend/services/rooms";
 
 export default function RenameRoom({
   roomId,
@@ -29,11 +30,7 @@ export default function RenameRoom({
     setError("");
     setSaving(true);
     try {
-      const res = await fetch(`/api/rooms/${roomId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomName: name }),
-      });
+      const res = await renameRoom(roomId, name);
       const data = await res.json();
       if (res.ok) {
         setOpen(false);

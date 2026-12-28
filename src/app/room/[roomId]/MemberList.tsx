@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, Ellipsis, Eye, Pencil, UserMinus } from "lucide-react";
 import ConfirmDialog from "@/frontend/components/ConfirmDialog";
+import { callRoomSubpath } from "@/frontend/services/rooms";
 
 type Member = { userId: string; name: string; role: string };
 type Question = { title: string; text: string; action: string; run: () => void };
@@ -38,7 +39,7 @@ export default function MemberList({
     setMenu("");
     setBusy(true);
     try {
-      const res = await fetch(`/api/rooms/${roomId}/${path}`, init);
+      const res = await callRoomSubpath(roomId, path, init);
       setMessage(res.ok ? done : "That change did not save. Please try again.");
       if (res.ok) router.refresh();
     } catch {

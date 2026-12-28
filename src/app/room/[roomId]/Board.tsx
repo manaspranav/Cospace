@@ -10,6 +10,12 @@ import { inLayerOrder, topLayer } from "@/shared/domain/board-layers";
 import { mergeChanges } from "@/frontend/lib/board-merge";
 import type { ShapeName } from "@/frontend/lib/board-shapes";
 import { MAX_IMAGE_BYTES } from "@/shared/domain/image-type";
+import {
+  fetchBoardSince,
+  saveBoardBackground,
+  saveBoardElements,
+  uploadBoardImage,
+} from "@/frontend/services/board";
 import type { BoardElement, ChartElement } from "@/shared/validation/board";
 import ChartEditor, { type ChartDraft } from "./editor/ChartEditor";
 import EditorTag from "./editor/EditorTag";
@@ -100,9 +106,7 @@ export default function Board({
   // Fetches the server's board and combines it with anything not yet saved.
   const pull = useCallback(
     async (duringSave: boolean) => {
-      const res = await fetch(`/api/rooms/${roomId}/board?since=${version.current}`, {
-        cache: "no-store",
-      });
+      const res = await fetchBoardSince(roomId, version.current);
       if (res.status === 401 || res.status === 404) {
         setLost(true);
         setStatus("You no longer have access to this board. Reload the page.");
@@ -185,11 +189,7 @@ export default function Board({
       while (saved.current !== latest.current) {
         setStatus("Saving...");
         const sending = latest.current;
-        const res = await fetch(`/api/rooms/${roomId}/board`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ elements: sending, version: version.current }),
-        });
+        const res = await saveBoardElements(roomId, sending, version.current);
         const data = await res.json();
         // Someone saved first: combine their changes with ours and try again.
         if (res.status === 409 && conflicts++ < 5 && (await pull(true))) continue;
@@ -241,11 +241,7 @@ export default function Board({
     const before = background;
     setBackground(next);
     try {
-      const res = await fetch(`/api/rooms/${roomId}/board`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ background: next }),
-      });
+      const res = await saveBoardBackground(roomId, next);
       if (!res.ok) throw new Error();
     } catch {
       setBackground(before);
@@ -356,7 +352,7 @@ export default function Board({
     setStatus("Uploading image...");
     try {
       const picture = await createImageBitmap(file);
-      const res = await fetch(`/api/rooms/${roomId}/images`, { method: "POST", body: file });
+      const res = await uploadBoardImage(roomId, file);
       const data = await res.json();
       if (!res.ok) return setStatus(data.error ?? "Could not upload the image.");
 

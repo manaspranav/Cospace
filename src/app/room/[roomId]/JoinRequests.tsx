@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  fetchJoinRequests,
+  respondToJoinRequest,
+} from "@/frontend/services/rooms";
 
 type Person = { userId: string; name: string; email: string };
 
@@ -11,13 +15,11 @@ export default function JoinRequests({ roomId }: { roomId: string }) {
   const [people, setPeople] = useState<Person[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const url = `/api/rooms/${roomId}/join-requests`;
-
   useEffect(() => {
     let stopped = false;
     async function check() {
       try {
-        const res = await fetch(url);
+        const res = await fetchJoinRequests(roomId);
         if (res.ok && !stopped) setPeople((await res.json()).requests);
       } catch {
         // Offline for a moment: the next check will try again.
@@ -29,17 +31,13 @@ export default function JoinRequests({ roomId }: { roomId: string }) {
       stopped = true;
       clearInterval(timer);
     };
-  }, [url]);
+  }, [roomId]);
 
   async function answer(userId: string, admit: boolean) {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, admit }),
-      });
+      const res = await respondToJoinRequest(roomId, userId, admit);
       if (res.ok || res.status === 404) {
         setPeople((list) => list.filter((p) => p.userId !== userId));
         router.refresh();

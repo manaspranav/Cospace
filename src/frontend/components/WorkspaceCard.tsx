@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { archiveRoom } from "@/frontend/services/rooms";
 import {
   Archive,
   ArrowRight,
@@ -70,9 +71,7 @@ export default function WorkspaceCard({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await fetch(`/api/rooms/${workspace.id}/archive`, {
-        method: "POST",
-      });
+      const res = await archiveRoom(workspace.id);
       if (res.ok) {
         if (onRemoved) {
           onRemoved(workspace.id, "archived");

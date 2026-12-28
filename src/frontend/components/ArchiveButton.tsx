@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, RotateCcw } from "lucide-react";
+import { archiveRoom, restoreRoom } from "@/frontend/services/rooms";
 import ConfirmDialog from "./ConfirmDialog";
 
 // Archives an active room, or restores an archived one.
@@ -22,9 +23,9 @@ export default function ArchiveButton({
     setError("");
     setBusy(true);
     try {
-      const res = await fetch(`/api/rooms/${roomId}/archive`, {
-        method: archived ? "DELETE" : "POST",
-      });
+      const res = archived
+        ? await restoreRoom(roomId)
+        : await archiveRoom(roomId);
       if (res.ok) {
         if (!archived) router.push("/workspaces");
         router.refresh();

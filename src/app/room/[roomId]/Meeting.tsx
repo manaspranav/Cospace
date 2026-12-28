@@ -11,6 +11,13 @@ import {
   useTracks,
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
+import {
+  declineMeeting,
+  fetchMeetingState,
+  pingMeeting,
+  requestMeetingToken,
+  sendReaction,
+} from "@/frontend/services/meeting";
 import { Track } from "livekit-client";
 import {
   Eye,
@@ -285,11 +292,7 @@ function CallBar({
   function react(reaction: string) {
     setReacting(false);
     run(
-      fetch(`/api/rooms/${roomId}/presence`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reaction }),
-      }).then((res) => {
+      sendReaction(roomId, reaction).then((res) => {
         if (!res.ok) throw new Error();
       }),
       "Could not send the reaction."
@@ -408,11 +411,10 @@ export default function Meeting({ roomId }: { roomId: string }) {
   // Watches for a meeting, and reports that we are still in it.
   useEffect(() => {
     let stopped = false;
-    const url = `/api/rooms/${roomId}/meeting`;
     async function check() {
       try {
-        if (inCall) await fetch(url, { method: "POST" });
-        const res = await fetch(url);
+        if (inCall) await pingMeeting(roomId);
+        const res = await fetchMeetingState(roomId);
         if (res.ok && !stopped) setStatus(await res.json());
       } catch {
         // Offline for a moment: the next check will try again.
@@ -440,9 +442,7 @@ export default function Meeting({ roomId }: { roomId: string }) {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/rooms/${roomId}/meeting-token`, {
-        method: "POST",
-      });
+      const res = await requestMeetingToken(roomId);
       const data = await res.json();
       if (res.ok) setPass(data);
       else setError(data.error ?? "Could not join the meeting.");
@@ -541,7 +541,7 @@ export default function Meeting({ roomId }: { roomId: string }) {
               type="button"
               onClick={() => {
                 setDismissed(status?.startedAt ?? "");
-                fetch(`/api/rooms/${roomId}/meeting`, { method: "PUT" }).catch(
+                declineMeeting(roomId).catch(
                   () => {}
                 );
               }}

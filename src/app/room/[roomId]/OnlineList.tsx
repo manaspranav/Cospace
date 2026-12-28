@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import EmojiPicker from "./EmojiPicker";
 import { findEmoji, QUICK } from "@/shared/domain/reactions";
+import { pingPresence, sendReaction } from "@/frontend/services/meeting";
 
 type Person = { userId: string; name: string; reaction: string | null; reactedAt: string | null };
 type Toast = { key: string; name: string; emoji: string };
@@ -59,7 +60,7 @@ export default function OnlineList({ roomId }: { roomId: string }) {
     async function checkIn() {
       if (document.hidden) return;
       try {
-        const res = await fetch(`/api/rooms/${roomId}/presence`, { method: "POST" });
+        const res = await pingPresence(roomId);
         // The room was archived, or this person lost access: reload to show that.
         if (res.status === 404 && !stopped) router.refresh();
         const data = res.ok ? await res.json() : { online: [] };
@@ -85,11 +86,7 @@ export default function OnlineList({ roomId }: { roomId: string }) {
   async function react(reaction: string) {
     setError("");
     try {
-      const res = await fetch(`/api/rooms/${roomId}/presence`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reaction }),
-      });
+      const res = await sendReaction(roomId, reaction);
       if (res.ok) setRefresh((count) => count + 1);
       else setError("Could not send the reaction.");
     } catch {

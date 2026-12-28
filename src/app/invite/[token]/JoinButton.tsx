@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle } from "lucide-react";
+import { acceptInvitation } from "@/frontend/services/invitations";
 
 export default function JoinButton({ token }: { token: string }) {
   const router = useRouter();
@@ -14,11 +15,7 @@ export default function JoinButton({ token }: { token: string }) {
     setJoining(true);
 
     try {
-      const res = await fetch("/api/invitations/accept", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
-      });
+      const res = await acceptInvitation(token);
 
       // The session ended after the page loaded: log in, then come back.
       if (res.status === 401) {

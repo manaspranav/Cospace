@@ -20,6 +20,12 @@ import type {
   PrivateChatItem,
   TeamChatItem,
 } from "@/shared/domain/messaging-overview";
+import {
+  fetchChatThread,
+  markChatThreadRead,
+  sendChatMessage,
+  uploadChatAttachment,
+} from "@/frontend/services/chat";
 import EmojiPicker from "@/app/room/[roomId]/EmojiPicker";
 
 type Message = {
@@ -140,7 +146,6 @@ export default function MessagesClient({
 
   const base = activeRoomId ? `/api/rooms/${activeRoomId}/chat` : "";
   const query = activePeer ? `?with=${encodeURIComponent(activePeer)}` : "";
-  const threadUrl = base + query;
 
   // Keep left-panel previews and unread counts fresh from active thread responses.
   const applyLiveSummary = useCallback(
@@ -199,8 +204,10 @@ export default function MessagesClient({
   );
 
   const loadThread = useCallback(async () => {
-    if (!threadUrl || !activeRoomId) return;
-    const res = await fetch(threadUrl, { cache: "no-store" }).catch(() => null);
+    if (!activeRoomId) return;
+    const res = await fetchChatThread(activeRoomId, activePeer, {
+      cache: "no-store",
+    }).catch(() => null);
     if (!res?.ok) {
       setLoadingThread(false);
       return;
@@ -209,17 +216,17 @@ export default function MessagesClient({
     setMessages(payload.messages);
     setLoadingThread(false);
     applyLiveSummary(activeRoomId, activePeer, payload.chats);
-  }, [threadUrl, activeRoomId, activePeer, applyLiveSummary]);
+  }, [activeRoomId, activePeer, applyLiveSummary]);
 
   useEffect(() => {
-    if (!threadUrl) return;
+    if (!activeRoomId) return;
     const first = setTimeout(loadThread, 0);
     const timer = setInterval(loadThread, 3000);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
     };
-  }, [threadUrl, loadThread]);
+  }, [activeRoomId, activePeer, loadThread]);
 
   // Mark active conversation read when new unread messages arrive.
   const activeLastId = messages.at(-1)?.id;
@@ -231,16 +238,15 @@ export default function MessagesClient({
         )?.unread ?? 0);
 
   useEffect(() => {
-    if (!threadUrl) return;
+    if (!activeRoomId) return;
     end.current?.scrollIntoView({ block: "end" });
     if (activeLastId && activeUnread > 0) {
-      fetch(threadUrl, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lastId: activeLastId }),
-      }).then(loadThread, () => {});
+      markChatThreadRead(activeRoomId, activeLastId, activePeer).then(
+        loadThread,
+        () => {}
+      );
     }
-  }, [activeLastId, activeUnread, threadUrl, loadThread]);
+  }, [activeLastId, activeUnread, activeRoomId, activePeer, loadThread]);
 
   const totalTeamUnread = useMemo(
     () => teamChats.reduce((sum, c) => sum + c.unread, 0),
@@ -300,13 +306,11 @@ export default function MessagesClient({
 
   async function send() {
     const body = draft.trim();
-    if (!body || !threadUrl || sending) return;
+    if (!body || !activeRoomId || sending) return;
     setSending(true);
-    const res = await fetch(threadUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body }),
-    }).catch(() => null);
+    const res = await sendChatMessage(activeRoomId, { body }, activePeer).catch(
+      () => null
+    );
     if (res?.ok) {
       setDraft("");
       setError("");
@@ -318,16 +322,15 @@ export default function MessagesClient({
   }
 
   async function shareFile(file: File | undefined) {
-    if (!file || !base || sending) return;
+    if (!file || !activeRoomId || sending) return;
     if (file.size > 2 * 1024 * 1024) {
       return setError("Files must be 2 MB or smaller.");
     }
     setSending(true);
     setError("");
-    const res = await fetch(
-      `${base}/file${query ? `${query}&` : "?"}name=${encodeURIComponent(file.name)}`,
-      { method: "POST", body: file }
-    ).catch(() => null);
+    const res = await uploadChatAttachment(activeRoomId, file, activePeer).catch(
+      () => null
+    );
     if (res?.ok) await loadThread();
     else {
       setError(

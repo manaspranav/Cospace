@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Clock, XCircle } from "lucide-react";
 import AmbientBackground from "@/frontend/components/AmbientBackground";
+import { fetchMyJoinRequestStatus } from "@/frontend/services/rooms";
 
 export default function WaitingPage() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -14,7 +15,7 @@ export default function WaitingPage() {
   useEffect(() => {
     const timer = setInterval(async () => {
       try {
-        const res = await fetch(`/api/rooms/${roomId}/join-requests/me`);
+        const res = await fetchMyJoinRequestStatus(roomId);
         if (!res.ok) return;
         const { status } = await res.json();
         if (status === "member") router.replace(`/room/${roomId}`);

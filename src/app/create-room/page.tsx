@@ -7,6 +7,7 @@ import type { FormEvent } from "react";
 import { AlertCircle, Globe, Lock, Plus } from "lucide-react";
 import AppShell from "@/frontend/components/AppShell";
 import { authClient } from "@/frontend/auth/auth-client";
+import { createRoom } from "@/frontend/services/rooms";
 
 type FormErrors = {
   roomName?: string;
@@ -53,11 +54,7 @@ export default function CreateRoomPage() {
 
     let roomId: string;
     try {
-      const res = await fetch("/api/rooms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomName: trimmedRoom, visibility }),
-      });
+      const res = await createRoom(trimmedRoom, visibility);
 
       if (res.status === 401) {
         router.push("/login");

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Trash2, X } from "lucide-react";
+import { deleteRoom } from "@/frontend/services/rooms";
 
 export default function DeleteWorkspaceDialog({
   roomId,
@@ -34,11 +35,7 @@ export default function DeleteWorkspaceDialog({
     setError("");
 
     try {
-      const res = await fetch(`/api/rooms/${roomId}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirmName: typed.trim() }),
-      });
+      const res = await deleteRoom(roomId, typed.trim());
 
       if (res.status === 204 || res.ok) {
         ref.current?.close();

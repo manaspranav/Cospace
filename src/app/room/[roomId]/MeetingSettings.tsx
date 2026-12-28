@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { fetchMeetingState, updateMeetingRules } from "@/frontend/services/meeting";
 
 type Rules = { policy: string; members: { userId: string; name: string; allowed: boolean }[] };
 const OPTIONS = [
@@ -12,16 +13,14 @@ const OPTIONS = [
 export default function MeetingSettings({ roomId }: { roomId: string }) {
   const [rules, setRules] = useState<Rules | null>(null);
   const [error, setError] = useState("");
-  const url = `/api/rooms/${roomId}/meeting`;
-
   const load = useCallback(async () => {
-    const res = await fetch(url).catch(() => null);
+    const res = await fetchMeetingState(roomId).catch(() => null);
     if (res?.ok) setRules(await res.json());
-  }, [url]);
+  }, [roomId]);
 
   useEffect(() => {
     let stopped = false;
-    fetch(url).then(
+    fetchMeetingState(roomId).then(
       async (res) => {
         if (res.ok && !stopped) setRules(await res.json());
       },
@@ -30,14 +29,10 @@ export default function MeetingSettings({ roomId }: { roomId: string }) {
     return () => {
       stopped = true;
     };
-  }, [url]);
+  }, [roomId]);
 
   async function save(rule: object) {
-    const res = await fetch(url, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(rule),
-    }).catch(() => null);
+    const res = await updateMeetingRules(roomId, rule).catch(() => null);
     setError(res?.ok ? "" : "Could not save. Try again.");
     load();
   }

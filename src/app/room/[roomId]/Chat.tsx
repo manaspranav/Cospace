@@ -2,6 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, MessageSquare, Paperclip, Send, Smile, Users, X } from "lucide-react";
+import {
+  chatAttachmentUrl,
+  fetchChatThread,
+  markChatThreadRead,
+  sendChatMessage,
+  uploadChatAttachment,
+} from "@/frontend/services/chat";
 import EmojiPicker from "./EmojiPicker";
 
 type Message = {
@@ -52,12 +59,8 @@ export default function Chat({
   const seen = useRef<number | null>(null); // newest message already noticed
   const open = useRef(false);
   const end = useRef<HTMLDivElement>(null);
-  const base = `/api/rooms/${roomId}/chat`;
-  const query = peer ? `?with=${encodeURIComponent(peer)}` : "";
-  const url = base + query;
-
   const load = useCallback(async () => {
-    const res = await fetch(url).catch(() => null);
+    const res = await fetchChatThread(roomId, peer).catch(() => null);
     if (!res?.ok) return;
     const next: Data = await res.json();
     // Announce only what arrives after the page opened, and only while closed.
@@ -72,7 +75,7 @@ export default function Chat({
     }
     seen.current = newest.lastId;
     setData(next);
-  }, [url]);
+  }, [roomId, peer]);
 
   useEffect(() => {
     const first = setTimeout(load, 0);
@@ -100,13 +103,9 @@ export default function Chat({
     if (view !== "chat") return;
     end.current?.scrollIntoView({ block: "end" });
     if (lastId && unread > 0) {
-      fetch(url, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lastId }),
-      }).then(load, () => {});
+      markChatThreadRead(roomId, lastId, peer).then(load, () => {});
     }
-  }, [view, lastId, unread, url, load]);
+  }, [view, lastId, unread, roomId, peer, load]);
 
   function show(next: "list" | "chat", who: string | null = peer) {
     if (who !== peer) {
@@ -124,11 +123,7 @@ export default function Chat({
     const body = draft.trim();
     if (!body || sending) return;
     setSending(true);
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body }),
-    }).catch(() => null);
+    const res = await sendChatMessage(roomId, { body }, peer).catch(() => null);
     if (res?.ok) {
       setDraft("");
       setError("");
@@ -144,10 +139,7 @@ export default function Chat({
     }
     setSending(true);
     setError("");
-    const res = await fetch(
-      `${base}/file${query ? `${query}&` : "?"}name=${encodeURIComponent(file.name)}`,
-      { method: "POST", body: file }
-    ).catch(() => null);
+    const res = await uploadChatAttachment(roomId, file, peer).catch(() => null);
     if (res?.ok) await load();
     else {
       setError(
@@ -313,7 +305,7 @@ export default function Chat({
                 )}
                 {data.messages.map((m) => {
                   const mine = m.senderId === data.userId;
-                  const link = `${base}/file${query ? `${query}&` : "?"}id=${m.id}`;
+                  const link = chatAttachmentUrl(roomId, m.id, peer);
                   return (
                     <div
                       key={m.id}

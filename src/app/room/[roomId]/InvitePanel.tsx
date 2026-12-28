@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { Copy, Link2, Trash2 } from "lucide-react";
+import {
+  createInvitationLink,
+  revokeInvitationLink,
+} from "@/frontend/services/invitations";
 
 type Invite = { id: string; inviteUrl: string; maxUses: number; expiresAt: string };
 
@@ -27,7 +31,7 @@ export default function InvitePanel({
     setMessage("");
     setBusy(true);
     try {
-      const res = await fetch(`/api/rooms/${roomId}/invitations`, { method: "POST" });
+      const res = await createInvitationLink(roomId);
       const data = await res.json();
       if (res.ok) {
         setInvite(data);
@@ -53,9 +57,7 @@ export default function InvitePanel({
     setMessage("");
     setBusy(true);
     try {
-      const res = await fetch(`/api/rooms/${roomId}/invitations/${id}`, {
-        method: "DELETE",
-      });
+      const res = await revokeInvitationLink(roomId, id);
       if (res.ok) {
         setInvite(null);
         setMessage("Link revoked. It no longer works.");

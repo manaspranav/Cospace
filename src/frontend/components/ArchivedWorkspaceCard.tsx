@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Archive, Calendar, Clock, RotateCcw, Trash2, Users } from "lucide-react";
 import { formatActivityLabel, formatCreatedLabel } from "@/frontend/lib/format-time";
+import { restoreRoom } from "@/frontend/services/rooms";
 import DeleteWorkspaceDialog from "./DeleteWorkspaceDialog";
 
 export type ArchivedCardData = {
@@ -32,9 +33,7 @@ export default function ArchivedWorkspaceCard({
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/rooms/${workspace.id}/archive`, {
-        method: "DELETE",
-      });
+      const res = await restoreRoom(workspace.id);
       if (res.ok) {
         if (onRemoved) {
           onRemoved(workspace.id, "restored");
