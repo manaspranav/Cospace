@@ -1,8 +1,13 @@
 import { betterAuth } from "better-auth";
-import { getAppUrl, getGoogleOAuthConfig } from "@/backend/config/env";
+import {
+  getAppUrl,
+  getGoogleOAuthConfig,
+  validateBetterAuthSecret,
+} from "@/backend/config/env";
 import { resolveProxyIpConfig } from "@/backend/config/proxy";
 import { pool } from "@/backend/db/pool";
 import {
+  EmailDeliveryError,
   sendPasswordResetEmailMessage,
   sendVerificationEmailMessage,
 } from "@/backend/services/email";
@@ -15,10 +20,11 @@ export function createAuth(
   const google = getGoogleOAuthConfig();
   const proxyIp = resolveProxyIpConfig(env);
   const baseURL = env.BETTER_AUTH_URL ?? getAppUrl();
+  const secret = validateBetterAuthSecret(env);
 
   return betterAuth({
     baseURL,
-    secret: env.BETTER_AUTH_SECRET,
+    secret,
     database: pool,
     advanced: {
       ipAddress: {
@@ -38,7 +44,17 @@ export function createAuth(
       resetPasswordTokenExpiresIn: 3600,
       revokeSessionsOnPasswordReset: true,
       async sendResetPassword({ user, url }) {
-        await sendPasswordResetEmailMessage(user.email, user.name, url);
+        try {
+          await sendPasswordResetEmailMessage(user.email, user.name, url);
+        } catch (error) {
+          // Return normally so Better Auth sends the exact same generic HTTP 200
+          // response whether the email exists or not (prevents enumeration).
+          const category =
+            error instanceof EmailDeliveryError ? error.name : "UnexpectedError";
+          console.error(
+            `[auth] Failed to deliver password-reset email (${category}).`
+          );
+        }
       },
     },
     emailVerification: {

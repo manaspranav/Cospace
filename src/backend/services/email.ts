@@ -95,20 +95,34 @@ export async function sendEmail(email: OutgoingEmail): Promise<void> {
     return;
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: config.from,
-      to: [email.to],
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      signal: AbortSignal.timeout(10_000),
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: config.from,
+        to: [email.to],
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
+      }),
+    });
+  } catch (error) {
+    const isTimeout =
+      error instanceof Error &&
+      (error.name === "TimeoutError" || error.name === "AbortError");
+    console.error(
+      isTimeout
+        ? `[email] Resend ${email.kind} email timed out after 10s.`
+        : `[email] Resend ${email.kind} email request failed due to a network error.`
+    );
+    throw new EmailDeliveryError("Could not send email right now.");
+  }
 
   if (!res.ok) {
     // Log status only; never echo request payload, tokens, or recipient secrets.

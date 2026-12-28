@@ -63,3 +63,37 @@ export function getEmailConfig(): { apiKey: string; from: string } | null {
   const from = process.env.EMAIL_FROM?.trim();
   return apiKey && from ? { apiKey, from } : null;
 }
+
+const PLACEHOLDER_SECRET_PATTERNS = [
+  "replace-with",
+  "changeme",
+  "your-secret",
+  "example-secret",
+  "dev-secret",
+];
+
+// Validates BETTER_AUTH_SECRET in production without ever echoing or logging it.
+// Development and test environments remain usable with existing local setup.
+export function validateBetterAuthSecret(
+  env: Record<string, string | undefined> = process.env
+): string | undefined {
+  const secret = env.BETTER_AUTH_SECRET?.trim();
+  if (env.NODE_ENV !== "production") return secret;
+
+  if (!secret) {
+    throw new Error("BETTER_AUTH_SECRET must be set in production.");
+  }
+  if (secret.length < 32) {
+    throw new Error("BETTER_AUTH_SECRET must be at least 32 characters in production.");
+  }
+  const lower = secret.toLowerCase();
+  if (
+    lower === "secret" ||
+    PLACEHOLDER_SECRET_PATTERNS.some((pattern) => lower.includes(pattern))
+  ) {
+    throw new Error(
+      "BETTER_AUTH_SECRET must not use a placeholder value in production."
+    );
+  }
+  return secret;
+}

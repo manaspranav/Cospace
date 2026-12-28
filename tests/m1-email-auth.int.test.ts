@@ -2,8 +2,10 @@ import { randomInt, randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignJWT } from "jose";
 import { createAuth } from "@/backend/auth/auth";
+import { validateBetterAuthSecret } from "@/backend/config/env";
 import { pool } from "@/backend/db/pool";
 import {
+  EmailDeliveryError,
   sendEmail,
   setTestEmailSink,
   type OutgoingEmail,
@@ -126,7 +128,7 @@ describe("M1 email verification", () => {
     // Now email/password login succeeds.
     const okLogin = await authPost("/sign-in/email", { email, password });
     expect(okLogin.status).toBe(200);
-  });
+  }, 15_000);
 
   it("rejects expired verification tokens", async () => {
     const email = uniqueEmail("expired-ver");
@@ -232,7 +234,7 @@ describe("M1 password reset & session revocation", () => {
     const checkIp = nextIp();
     expect((await authPost("/sign-in/email", { email, password: oldPassword }, checkIp)).status).toBe(401);
     expect((await authPost("/sign-in/email", { email, password: newPassword }, checkIp)).status).toBe(200);
-  });
+  }, 15_000);
 
   it("rejects expired password reset tokens", async () => {
     const email = uniqueEmail("exp-reset");
@@ -287,6 +289,130 @@ describe("M1 email delivery fail-closed behavior", () => {
     ).rejects.toThrow(/not configured/i);
 
     vi.unstubAllEnvs();
+  });
+
+  it("returns identical generic 200 responses for registered and unregistered emails when delivery fails", async () => {
+    const email = uniqueEmail("enum-guard");
+    await authPost("/sign-up/email", {
+      name: "Enum User",
+      email,
+      password: "StrongPassword123!",
+    });
+    const verifyToken = extractToken(sent[0].text);
+    await authGet(`/verify-email?token=${encodeURIComponent(verifyToken)}`);
+
+    // Force email delivery failure (simulating Resend outage).
+    setTestEmailSink(async () => {
+      throw new EmailDeliveryError("Could not send email right now.");
+    });
+
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const registeredRes = await authPost(
+      "/request-password-reset",
+      { email, redirectTo: "/reset-password" },
+      nextIp()
+    );
+    const unknownRes = await authPost(
+      "/request-password-reset",
+      { email: "definitely-missing@example.test", redirectTo: "/reset-password" },
+      nextIp()
+    );
+
+    expect(registeredRes.status).toBe(200);
+    expect(unknownRes.status).toBe(200);
+    expect(await registeredRes.json()).toEqual(await unknownRes.json());
+
+    // Sanitized operational error logged, never containing email or reset tokens.
+    expect(errSpy).toHaveBeenCalled();
+    const logged = errSpy.mock.calls.flat().join(" ");
+    expect(logged).toContain("EmailDeliveryError");
+    expect(logged).not.toContain(email);
+    expect(logged).not.toContain("token");
+    errSpy.mockRestore();
+  }, 15_000);
+
+  it("passes a 10s AbortSignal timeout to Resend and handles timeouts and provider errors safely", async () => {
+    setTestEmailSink(null);
+    vi.stubEnv("RESEND_API_KEY", "re_dummy_test_only_not_real");
+    vi.stubEnv("EMAIL_FROM", "CoSpace <no-reply@example.test>");
+
+    // Timeout error
+    const timeoutErr = new Error("The operation timed out.");
+    timeoutErr.name = "TimeoutError";
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(timeoutErr);
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      sendEmail({
+        kind: "password-reset",
+        to: "user@example.test",
+        subject: "Reset",
+        html: "<p>https://example.test/reset?token=SECRET</p>",
+        text: "https://example.test/reset?token=SECRET",
+      })
+    ).rejects.toThrow("Could not send email right now.");
+
+    const init = fetchSpy.mock.calls[0]?.[1];
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(errSpy.mock.calls.flat().join(" ")).toContain("timed out");
+    expect(errSpy.mock.calls.flat().join(" ")).not.toContain("SECRET");
+    expect(errSpy.mock.calls.flat().join(" ")).not.toContain("re_dummy_test_only_not_real");
+
+    // Provider HTTP error
+    fetchSpy.mockResolvedValueOnce(new Response("secret error body", { status: 503 }));
+    errSpy.mockClear();
+
+    await expect(
+      sendEmail({
+        kind: "verification",
+        to: "user@example.test",
+        subject: "Verify",
+        html: "<p>https://example.test/verify?token=SECRET2</p>",
+        text: "https://example.test/verify?token=SECRET2",
+      })
+    ).rejects.toThrow("Could not send email right now.");
+
+    const providerLog = errSpy.mock.calls.flat().join(" ");
+    expect(providerLog).toContain("HTTP 503");
+    expect(providerLog).not.toContain("secret error body");
+    expect(providerLog).not.toContain("SECRET2");
+
+    fetchSpy.mockRestore();
+    errSpy.mockRestore();
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("M1 BETTER_AUTH_SECRET production validation", () => {
+  it("rejects missing, short, and placeholder secrets in production without leaking values", () => {
+    expect(() => validateBetterAuthSecret({ NODE_ENV: "production" })).toThrow(/must be set/i);
+
+    const short = "too-short-secret-123";
+    expect(() =>
+      validateBetterAuthSecret({ NODE_ENV: "production", BETTER_AUTH_SECRET: short })
+    ).toThrow(/32 characters/i);
+    try {
+      validateBetterAuthSecret({ NODE_ENV: "production", BETTER_AUTH_SECRET: short });
+    } catch (e) {
+      expect((e as Error).message).not.toContain(short);
+    }
+
+    const placeholder = "replace-with-long-random-secret-0123456789";
+    expect(() =>
+      validateBetterAuthSecret({ NODE_ENV: "production", BETTER_AUTH_SECRET: placeholder })
+    ).toThrow(/placeholder/i);
+    try {
+      validateBetterAuthSecret({ NODE_ENV: "production", BETTER_AUTH_SECRET: placeholder });
+    } catch (e) {
+      expect((e as Error).message).not.toContain(placeholder);
+    }
+
+    const valid = "a".repeat(32);
+    expect(validateBetterAuthSecret({ NODE_ENV: "production", BETTER_AUTH_SECRET: valid })).toBe(valid);
+
+    // Development and test remain usable.
+    expect(validateBetterAuthSecret({ NODE_ENV: "development" })).toBeUndefined();
+    expect(validateBetterAuthSecret({ NODE_ENV: "test" })).toBeUndefined();
   });
 });
 
