@@ -30,10 +30,10 @@ export default function SharePanel({
         type="button"
         aria-haspopup="dialog"
         onClick={() => ref.current?.showModal()}
-        className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8] ${
+        className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83] ${
           secondary
-            ? "border border-[#E7E9F1] bg-white text-[#171A35] shadow-[0_1px_2px_rgba(23,26,53,0.03)] hover:border-[#CFD7F6] hover:bg-[#F7F9FF]"
-            : "bg-[#4F6FE8] text-white shadow-[0_2px_8px_-2px_rgba(79,111,232,0.48)] hover:bg-[#3E5DD4]"
+            ? "border border-[#E8E0EF] bg-white text-[#292333] shadow-[0_1px_2px_rgba(41,35,51,0.03)] hover:border-[#BDA6D3] hover:bg-[#FAF7FD]"
+            : "bg-[#6D4B83] text-white shadow-[0_2px_8px_-2px_rgba(109,75,131,0.48)] hover:bg-[#5A3C6E]"
         }`}
       >
         {icon}
@@ -45,21 +45,21 @@ export default function SharePanel({
         aria-label={title}
         // A click on the dimmed area lands on the dialog itself.
         onClick={(e) => e.target === e.currentTarget && close()}
-        className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-[26rem] border-l border-[#E7E9F1] bg-[#F7F8FC] p-0 text-[#171A35] shadow-[0_24px_60px_-16px_rgba(23,26,53,0.28)]"
+        className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-[26rem] border-l border-[#E8E0EF] bg-[#F5F0FA] p-0 text-[#292333] shadow-[0_24px_60px_-16px_rgba(41,35,51,0.28)]"
       >
         <div className="flex h-full flex-col">
-          <header className="flex items-start justify-between gap-3 border-b border-[#E7E9F1] bg-white px-5 py-4">
+          <header className="flex items-start justify-between gap-3 border-b border-[#E8E0EF] bg-white px-5 py-4">
             <div>
-              <h2 className="text-lg font-bold tracking-tight text-[#171A35]">
+              <h2 className="text-lg font-bold tracking-tight text-[#292333]">
                 {title}
               </h2>
-              <p className="mt-0.5 text-xs text-[#687086]">{subtitle}</p>
+              <p className="mt-0.5 text-xs text-[#756B80]">{subtitle}</p>
             </div>
             <button
               type="button"
               aria-label="Close"
               onClick={close}
-              className="rounded-xl p-2 text-[#687086] transition-colors hover:bg-[#F2F4FA] hover:text-[#171A35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8]"
+              className="rounded-xl p-2 text-[#756B80] transition-colors hover:bg-[#EEE7F6] hover:text-[#292333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

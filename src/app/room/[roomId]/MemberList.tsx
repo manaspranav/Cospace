@@ -9,9 +9,9 @@ type Member = { userId: string; name: string; role: string };
 type Question = { title: string; text: string; action: string; run: () => void };
 
 const card =
-  "rounded-2xl border border-[#E7E9F1] bg-white p-4 shadow-[0_1px_2px_rgba(23,26,53,0.03)]";
+  "rounded-2xl border border-[#E8E0EF] bg-white p-4 shadow-[0_1px_2px_rgba(41,35,51,0.03)]";
 const item =
-  "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-[#171A35] transition-colors hover:bg-[#F2F4FA] disabled:opacity-60";
+  "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-[#292333] transition-colors hover:bg-[#EEE7F6] disabled:opacity-60";
 
 export default function MemberList({
   roomId,
@@ -88,8 +88,8 @@ export default function MemberList({
     <>
       {access && (
         <section className={card}>
-          <h3 className="text-sm font-semibold text-[#171A35]">Room access</h3>
-          <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-[#F2F4FA] p-1">
+          <h3 className="text-sm font-semibold text-[#292333]">Room access</h3>
+          <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-[#EEE7F6] p-1">
             {[true, false].map((canEdit) => (
               <button
                 key={String(canEdit)}
@@ -99,8 +99,8 @@ export default function MemberList({
                 onClick={() => setEveryone(canEdit)}
                 className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition-all ${
                   everyone === canEdit
-                    ? "bg-white text-[#3E5DD4] shadow-[0_1px_3px_rgba(23,26,53,0.08)]"
-                    : "text-[#687086] hover:text-[#171A35]"
+                    ? "bg-white text-[#5A3C6E] shadow-[0_1px_3px_rgba(41,35,51,0.08)]"
+                    : "text-[#756B80] hover:text-[#292333]"
                 }`}
               >
                 {canEdit ? (
@@ -112,7 +112,7 @@ export default function MemberList({
               </button>
             ))}
           </div>
-          <p className="mt-2.5 text-xs text-[#687086]">
+          <p className="mt-2.5 text-xs text-[#756B80]">
             {everyone === null && "Members have different access. "}
             People who join next can {joinEdit ? "edit" : "only view"}.
           </p>
@@ -120,10 +120,10 @@ export default function MemberList({
       )}
 
       <section className={card}>
-        <h3 className="text-sm font-semibold text-[#171A35]">
+        <h3 className="text-sm font-semibold text-[#292333]">
           Members ({members.length})
         </h3>
-        <ul className="mt-2 divide-y divide-[#E7E9F1]">
+        <ul className="mt-2 divide-y divide-[#E8E0EF]">
           {members.map((member) => {
             const viewOnly = access?.viewOnly.includes(member.userId);
             const open = menu === member.userId;
@@ -145,31 +145,31 @@ export default function MemberList({
                     aria-hidden="true"
                     className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${
                       member.role === "owner"
-                        ? "bg-[#EAF0FF] text-[#4F6FE8]"
-                        : "bg-[#F2EFFD] text-[#5B4CD1]"
+                        ? "bg-[#EEE7F6] text-[#6D4B83]"
+                        : "bg-[#F4ECFA] text-[#6D4B83]"
                     }`}
                   >
                     {member.name.slice(0, 1).toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-[#171A35]">
+                    <p className="truncate text-sm font-medium text-[#292333]">
                       {member.name}
                       {member.userId === userId && (
-                        <span className="ml-1 text-xs font-normal text-[#687086]">
+                        <span className="ml-1 text-xs font-normal text-[#756B80]">
                           (you)
                         </span>
                       )}
                     </p>
                     {email && (
-                      <p className="truncate text-xs text-[#687086]">{email}</p>
+                      <p className="truncate text-xs text-[#756B80]">{email}</p>
                     )}
                   </div>
                   {member.role === "owner" ? (
-                    <span className="rounded-full bg-[#EAF0FF] px-2.5 py-0.5 text-xs font-semibold text-[#3E5DD4]">
+                    <span className="rounded-full bg-[#EEE7F6] px-2.5 py-0.5 text-xs font-semibold text-[#5A3C6E]">
                       Owner
                     </span>
                   ) : (
-                    <span className="rounded-full bg-[#F2F4FA] px-2.5 py-0.5 text-xs font-medium text-[#687086]">
+                    <span className="rounded-full bg-[#EEE7F6] px-2.5 py-0.5 text-xs font-medium text-[#756B80]">
                       {access ? (viewOnly ? "View only" : "Can edit") : "Member"}
                     </span>
                   )}
@@ -179,14 +179,14 @@ export default function MemberList({
                       aria-label={`Options for ${member.name}`}
                       aria-expanded={open}
                       onClick={() => setMenu(open ? "" : member.userId)}
-                      className="rounded-lg p-1.5 text-[#687086] transition-colors hover:bg-[#F2F4FA] hover:text-[#171A35]"
+                      className="rounded-lg p-1.5 text-[#756B80] transition-colors hover:bg-[#EEE7F6] hover:text-[#292333]"
                     >
                       <Ellipsis className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
                 {open && (
-                  <div className="ml-12 mt-2 rounded-xl border border-[#E7E9F1] bg-white p-1.5 shadow-[0_8px_24px_-8px_rgba(23,26,53,0.14)]">
+                  <div className="ml-12 mt-2 rounded-xl border border-[#E8E0EF] bg-white p-1.5 shadow-[0_8px_24px_-8px_rgba(41,35,51,0.14)]">
                     <button
                       type="button"
                       disabled={busy}
@@ -199,9 +199,9 @@ export default function MemberList({
                       }
                     >
                       {viewOnly ? (
-                        <Pencil className="h-4 w-4 text-[#4F6FE8]" aria-hidden="true" />
+                        <Pencil className="h-4 w-4 text-[#6D4B83]" aria-hidden="true" />
                       ) : (
-                        <Eye className="h-4 w-4 text-[#687086]" aria-hidden="true" />
+                        <Eye className="h-4 w-4 text-[#756B80]" aria-hidden="true" />
                       )}
                       {viewOnly ? "Allow editing" : "Make view only"}
                     </button>
@@ -223,13 +223,13 @@ export default function MemberList({
                         })
                       }
                     >
-                      <UserMinus className="h-4 w-4 text-[#687086]" aria-hidden="true" />
+                      <UserMinus className="h-4 w-4 text-[#756B80]" aria-hidden="true" />
                       Remove
                     </button>
                     <button
                       type="button"
                       disabled={busy}
-                      className={`${item} text-[#B42318] hover:bg-[#FEF3F2]`}
+                      className={`${item} text-[#943449] hover:bg-[#FBF1F3]`}
                       onClick={() =>
                         setQuestion({
                           title: `Block ${member.name}?`,
@@ -255,7 +255,7 @@ export default function MemberList({
         {message && (
           <p
             role="status"
-            className="mt-2 rounded-xl bg-[#EAF0FF] px-3 py-2 text-xs font-medium text-[#3E5DD4]"
+            className="mt-2 rounded-xl bg-[#EEE7F6] px-3 py-2 text-xs font-medium text-[#5A3C6E]"
           >
             {message}
           </p>
@@ -264,18 +264,18 @@ export default function MemberList({
 
       {access && access.blocked.length > 0 && (
         <section className={card}>
-          <h3 className="text-sm font-semibold text-[#171A35]">Blocked</h3>
+          <h3 className="text-sm font-semibold text-[#292333]">Blocked</h3>
           <ul className="mt-2 space-y-2">
             {access.blocked.map((user) => (
               <li
                 key={user.userId}
-                className="flex items-center justify-between gap-3 text-sm text-[#171A35]"
+                className="flex items-center justify-between gap-3 text-sm text-[#292333]"
               >
                 <span className="min-w-0 truncate">{user.name}</span>
                 <button
                   type="button"
                   disabled={busy}
-                  className="rounded-xl border border-[#E7E9F1] bg-white px-3 py-1 text-xs font-medium text-[#171A35] transition-colors hover:border-[#CFD7F6] hover:bg-[#EAF0FF]"
+                  className="rounded-xl border border-[#E8E0EF] bg-white px-3 py-1 text-xs font-medium text-[#292333] transition-colors hover:border-[#BDA6D3] hover:bg-[#EEE7F6]"
                   onClick={() =>
                     change(
                       { action: "unblock", userId: user.userId },

@@ -1,162 +1,255 @@
 import { useId } from "react";
 
 type AmbientBackgroundProps = {
-  variant?: "hero" | "subtle" | "auth";
+  variant?: "hero" | "dashboard" | "auth" | "form" | "workspace";
   className?: string;
 };
 
-// Flowing, translucent blue-and-lavender silk ribbons inspired by CoSpace's
-// calm visual identity. Pure SVG + ambient lighting with zero illustrations.
+// Purpose-built Lavender & Plum backgrounds tailored per page type.
+// Pure SVG curves + ambient lighting — zero cartoon art, zero sticky notes, zero clutter.
 export default function AmbientBackground({
-  variant = "subtle",
+  variant = "workspace",
   className = "",
 }: AmbientBackgroundProps) {
   const rawId = useId();
   const id = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
 
-  const opacityScale =
-    variant === "hero" ? 1 : variant === "auth" ? 0.85 : 0.58;
+  if (variant === "workspace") {
+    return (
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#F5F0FA] ${className}`}
+        style={{
+          background:
+            "radial-gradient(ellipse 65% 45% at 85% 0%, rgba(189,166,211,0.18) 0%, rgba(245,240,250,0) 70%), radial-gradient(ellipse 50% 40% at 10% 100%, rgba(109,75,131,0.06) 0%, rgba(245,240,250,0) 70%), #F5F0FA",
+        }}
+      />
+    );
+  }
 
+  if (variant === "dashboard") {
+    return (
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#F5F0FA] ${className}`}
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 75% 42% at 62% -5%, rgba(189,166,211,0.28) 0%, rgba(245,240,250,0) 68%), radial-gradient(ellipse 40% 45% at 0% 85%, rgba(109,75,131,0.08) 0%, rgba(245,240,250,0) 72%), #F5F0FA",
+          }}
+        />
+        <svg
+          viewBox="0 0 1440 700"
+          fill="none"
+          preserveAspectRatio="xMidYMin slice"
+          className="absolute inset-x-0 top-0 h-[420px] w-full opacity-55"
+        >
+          <defs>
+            <linearGradient id={`${id}-d1`} x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#BDA6D3" stopOpacity="0" />
+              <stop offset="50%" stopColor="#BDA6D3" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#6D4B83" stopOpacity="0.16" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M0 190 C 360 110, 740 270, 1140 140 C 1290 95, 1380 80, 1440 95"
+            stroke={`url(#${id}-d1)`}
+            strokeWidth="1.5"
+          />
+          <path
+            d="M0 245 C 380 165, 760 320, 1160 190 C 1300 145, 1390 130, 1440 140"
+            stroke={`url(#${id}-d1)`}
+            strokeWidth="1"
+            strokeOpacity="0.7"
+          />
+        </svg>
+      </div>
+    );
+  }
+
+  if (variant === "form") {
+    return (
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#F5F0FA] ${className}`}
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 62% 52% at 50% 18%, rgba(255,255,255,0.85) 0%, rgba(238,231,246,0.5) 45%, rgba(245,240,250,0) 100%), radial-gradient(ellipse 46% 42% at 90% 80%, rgba(189,166,211,0.28) 0%, rgba(245,240,250,0) 72%), radial-gradient(ellipse 40% 36% at 8% 12%, rgba(109,75,131,0.09) 0%, rgba(245,240,250,0) 72%), #F5F0FA",
+          }}
+        />
+        <svg
+          viewBox="0 0 1200 800"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 h-full w-full opacity-70"
+        >
+          <defs>
+            <linearGradient id={`${id}-f1`} x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#BDA6D3" stopOpacity="0.22" />
+              <stop offset="60%" stopColor="#EEE7F6" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#6D4B83" stopOpacity="0.12" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M-60 660 C 240 500, 540 720, 860 540 C 1030 445, 1140 370, 1280 340 L 1280 840 L -60 840 Z"
+            fill={`url(#${id}-f1)`}
+          />
+          <path
+            d="M-60 660 C 240 500, 540 720, 860 540 C 1030 445, 1140 370, 1280 340"
+            stroke="#BDA6D3"
+            strokeOpacity="0.45"
+            strokeWidth="1.4"
+          />
+        </svg>
+      </div>
+    );
+  }
+
+  if (variant === "auth") {
+    return (
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#F5F0FA] ${className}`}
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 68% 55% at 22% 18%, rgba(189,166,211,0.38) 0%, rgba(245,240,250,0) 68%), radial-gradient(ellipse 58% 50% at 82% 82%, rgba(109,75,131,0.16) 0%, rgba(245,240,250,0) 68%), #FAF7FD",
+          }}
+        />
+        <svg
+          viewBox="0 0 1440 900"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 h-full w-full opacity-80"
+        >
+          <defs>
+            <linearGradient id={`${id}-a1`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#BDA6D3" stopOpacity="0.28" />
+              <stop offset="55%" stopColor="#EEE7F6" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#6D4B83" stopOpacity="0.14" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M-100 540 C 180 780, 520 710, 820 450 C 1070 230, 1280 210, 1540 310 L 1540 500 C 1270 390, 1080 410, 840 620 C 520 890, 160 920, -100 690 Z"
+            fill={`url(#${id}-a1)`}
+          />
+          <path
+            d="M-100 540 C 180 780, 520 710, 820 450 C 1070 230, 1280 210, 1540 310"
+            stroke="#BDA6D3"
+            strokeOpacity="0.55"
+            strokeWidth="1.6"
+          />
+        </svg>
+      </div>
+    );
+  }
+
+  // Expressive flowing Lavender & Plum silk curves for the Landing Hero
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#F7F8FC] ${className}`}
+      className={`pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#FAF7FD] ${className}`}
     >
-      {/* Subtle ambient light washes */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            variant === "hero"
-              ? "radial-gradient(ellipse 75% 58% at 50% 6%, rgba(255,255,255,0.96) 0%, rgba(234,240,255,0.48) 52%, rgba(247,248,252,0) 100%), radial-gradient(ellipse 55% 45% at 14% 78%, rgba(166,154,239,0.16) 0%, rgba(247,248,252,0) 72%), radial-gradient(ellipse 55% 45% at 88% 24%, rgba(79,111,232,0.13) 0%, rgba(247,248,252,0) 72%)"
-              : "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(255,255,255,0.92) 0%, rgba(234,240,255,0.34) 55%, rgba(247,248,252,0) 100%), radial-gradient(ellipse 48% 44% at 88% 18%, rgba(79,111,232,0.09) 0%, rgba(247,248,252,0) 70%), radial-gradient(ellipse 48% 42% at 10% 82%, rgba(166,154,239,0.11) 0%, rgba(247,248,252,0) 72%)",
+            "radial-gradient(ellipse 68% 60% at 88% 18%, rgba(189,166,211,0.44) 0%, rgba(250,247,253,0) 70%), radial-gradient(ellipse 52% 48% at 72% 76%, rgba(109,75,131,0.18) 0%, rgba(250,247,253,0) 70%), radial-gradient(ellipse 60% 55% at 15% 15%, rgba(255,255,255,0.95) 0%, rgba(245,240,250,0) 72%), #FAF7FD",
         }}
       />
 
-      {/* Smooth layered abstract silk ribbon curves */}
       <svg
-        viewBox="0 0 1440 900"
+        viewBox="0 0 1440 820"
         fill="none"
         preserveAspectRatio="xMidYMid slice"
         className="absolute inset-0 h-full w-full"
-        style={{ opacity: opacityScale }}
       >
         <defs>
-          <linearGradient id={`${id}-r1-fill`} x1="0%" y1="30%" x2="100%" y2="10%">
-            <stop offset="0%" stopColor="#B8C8FA" stopOpacity="0.26" />
-            <stop offset="40%" stopColor="#9EC3FA" stopOpacity="0.34" />
-            <stop offset="72%" stopColor="#C1B5F7" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#EAF0FF" stopOpacity="0.06" />
+          <linearGradient id={`${id}-h1`} x1="20%" y1="100%" x2="95%" y2="5%">
+            <stop offset="0%" stopColor="#EEE7F6" stopOpacity="0.15" />
+            <stop offset="48%" stopColor="#BDA6D3" stopOpacity="0.46" />
+            <stop offset="100%" stopColor="#6D4B83" stopOpacity="0.32" />
           </linearGradient>
 
-          <linearGradient id={`${id}-r1-stroke`} x1="0%" y1="40%" x2="100%" y2="10%">
-            <stop offset="0%" stopColor="#A69AEF" stopOpacity="0.45" />
-            <stop offset="48%" stopColor="#6C9CF2" stopOpacity="0.62" />
-            <stop offset="82%" stopColor="#86B2F7" stopOpacity="0.52" />
-            <stop offset="100%" stopColor="#A69AEF" stopOpacity="0.2" />
+          <linearGradient id={`${id}-h2`} x1="15%" y1="90%" x2="100%" y2="20%">
+            <stop offset="0%" stopColor="#D7C4E6" stopOpacity="0.1" />
+            <stop offset="52%" stopColor="#BDA6D3" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#9472B0" stopOpacity="0.28" />
           </linearGradient>
 
-          <linearGradient id={`${id}-r2-fill`} x1="0%" y1="60%" x2="100%" y2="45%">
-            <stop offset="0%" stopColor="#C8B6FA" stopOpacity="0.3" />
-            <stop offset="35%" stopColor="#A8B8FA" stopOpacity="0.26" />
-            <stop offset="68%" stopColor="#A69AEF" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#CBBDFC" stopOpacity="0.16" />
+          <linearGradient id={`${id}-hstroke`} x1="15%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#BDA6D3" stopOpacity="0.1" />
+            <stop offset="45%" stopColor="#BDA6D3" stopOpacity="0.65" />
+            <stop offset="85%" stopColor="#6D4B83" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#6D4B83" stopOpacity="0.18" />
           </linearGradient>
 
-          <linearGradient id={`${id}-r2-stroke`} x1="0%" y1="50%" x2="100%" y2="55%">
-            <stop offset="0%" stopColor="#968CEB" stopOpacity="0.4" />
-            <stop offset="42%" stopColor="#7EA9F4" stopOpacity="0.55" />
-            <stop offset="74%" stopColor="#A69AEF" stopOpacity="0.62" />
-            <stop offset="100%" stopColor="#C3B2F8" stopOpacity="0.32" />
-          </linearGradient>
-
-          <linearGradient id={`${id}-r3-fill`} x1="0%" y1="15%" x2="100%" y2="85%">
-            <stop offset="0%" stopColor="#D7CAFD" stopOpacity="0.2" />
-            <stop offset="48%" stopColor="#FFFFFF" stopOpacity="0.36" />
-            <stop offset="100%" stopColor="#B8CBF9" stopOpacity="0.2" />
-          </linearGradient>
-
-          <linearGradient id={`${id}-highlight`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient id={`${id}-hsheen`} x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
-            <stop offset="35%" stopColor="#FFFFFF" stopOpacity="0.72" />
-            <stop offset="65%" stopColor="#FFFFFF" stopOpacity="0.65" />
+            <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.72" />
             <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
           </linearGradient>
 
-          <filter id={`${id}-soft`} x="-10%" y="-10%" width="120%" height="120%">
-            <feGaussianBlur stdDeviation="16" />
+          <filter id={`${id}-blur`} x="-10%" y="-10%" width="120%" height="120%">
+            <feGaussianBlur stdDeviation="20" />
           </filter>
         </defs>
 
-        {/* Soft diffused back shadow ribbon for atmospheric depth */}
+        {/* Diffused deep ambient ribbon */}
         <path
-          d="M-80 340 C 120 680, 390 790, 660 540 C 900 320, 1180 180, 1520 350 L 1520 610 C 1180 420, 910 530, 660 720 C 370 930, 80 830, -80 540 Z"
-          fill={`url(#${id}-r3-fill)`}
-          filter={`url(#${id}-soft)`}
+          d="M280 860 C 560 560, 860 520, 1120 260 C 1270 110, 1390 40, 1520 -20 L 1520 520 C 1280 620, 1020 760, 740 880 Z"
+          fill={`url(#${id}-h2)`}
+          filter={`url(#${id}-blur)`}
         />
 
-        {/* Back upper sweeping translucent blue ribbon */}
+        {/* Upper flowing translucent silk wave */}
         <path
-          d="M-60 400 C 140 720, 390 790, 680 490 C 940 220, 1190 40, 1510 170 L 1510 340 C 1190 220, 950 380, 700 610 C 390 890, 110 820, -60 545 Z"
-          fill={`url(#${id}-r1-fill)`}
+          d="M440 840 C 640 530, 880 410, 1140 160 C 1270 35, 1390 -10, 1510 -30 L 1510 190 C 1290 250, 1060 440, 850 660 C 750 765, 670 830, 610 860 Z"
+          fill={`url(#${id}-h1)`}
         />
         <path
-          d="M-60 400 C 140 720, 390 790, 680 490 C 940 220, 1190 40, 1510 170"
-          stroke={`url(#${id}-r1-stroke)`}
+          d="M440 840 C 640 530, 880 410, 1140 160 C 1270 35, 1390 -10, 1510 -30"
+          stroke={`url(#${id}-hstroke)`}
           strokeWidth="2.2"
-          strokeLinecap="round"
         />
         <path
-          d="M-60 412 C 140 732, 390 802, 680 502 C 940 232, 1190 52, 1510 182"
-          stroke={`url(#${id}-highlight)`}
+          d="M452 848 C 652 538, 892 418, 1152 168 C 1282 43, 1402 -2, 1522 -22"
+          stroke={`url(#${id}-hsheen)`}
           strokeWidth="3.5"
         />
 
-        {/* Primary lavender-blue silk ribbon flowing across */}
+        {/* Mid silk fold */}
         <path
-          d="M-90 120 C 70 430, 290 610, 580 470 C 830 350, 1080 180, 1520 430 L 1520 675 C 1110 430, 860 560, 560 720 C 260 880, 60 780, -90 490 Z"
-          fill={`url(#${id}-r2-fill)`}
+          d="M160 860 C 460 660, 760 600, 1060 360 C 1240 215, 1380 180, 1520 190 L 1520 390 C 1260 410, 1020 530, 740 760 C 640 840, 560 870, 500 880 Z"
+          fill={`url(#${id}-h2)`}
         />
         <path
-          d="M-90 490 C 60 780, 260 880, 560 720 C 860 560, 1110 430, 1520 675"
-          stroke={`url(#${id}-r2-stroke)`}
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-
-        {/* Front crisp overlapping crest ribbon */}
-        <path
-          d="M-70 570 C 170 860, 440 810, 740 530 C 990 300, 1210 215, 1510 405 L 1510 515 C 1220 330, 1005 405, 760 620 C 455 885, 175 930, -70 675 Z"
-          fill={`url(#${id}-r1-fill)`}
-        />
-        <path
-          d="M-70 570 C 170 860, 440 810, 740 530 C 990 300, 1210 215, 1510 405"
-          stroke={`url(#${id}-r2-stroke)`}
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-        <path
-          d="M-70 582 C 170 872, 440 822, 740 542 C 990 312, 1210 227, 1510 417"
-          stroke={`url(#${id}-highlight)`}
-          strokeWidth="4"
+          d="M160 860 C 460 660, 760 600, 1060 360 C 1240 215, 1380 180, 1520 190"
+          stroke={`url(#${id}-hstroke)`}
+          strokeWidth="1.8"
         />
 
-        {/* Subtle fine secondary sheen contour */}
+        {/* Lower crisp translucent edge */}
         <path
-          d="M-40 735 C 210 925, 535 765, 815 555 C 1070 365, 1275 340, 1520 515"
-          stroke={`url(#${id}-r1-stroke)`}
-          strokeWidth="1.25"
-          strokeOpacity="0.6"
-          strokeLinecap="round"
+          d="M520 860 C 790 660, 1030 610, 1300 450 C 1385 400, 1455 375, 1520 365"
+          stroke={`url(#${id}-hstroke)`}
+          strokeWidth="1.4"
         />
       </svg>
 
-      {/* Gentle bottom fade into main page background */}
+      {/* Smooth fade into page */}
       <div
-        className="absolute inset-x-0 bottom-0 h-32"
+        className="absolute inset-x-0 bottom-0 h-28"
         style={{
           background:
-            "linear-gradient(to bottom, rgba(247,248,252,0) 0%, rgba(247,248,252,0.88) 100%)",
+            "linear-gradient(to bottom, rgba(245,240,250,0) 0%, rgba(245,240,250,0.92) 100%)",
         }}
       />
     </div>

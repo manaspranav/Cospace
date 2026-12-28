@@ -3,7 +3,12 @@ import { auth } from "@/lib/auth";
 import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
 import { createRoomSchema } from "@/lib/validation/rooms";
 import { getWorkspaceRole } from "@/server/invitations";
-import { renameWorkspace } from "@/server/workspaces";
+import { endMeeting } from "@/server/meeting";
+import {
+  deleteWorkspace,
+  getWorkspaceOwnerAndName,
+  renameWorkspace,
+} from "@/server/workspaces";
 
 // Same name rules as when a room is created.
 const renameSchema = createRoomSchema.pick({ roomName: true });
@@ -48,5 +53,101 @@ export async function PATCH(
   } catch (error) {
     console.error("[rooms] rename failed for room", roomId, error);
     return Response.json({ error: "Could not rename the room." }, { status: 500 });
+  }
+}
+
+// Permanently deletes a workspace (active or archived). Owner-only.
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ roomId: string }> }
+) {
+  const blocked = rejectUntrustedOrigin(request);
+  if (blocked) return blocked;
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) {
+    return Response.json({ error: "Please log in." }, { status: 401 });
+  }
+
+  const { roomId } = await params;
+  const notFound = () =>
+    Response.json(
+      {
+        error:
+          "Room not found. This workspace may have been deleted or the invitation is no longer valid.",
+      },
+      { status: 404 }
+    );
+  if (!/^[a-f0-9]{12}$/.test(roomId)) return notFound();
+
+  try {
+    const workspace = await getWorkspaceOwnerAndName(roomId);
+    if (!workspace) return notFound();
+
+    // Non-owner members get 403 on active rooms; outsiders get 404.
+    if (workspace.ownerId !== session.user.id) {
+      if (workspace.archivedAt === null) {
+        const role = await getWorkspaceRole(roomId, session.user.id);
+        if (role === "member") {
+          return Response.json(
+            { error: "Only the workspace owner can delete it." },
+            { status: 403 }
+          );
+        }
+      }
+      return notFound();
+    }
+
+    // Require exact confirmation name when a JSON body is supplied (or always from UI).
+    const body = await readJsonBody(request);
+    if (!body.ok) return body.response;
+    const confirmName =
+      typeof (body.data as { confirmName?: unknown })?.confirmName === "string"
+        ? (body.data as { confirmName: string }).confirmName.trim()
+        : "";
+    if (confirmName !== workspace.name.trim()) {
+      return Response.json(
+        { error: "Confirmation name does not match this workspace." },
+        { status: 400 }
+      );
+    }
+
+    // Disconnect active meeting participants before cascading delete removes membership rows.
+    await endMeeting(roomId);
+
+    const deleted = await deleteWorkspace(roomId, session.user.id);
+    if (!deleted) return notFound();
+
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    const pgError = error as {
+      code?: string;
+      constraint?: string;
+      table?: string;
+      detail?: string;
+      message?: string;
+    };
+    console.error("[rooms] delete failed for room", roomId, {
+      code: pgError?.code,
+      table: pgError?.table,
+      constraint: pgError?.constraint,
+      detail: pgError?.detail,
+      message: pgError?.message ?? String(error),
+    });
+
+    if (pgError?.code === "23503") {
+      return Response.json(
+        {
+          error:
+            "Could not delete this workspace because related records could not be removed.",
+        },
+        { status: 500 }
+      );
+    }
+
+    return Response.json(
+      { error: "Could not delete the workspace. Please try again." },
+      { status: 500 }
+    );
   }
 }

@@ -25,7 +25,7 @@ export default function TemplateGallery({ onUse, onClose }: { onUse: (template: 
 
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[#171A35]/35 p-3 backdrop-blur-[3px]"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-[#292333]/35 p-3 backdrop-blur-[3px]"
       onClick={onClose}
     >
       <div
@@ -33,10 +33,10 @@ export default function TemplateGallery({ onUse, onClose }: { onUse: (template: 
         aria-label="Templates"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.key === "Escape" && onClose()}
-        className="flex max-h-full w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#E7E9F1] bg-[#F7F8FC] p-5 text-[#171A35] shadow-[0_24px_60px_-16px_rgba(23,26,53,0.3)]"
+        className="flex max-h-full w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#E8E0EF] bg-[#F5F0FA] p-5 text-[#292333] shadow-[0_24px_60px_-16px_rgba(41,35,51,0.3)]"
       >
         <div className="flex items-center gap-3">
-          <h2 className="text-lg font-bold text-[#171A35]">Templates</h2>
+          <h2 className="text-lg font-bold text-[#292333]">Templates</h2>
           <input
             autoFocus
             aria-label="Search templates"
@@ -49,7 +49,7 @@ export default function TemplateGallery({ onUse, onClose }: { onUse: (template: 
             type="button"
             aria-label="Close templates"
             onClick={onClose}
-            className="rounded-xl p-2 text-[#687086] transition-colors hover:bg-white hover:text-[#171A35]"
+            className="rounded-xl p-2 text-[#756B80] transition-colors hover:bg-white hover:text-[#292333]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -63,8 +63,8 @@ export default function TemplateGallery({ onUse, onClose }: { onUse: (template: 
               onClick={() => setCategory(name)}
               className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                 category === name
-                  ? "bg-[#4F6FE8] text-white"
-                  : "border border-[#E7E9F1] bg-white text-[#687086] hover:text-[#171A35]"
+                  ? "bg-[#6D4B83] text-white"
+                  : "border border-[#E8E0EF] bg-white text-[#756B80] hover:text-[#292333]"
               }`}
             >
               {name}
@@ -81,35 +81,35 @@ export default function TemplateGallery({ onUse, onClose }: { onUse: (template: 
                   onClick={() => setChosen(t)}
                   className={`w-full rounded-xl border bg-white p-2.5 text-left transition-all ${
                     chosen === t
-                      ? "border-[#4F6FE8] ring-2 ring-[#4F6FE8]/30"
-                      : "border-[#E7E9F1] hover:border-[#CFD7F6]"
+                      ? "border-[#6D4B83] ring-2 ring-[#6D4B83]/30"
+                      : "border-[#E8E0EF] hover:border-[#BDA6D3]"
                   }`}
                 >
                   <Preview template={t} className="h-20" />
-                  <span className="mt-1 block truncate text-xs font-semibold text-[#171A35]">
+                  <span className="mt-1 block truncate text-xs font-semibold text-[#292333]">
                     {t.name}
                   </span>
                 </button>
               </li>
             ))}
             {shown.length === 0 && (
-              <li className="col-span-2 py-8 text-center text-sm text-[#687086]">
+              <li className="col-span-2 py-8 text-center text-sm text-[#756B80]">
                 No templates match. Try another word or category.
               </li>
             )}
           </ul>
-          <div className="flex flex-col gap-3 rounded-2xl border border-[#E7E9F1] bg-white p-4">
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#E8E0EF] bg-white p-4">
             <Preview template={chosen} className="h-60" />
             <div>
-              <h3 className="text-base font-bold text-[#171A35]">{chosen.name}</h3>
-              <p className="mt-1 text-sm text-[#687086]">
+              <h3 className="text-base font-bold text-[#292333]">{chosen.name}</h3>
+              <p className="mt-1 text-sm text-[#756B80]">
                 {chosen.description} Made for CoSpace.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onUse(chosen)}
-              className="mt-auto h-10 rounded-xl bg-[#4F6FE8] text-sm font-semibold text-white shadow-[0_2px_8px_-2px_rgba(79,111,232,0.45)] transition-colors hover:bg-[#3E5DD4]"
+              className="mt-auto h-10 rounded-xl bg-[#6D4B83] text-sm font-semibold text-white shadow-[0_2px_8px_-2px_rgba(109,75,131,0.45)] transition-colors hover:bg-[#5A3C6E]"
             >
               Use template
             </button>

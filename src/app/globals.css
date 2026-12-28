@@ -2,36 +2,37 @@
 
 :root {
   color-scheme: light;
-  --background: #f7f8fc;
-  --foreground: #171a35;
+  --background: #f5f0fa;
+  --foreground: #292333;
   --surface: #ffffff;
-  --surface-muted: #f2f4fa;
-  --primary: #4f6fe8;
-  --primary-hover: #3e5dd4;
-  --primary-soft: #eaf0ff;
-  --lavender: #a69aef;
-  --lavender-soft: #f2effd;
-  --text-secondary: #687086;
-  --border: #e7e9f1;
-  --border-strong: #d5d9e6;
-  --danger: #b42318;
-  --danger-bg: #fef3f2;
-  --danger-border: #fecdca;
-  --shadow-xs: 0 1px 2px rgb(23 26 53 / 0.04);
-  --shadow-sm: 0 2px 8px -2px rgb(23 26 53 / 0.06), 0 1px 3px rgb(23 26 53 / 0.04);
-  --shadow-md: 0 10px 28px -8px rgb(23 26 53 / 0.1), 0 2px 8px -2px rgb(23 26 53 / 0.05);
-  --shadow-lg: 0 20px 50px -16px rgb(23 26 53 / 0.16), 0 4px 12px -4px rgb(23 26 53 / 0.06);
+  --surface-soft: #eee7f6;
+  --surface-subtle: #faf7fd;
+  --plum: #6d4b83;
+  --plum-hover: #5a3c6e;
+  --plum-dark: #492f5b;
+  --lavender: #bda6d3;
+  --lavender-deep: #9677b3;
+  --text-secondary: #756b80;
+  --border: #e8e0ef;
+  --border-strong: #d7c9e4;
+  /* Muted rose-plum for destructive/error semantics */
+  --danger: #943449;
+  --danger-bg: #fbf1f3;
+  --danger-border: #eac4cd;
+  --shadow-xs: 0 1px 2px rgb(41 35 51 / 0.04);
+  --shadow-sm: 0 2px 10px -3px rgb(41 35 51 / 0.07), 0 1px 3px rgb(41 35 51 / 0.04);
+  --shadow-md: 0 12px 30px -10px rgb(68 44 86 / 0.14), 0 3px 8px -2px rgb(41 35 51 / 0.05);
+  --shadow-lg: 0 24px 56px -18px rgb(68 44 86 / 0.22), 0 4px 14px -4px rgb(41 35 51 / 0.06);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
-  --color-primary: var(--primary);
-  --color-primary-hover: var(--primary-hover);
-  --color-primary-soft: var(--primary-soft);
+  --color-surface-soft: var(--surface-soft);
+  --color-primary: var(--plum);
+  --color-primary-hover: var(--plum-hover);
   --color-lavender: var(--lavender);
-  --color-lavender-soft: var(--lavender-soft);
   --color-muted: var(--text-secondary);
   --color-border: var(--border);
   --font-sans: var(--font-figtree);
@@ -48,35 +49,35 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Shared surface cards */
+/* Reusable cards */
 .cs-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 18px;
   box-shadow: var(--shadow-sm);
 }
 
 .cs-card-interactive {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 18px;
   box-shadow: var(--shadow-xs);
   transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .cs-card-interactive:hover {
-  border-color: #cfd7f6;
+  border-color: var(--lavender);
   box-shadow: var(--shadow-md);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
-/* Shared form controls */
+/* Form controls */
 .cs-input {
   width: 100%;
   border-radius: 12px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
-  padding: 0.625rem 0.875rem;
+  padding: 0.65rem 0.9rem;
   font-size: 0.875rem;
   line-height: 1.4;
   color: var(--foreground);
@@ -84,31 +85,31 @@ body {
 }
 
 .cs-input::placeholder {
-  color: #8f96aa;
+  color: #9a8fa6;
 }
 
 .cs-input:focus {
   outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgb(79 111 232 / 0.16);
+  border-color: var(--plum);
+  box-shadow: 0 0 0 3px rgb(109 75 131 / 0.16);
 }
 
 .cs-input[aria-invalid="true"] {
-  border-color: #d92d20;
+  border-color: var(--danger);
 }
 
 .cs-input[aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 3px rgb(217 45 32 / 0.14);
+  box-shadow: 0 0 0 3px rgb(148 52 73 / 0.14);
 }
 
-/* Shared buttons */
+/* Buttons */
 .cs-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
   min-height: 2rem;
-  border-radius: 10px;
+  border-radius: 11px;
   font-weight: 500;
   color: var(--foreground);
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
@@ -116,7 +117,7 @@ body {
 
 .cs-btn:hover:not(:disabled),
 .cs-btn[aria-pressed="true"] {
-  background: var(--surface-muted);
+  background: var(--surface-soft);
 }
 
 .cs-btn[data-danger] {
@@ -134,19 +135,19 @@ body {
 }
 
 .cs-secondary:hover:not(:disabled) {
-  background: var(--surface-muted);
+  background: var(--surface-subtle);
   border-color: var(--border-strong);
 }
 
 .cs-btn.cs-primary {
-  background: var(--primary);
+  background: var(--plum);
   color: #ffffff;
-  box-shadow: 0 2px 8px -2px rgb(79 111 232 / 0.45);
+  box-shadow: 0 2px 10px -2px rgb(109 75 131 / 0.45);
 }
 
 .cs-btn.cs-primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-  box-shadow: 0 4px 12px -2px rgb(79 111 232 / 0.5);
+  background: var(--plum-hover);
+  box-shadow: 0 5px 14px -3px rgb(109 75 131 / 0.5);
 }
 
 .cs-btn.cs-primary:disabled {
@@ -155,8 +156,8 @@ body {
 }
 
 .cs-btn.cs-toggle[aria-pressed="true"] {
-  background: var(--primary-soft);
-  color: var(--primary-hover);
+  background: var(--surface-soft);
+  color: var(--plum-dark);
 }
 
 .cs-btn:active:not(:disabled) {
@@ -164,17 +165,17 @@ body {
 }
 
 .cs-btn:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--plum);
   outline-offset: 2px;
 }
 
-/* Native dialog backdrop polish */
+/* Native dialog backdrop */
 dialog::backdrop {
-  background: rgb(23 26 53 / 0.32);
+  background: rgb(41 35 51 / 0.36);
   backdrop-filter: blur(4px);
 }
 
-/* Ambient motion */
+/* Motion */
 .cs-float {
   animation: cs-float 2.4s ease-in-out infinite;
 }
@@ -188,7 +189,7 @@ dialog::backdrop {
 @keyframes cs-pop {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.94);
+    transform: translateY(12px) scale(0.95);
   }
 }
 
@@ -202,7 +203,7 @@ dialog::backdrop {
     transform: scale(1);
   }
   50% {
-    opacity: 0.6;
+    opacity: 0.55;
     transform: scale(0.92);
   }
 }
@@ -227,7 +228,6 @@ dialog::backdrop {
   }
 }
 
-/* Consistent typography & radii */
 h1, h2, h3 {
   letter-spacing: -0.025em;
   font-weight: 700;

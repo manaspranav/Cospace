@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { FormEvent } from "react";
-import { ArrowLeft, DoorOpen } from "lucide-react";
-import AmbientBackground from "@/components/AmbientBackground";
+import { ArrowRight, Link2 } from "lucide-react";
+import AppShell from "@/components/AppShell";
+import { authClient } from "@/lib/auth-client";
 
 // Turns what was typed into a page on our own site, or null if it isn't recognised.
 function destinationFor(input: string): string | null {
@@ -29,6 +30,7 @@ function destinationFor(input: string): string | null {
 }
 
 export default function JoinRoomPage() {
+  const { data: session } = authClient.useSession();
   const [roomInput, setRoomInput] = useState("");
   const [error, setError] = useState("");
   const router = useRouter();
@@ -48,82 +50,90 @@ export default function JoinRoomPage() {
   }
 
   return (
-    <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-14 sm:py-20">
-      <AmbientBackground variant="auth" />
+    <AppShell
+      activePath="/join-room"
+      userName={session?.user.name}
+      userEmail={session?.user.email}
+      background="form"
+    >
+      <div className="mx-auto grid max-w-3xl items-center gap-8 py-8 sm:py-14 md:grid-cols-5">
+        <div className="md:col-span-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#6D4B83]">
+            Enter a room
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#292333]">
+            Join an Existing Room
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-[#756B80]">
+            Got a room link or ID from a teammate? Paste it in to jump right in or
+            request admission from the owner.
+          </p>
+          <div className="mt-6 space-y-2 text-xs text-[#756B80]">
+            <p className="font-semibold text-[#292333]">Supported formats:</p>
+            <p className="rounded-lg bg-white/80 px-3 py-1.5 font-mono text-[11px] ring-1 ring-[#E8E0EF]">
+              a3091c7db20e
+            </p>
+            <p className="rounded-lg bg-white/80 px-3 py-1.5 font-mono text-[11px] ring-1 ring-[#E8E0EF]">
+              https://.../invite/&lt;token&gt;
+            </p>
+          </div>
+        </div>
 
-      <div className="w-full max-w-md">
-        <Link
-          href="/workspaces"
-          className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#687086] transition-colors hover:text-[#171A35]"
+        <form
+          onSubmit={handleSubmit}
+          className="cs-card space-y-5 p-7 sm:p-8 md:col-span-3"
         >
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back to workspaces
-        </Link>
-
-        <div className="cs-card p-7 sm:p-8">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F2EFFD] text-[#6B5CE7]">
-            <DoorOpen size={21} aria-hidden="true" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEE7F6] text-[#6D4B83]">
+            <Link2 size={20} aria-hidden="true" />
           </div>
 
-          <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#171A35]">
-            Join a room
-          </h1>
-          <p className="mt-1.5 text-sm leading-6 text-[#687086]">
-            Paste a room ID or invitation link to open a shared workspace with your team.
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-            <div>
-              <label
-                htmlFor="room-input"
-                className="block text-sm font-medium text-[#171A35]"
-              >
-                Room ID or invitation link
-              </label>
-              <input
-                id="room-input"
-                type="text"
-                value={roomInput}
-                onChange={(e) => setRoomInput(e.target.value)}
-                placeholder="e.g. a3091c7db20e or https://.../invite/..."
-                aria-invalid={error ? true : false}
-                aria-describedby={error ? "room-input-error" : "room-input-hint"}
-                className="cs-input mt-1.5"
-              />
-              {error ? (
-                <p
-                  id="room-input-error"
-                  role="alert"
-                  className="mt-1.5 text-xs font-medium text-[#B42318]"
-                >
-                  {error}
-                </p>
-              ) : (
-                <p id="room-input-hint" className="mt-1.5 text-xs text-[#687086]">
-                  Works with full invite URLs, room links, or 12-character room IDs.
-                </p>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-[#4F6FE8] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_-2px_rgba(79,111,232,0.48)] transition-all hover:bg-[#3E5DD4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8]"
+          <div>
+            <label
+              htmlFor="room-input"
+              className="block text-sm font-medium text-[#292333]"
             >
-              Join Room
-            </button>
-          </form>
+              Room ID or invitation link
+            </label>
+            <input
+              id="room-input"
+              type="text"
+              value={roomInput}
+              onChange={(e) => setRoomInput(e.target.value)}
+              placeholder="Paste room ID or invite link"
+              aria-invalid={error ? true : false}
+              aria-describedby={error ? "room-input-error" : undefined}
+              className="cs-input mt-2"
+            />
+            {error && (
+              <p
+                id="room-input-error"
+                role="alert"
+                className="mt-1.5 text-xs font-medium text-[#943449]"
+              >
+                {error}
+              </p>
+            )}
+          </div>
 
-          <p className="mt-6 text-center text-sm text-[#687086]">
-            Need a new space instead?{" "}
+          <button
+            type="submit"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6D4B83] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_3px_12px_-2px_rgba(109,75,131,0.45)] transition-all hover:bg-[#5A3C6E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83]"
+          >
+            Join Room
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+
+          <p className="text-center text-xs text-[#756B80]">
+            Or{" "}
             <Link
               href="/create-room"
-              className="font-semibold text-[#4F6FE8] transition-colors hover:text-[#3E5DD4]"
+              className="font-semibold text-[#6D4B83] hover:text-[#492F5B]"
             >
-              Create a room
+              create a new room instead
             </Link>
           </p>
-        </div>
+        </form>
       </div>
-    </main>
+    </AppShell>
   );
 }

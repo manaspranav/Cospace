@@ -59,7 +59,7 @@ export default function RenameRoom({
           setError("");
           setOpen(!open);
         }}
-        className="cs-btn cs-secondary px-2.5 text-xs text-[#687086] hover:text-[#171A35]"
+        className="cs-btn cs-secondary px-2.5 text-xs text-[#756B80] hover:text-[#292333]"
       >
         <Pencil className="h-3 w-3" aria-hidden="true" />
         <span className="hidden sm:inline">Rename</span>
@@ -67,9 +67,9 @@ export default function RenameRoom({
       {saved && (
         <span
           role="status"
-          className="absolute left-0 top-10 z-20 inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#171A35] px-3 py-1.5 text-xs font-medium text-white shadow-lg"
+          className="absolute left-0 top-10 z-20 inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#292333] px-3 py-1.5 text-xs font-medium text-white shadow-lg"
         >
-          <Check className="h-3.5 w-3.5 text-[#A69AEF]" aria-hidden="true" />
+          <Check className="h-3.5 w-3.5 text-[#BDA6D3]" aria-hidden="true" />
           Name saved
         </span>
       )}
@@ -78,11 +78,11 @@ export default function RenameRoom({
           <div className="fixed inset-0 z-10" onClick={close} />
           <form
             onSubmit={handleSubmit}
-            className="fixed left-3 right-3 top-16 z-20 rounded-2xl border border-[#E7E9F1] bg-white p-4 shadow-[0_18px_40px_-14px_rgba(23,26,53,0.2)] sm:absolute sm:left-0 sm:right-auto sm:top-10 sm:w-80"
+            className="fixed left-3 right-3 top-16 z-20 rounded-2xl border border-[#E8E0EF] bg-white p-4 shadow-[0_18px_40px_-14px_rgba(41,35,51,0.2)] sm:absolute sm:left-0 sm:right-auto sm:top-10 sm:w-80"
           >
             <label
               htmlFor="rename-room"
-              className="block text-sm font-semibold text-[#171A35]"
+              className="block text-sm font-semibold text-[#292333]"
             >
               Rename room
             </label>
@@ -98,7 +98,7 @@ export default function RenameRoom({
             <p
               role={error ? "alert" : undefined}
               className={`mt-2 text-xs ${
-                error ? "text-[#B42318]" : "text-[#687086]"
+                error ? "text-[#943449]" : "text-[#756B80]"
               }`}
             >
               {error || "Use 3 to 80 characters."}
@@ -108,7 +108,7 @@ export default function RenameRoom({
                 type="button"
                 onClick={close}
                 disabled={saving}
-                className="cs-btn px-3 text-sm text-[#687086] disabled:opacity-50"
+                className="cs-btn px-3 text-sm text-[#756B80] disabled:opacity-50"
               >
                 Cancel
               </button>

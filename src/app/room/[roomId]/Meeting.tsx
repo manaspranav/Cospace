@@ -31,7 +31,7 @@ type Pass = { url: string; token: string };
 
 const round = "grid h-11 w-11 place-items-center rounded-full transition-colors";
 const toggle = (on: boolean) =>
-  `${round} ${on ? "bg-white/12 text-white hover:bg-white/22" : "bg-[#D92D20] text-white hover:bg-[#B42318]"}`;
+  `${round} ${on ? "bg-white/12 text-white hover:bg-white/22" : "bg-[#943449] text-white hover:bg-[#943449]"}`;
 
 function Controls({
   mic,
@@ -167,8 +167,8 @@ function Tile({
     <div
       onPointerDown={(e) => drag(e, (dx, dy) => ({ x: x + dx, y: y + dy }))}
       style={{ left: x, top: y, width: w, height: h }}
-      className={`fixed z-20 cursor-move touch-none select-none overflow-hidden rounded-2xl bg-[#171A35] text-white shadow-[0_14px_34px_-10px_rgba(23,26,53,0.45)] ring-2 ${
-        p.isSpeaking ? "ring-[#4F6FE8]" : "ring-white/80"
+      className={`fixed z-20 cursor-move touch-none select-none overflow-hidden rounded-2xl bg-[#292333] text-white shadow-[0_14px_34px_-10px_rgba(41,35,51,0.45)] ring-2 ${
+        p.isSpeaking ? "ring-[#6D4B83]" : "ring-white/80"
       }`}
     >
       {!box.min &&
@@ -182,25 +182,25 @@ function Tile({
             className="grid h-full place-items-center text-xl font-semibold text-white/95"
             style={{
               background:
-                "linear-gradient(135deg, rgba(79,111,232,0.3) 0%, rgba(166,154,239,0.22) 100%)",
+                "linear-gradient(135deg, rgba(109,75,131,0.3) 0%, rgba(189,166,211,0.22) 100%)",
             }}
           >
             {name.slice(0, 1).toUpperCase()}
           </span>
         ))}
-      <div className="absolute inset-x-0 bottom-0 flex h-[34px] items-center gap-1.5 bg-[#171A35]/70 pl-2.5 pr-6 text-xs backdrop-blur-sm">
+      <div className="absolute inset-x-0 bottom-0 flex h-[34px] items-center gap-1.5 bg-[#292333]/70 pl-2.5 pr-6 text-xs backdrop-blur-sm">
         {p.isMicrophoneEnabled ? (
           <Mic aria-label="Microphone on" className="h-3 w-3 shrink-0" />
         ) : (
           <MicOff
             aria-label="Muted"
-            className="h-3 w-3 shrink-0 text-[#FDA29B]"
+            className="h-3 w-3 shrink-0 text-[#E5B4BF]"
           />
         )}
         {!p.isCameraEnabled && !screen && (
           <VideoOff
             aria-label="Camera off"
-            className="h-3 w-3 shrink-0 text-[#FDA29B]"
+            className="h-3 w-3 shrink-0 text-[#E5B4BF]"
           />
         )}
         <span className="min-w-0 flex-1 truncate">{name}</span>
@@ -254,7 +254,7 @@ function Tiles() {
 }
 
 const bar =
-  "fixed bottom-16 left-1/2 z-20 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#171A35]/95 p-2 text-white shadow-[0_20px_50px_-14px_rgba(23,26,53,0.45)] backdrop-blur-md sm:bottom-3";
+  "fixed bottom-16 left-1/2 z-20 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#292333]/95 p-2 text-white shadow-[0_20px_50px_-14px_rgba(41,35,51,0.45)] backdrop-blur-md sm:bottom-3";
 const plain = `${round} bg-white/12 text-white hover:bg-white/22`;
 
 function CallBar({
@@ -299,7 +299,7 @@ function CallBar({
   return (
     <div className={bar}>
       {error && (
-        <p role="alert" className="w-full text-center text-xs text-[#FDA29B]">
+        <p role="alert" className="w-full text-center text-xs text-[#E5B4BF]">
           {error}
         </p>
       )}
@@ -320,7 +320,7 @@ function CallBar({
       )}
       <StartAudio
         label="Enable sound"
-        className="rounded-full bg-[#4F6FE8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3E5DD4]"
+        className="rounded-full bg-[#6D4B83] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5A3C6E]"
       />
       <Controls
         mic={mic}
@@ -334,7 +334,7 @@ function CallBar({
         aria-label="Share screen"
         aria-pressed={sharing}
         className={
-          sharing ? `${round} bg-[#4F6FE8] text-white hover:bg-[#3E5DD4]` : plain
+          sharing ? `${round} bg-[#6D4B83] text-white hover:bg-[#5A3C6E]` : plain
         }
         onClick={() =>
           run(
@@ -373,7 +373,7 @@ function CallBar({
         title="Leave meeting"
         aria-label="Leave meeting"
         onClick={onLeave}
-        className={`${round} bg-[#D92D20] text-white hover:bg-[#B42318]`}
+        className={`${round} bg-[#943449] text-white hover:bg-[#943449]`}
       >
         <PhoneOff className="h-[18px] w-[18px]" />
       </button>
@@ -471,10 +471,10 @@ export default function Meeting({ roomId }: { roomId: string }) {
             ? "The owner hasn’t allowed you to start meetings"
             : undefined
         }
-        className={`flex h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8] disabled:opacity-50 ${
+        className={`flex h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83] disabled:opacity-50 ${
           inCall
-            ? "border-[#CFD7F6] bg-[#EAF0FF] text-[#3E5DD4]"
-            : "border-[#E7E9F1] bg-white text-[#171A35] shadow-[0_1px_2px_rgba(23,26,53,0.03)] hover:border-[#CFD7F6] hover:bg-[#F7F9FF]"
+            ? "border-[#BDA6D3] bg-[#EEE7F6] text-[#5A3C6E]"
+            : "border-[#E8E0EF] bg-white text-[#292333] shadow-[0_1px_2px_rgba(41,35,51,0.03)] hover:border-[#BDA6D3] hover:bg-[#FAF7FD]"
         }`}
       >
         <Video className="h-4 w-4" aria-hidden="true" />
@@ -482,7 +482,7 @@ export default function Meeting({ roomId }: { roomId: string }) {
         {live && (
           <span
             aria-label="Meeting in progress"
-            className="cs-pulse-soft h-2 w-2 rounded-full bg-[#4F6FE8]"
+            className="cs-pulse-soft h-2 w-2 rounded-full bg-[#6D4B83]"
           />
         )}
       </button>
@@ -490,12 +490,12 @@ export default function Meeting({ roomId }: { roomId: string }) {
         <details className="relative">
           <summary
             title="Who joined"
-            className="flex h-9 cursor-pointer list-none items-center rounded-xl border border-[#E7E9F1] bg-white px-3 text-xs font-semibold text-[#171A35] shadow-[0_1px_2px_rgba(23,26,53,0.03)] hover:border-[#CFD7F6] hover:bg-[#F7F9FF]"
+            className="flex h-9 cursor-pointer list-none items-center rounded-xl border border-[#E8E0EF] bg-white px-3 text-xs font-semibold text-[#292333] shadow-[0_1px_2px_rgba(41,35,51,0.03)] hover:border-[#BDA6D3] hover:bg-[#FAF7FD]"
           >
             {people.filter((p) => p.status === "in").length}/{people.length}{" "}
             joined
           </summary>
-          <div className="fixed right-3 top-16 z-30 max-h-[60dvh] w-64 overflow-y-auto rounded-2xl border border-[#E7E9F1] bg-white p-4 shadow-[0_20px_48px_-14px_rgba(23,26,53,0.2)]">
+          <div className="fixed right-3 top-16 z-30 max-h-[60dvh] w-64 overflow-y-auto rounded-2xl border border-[#E8E0EF] bg-white p-4 shadow-[0_20px_48px_-14px_rgba(41,35,51,0.2)]">
             {(
               [
                 ["in", "In the meeting"],
@@ -508,10 +508,10 @@ export default function Meeting({ roomId }: { roomId: string }) {
               return (
                 group.length > 0 && (
                   <div key={key} className="mb-3 last:mb-0">
-                    <h3 className="text-xs font-semibold text-[#687086]">
+                    <h3 className="text-xs font-semibold text-[#756B80]">
                       {title} ({group.length})
                     </h3>
-                    <ul className="mt-1 space-y-0.5 text-sm text-[#171A35]">
+                    <ul className="mt-1 space-y-0.5 text-sm text-[#292333]">
                       {group.map((p) => (
                         <li key={p.userId} className="truncate py-0.5">
                           {p.name}
@@ -528,12 +528,12 @@ export default function Meeting({ roomId }: { roomId: string }) {
       {invite && (
         <div
           role="alert"
-          className="cs-pop fixed right-3 top-16 z-30 w-72 rounded-2xl border border-[#D5DDF9] bg-white p-4 shadow-[0_20px_48px_-14px_rgba(23,26,53,0.22)]"
+          className="cs-pop fixed right-3 top-16 z-30 w-72 rounded-2xl border border-[#D7C9E4] bg-white p-4 shadow-[0_20px_48px_-14px_rgba(41,35,51,0.22)]"
         >
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#4F6FE8]">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#6D4B83]">
             Meeting live
           </p>
-          <p className="mt-1 text-sm font-semibold text-[#171A35]">
+          <p className="mt-1 text-sm font-semibold text-[#292333]">
             {status?.startedBy ?? "Someone"} started a meeting
           </p>
           <div className="mt-3.5 flex justify-end gap-2">
@@ -545,14 +545,14 @@ export default function Meeting({ roomId }: { roomId: string }) {
                   () => {}
                 );
               }}
-              className="rounded-xl border border-[#E7E9F1] bg-white px-3 py-1.5 text-xs font-medium text-[#687086] hover:bg-[#F2F4FA] hover:text-[#171A35]"
+              className="rounded-xl border border-[#E8E0EF] bg-white px-3 py-1.5 text-xs font-medium text-[#756B80] hover:bg-[#EEE7F6] hover:text-[#292333]"
             >
               Decline
             </button>
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="rounded-xl bg-[#4F6FE8] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#3E5DD4]"
+              className="rounded-xl bg-[#6D4B83] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#5A3C6E]"
             >
               Join
             </button>
@@ -565,7 +565,7 @@ export default function Meeting({ roomId }: { roomId: string }) {
             <div
               role="dialog"
               aria-label="Join meeting"
-              className="fixed bottom-4 left-1/2 z-20 flex max-h-[82dvh] w-[min(23rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col items-center gap-4 overflow-y-auto rounded-2xl border border-white/10 bg-[#171A35]/95 p-5 text-center text-white shadow-[0_24px_60px_-14px_rgba(23,26,53,0.5)] backdrop-blur-md"
+              className="fixed bottom-4 left-1/2 z-20 flex max-h-[82dvh] w-[min(23rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col items-center gap-4 overflow-y-auto rounded-2xl border border-white/10 bg-[#292333]/95 p-5 text-center text-white shadow-[0_24px_60px_-14px_rgba(41,35,51,0.5)] backdrop-blur-md"
             >
               <div>
                 <h2 className="text-lg font-bold">Ready to join?</h2>
@@ -583,7 +583,7 @@ export default function Meeting({ roomId }: { roomId: string }) {
                 />
               </div>
               {error && (
-                <p role="alert" className="text-xs text-[#FDA29B]">
+                <p role="alert" className="text-xs text-[#E5B4BF]">
                   {error}
                 </p>
               )}
@@ -599,7 +599,7 @@ export default function Meeting({ roomId }: { roomId: string }) {
                   type="button"
                   disabled={busy}
                   onClick={join}
-                  className="flex-1 rounded-xl bg-[#4F6FE8] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#3E5DD4] disabled:opacity-60"
+                  className="flex-1 rounded-xl bg-[#6D4B83] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5A3C6E] disabled:opacity-60"
                 >
                   {busy ? "Joining…" : "Join meeting"}
                 </button>
@@ -624,7 +624,7 @@ export default function Meeting({ roomId }: { roomId: string }) {
               {error && (
                 <p
                   role="alert"
-                  className="fixed left-1/2 top-16 z-20 -translate-x-1/2 rounded-xl bg-[#171A35] px-3.5 py-2 text-xs text-[#FDA29B] shadow-lg"
+                  className="fixed left-1/2 top-16 z-20 -translate-x-1/2 rounded-xl bg-[#292333] px-3.5 py-2 text-xs text-[#E5B4BF] shadow-lg"
                 >
                   {error}
                 </p>

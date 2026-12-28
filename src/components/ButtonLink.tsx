@@ -4,13 +4,13 @@ import type { ReactNode } from "react";
 type ButtonLinkProps = {
   href: string;
   children: ReactNode;
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "soft" | "ghost";
   size?: "sm" | "md" | "lg";
   className?: string;
 };
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8] active:translate-y-px";
+  "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83] active:translate-y-px";
 
 const sizes = {
   sm: "px-3.5 py-2 text-sm",
@@ -20,11 +20,13 @@ const sizes = {
 
 const variants = {
   primary:
-    "bg-[#4F6FE8] text-white shadow-[0_2px_10px_-2px_rgba(79,111,232,0.48)] hover:bg-[#3E5DD4] hover:shadow-[0_6px_16px_-4px_rgba(79,111,232,0.52)]",
+    "bg-[#6D4B83] text-white shadow-[0_3px_12px_-2px_rgba(109,75,131,0.45)] hover:bg-[#5A3C6E] hover:shadow-[0_6px_18px_-4px_rgba(109,75,131,0.52)]",
   secondary:
-    "border border-[#E7E9F1] bg-white text-[#171A35] shadow-[0_1px_2px_rgba(23,26,53,0.04)] hover:border-[#CFD7F6] hover:bg-[#F7F9FF]",
+    "border border-[#E8E0EF] bg-white text-[#292333] shadow-[0_1px_2px_rgba(41,35,51,0.04)] hover:border-[#BDA6D3] hover:bg-[#FAF7FD]",
+  soft:
+    "bg-[#EEE7F6] text-[#492F5B] hover:bg-[#E4D8F0]",
   ghost:
-    "text-[#687086] hover:bg-[#F2F4FA] hover:text-[#171A35]",
+    "text-[#756B80] hover:bg-[#EEE7F6] hover:text-[#292333]",
 };
 
 export default function ButtonLink({

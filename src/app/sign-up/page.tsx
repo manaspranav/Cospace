@@ -77,41 +77,38 @@ export default function SignUpPage() {
       <div className="w-full max-w-md">
         <div className="mb-6 flex flex-col items-center text-center">
           <Logo />
-          <p className="mt-2 text-sm text-[#687086]">Ideas Meet Here.</p>
+          <p className="mt-1.5 text-sm text-[#756B80]">Ideas Meet Here.</p>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="cs-card space-y-5 p-7 sm:p-8"
-        >
+        <form onSubmit={handleSubmit} className="cs-card space-y-5 p-7 sm:p-8">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#171A35]">
+            <h1 className="text-2xl font-bold tracking-tight text-[#292333]">
               Create your account
             </h1>
-            <p className="mt-1.5 text-sm text-[#687086]">
-              Start a shared workspace for your projects, meetings and ideas.
+            <p className="mt-1.5 text-sm text-[#756B80]">
+              Start collaborating on whiteboards, meetings and team chats.
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleGoogle}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#E7E9F1] bg-white px-4 py-2.5 text-sm font-medium text-[#171A35] shadow-[0_1px_2px_rgba(23,26,53,0.04)] transition-colors hover:border-[#CFD7F6] hover:bg-[#F7F9FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8]"
+            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#E8E0EF] bg-white px-4 py-2.5 text-sm font-medium text-[#292333] shadow-[0_1px_2px_rgba(41,35,51,0.04)] transition-colors hover:border-[#BDA6D3] hover:bg-[#FAF7FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83]"
           >
             <GoogleMark />
             Continue with Google
           </button>
 
           <div className="relative flex items-center py-0.5">
-            <span className="flex-1 border-t border-[#E7E9F1]" />
-            <span className="px-3 text-xs font-medium text-[#687086]">
+            <span className="flex-1 border-t border-[#E8E0EF]" />
+            <span className="px-3 text-xs font-medium text-[#756B80]">
               or sign up with email
             </span>
-            <span className="flex-1 border-t border-[#E7E9F1]" />
+            <span className="flex-1 border-t border-[#E8E0EF]" />
           </div>
 
           <div className="space-y-4">
-            <label className="block text-sm font-medium text-[#171A35]">
+            <label className="block text-sm font-medium text-[#292333]">
               Name
               <input
                 type="text"
@@ -124,7 +121,7 @@ export default function SignUpPage() {
               />
             </label>
 
-            <label className="block text-sm font-medium text-[#171A35]">
+            <label className="block text-sm font-medium text-[#292333]">
               Email
               <input
                 type="email"
@@ -137,10 +134,10 @@ export default function SignUpPage() {
               />
             </label>
 
-            <label className="block text-sm font-medium text-[#171A35]">
+            <label className="block text-sm font-medium text-[#292333]">
               Password
-              <span className="ml-1.5 text-xs font-normal text-[#687086]">
-                (at least 8 characters)
+              <span className="ml-1.5 text-xs font-normal text-[#756B80]">
+                (min. 8 characters)
               </span>
               <input
                 type="password"
@@ -158,7 +155,7 @@ export default function SignUpPage() {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 text-sm text-[#B42318]"
+              className="flex items-start gap-2 rounded-xl border border-[#EAC4CD] bg-[#FBF1F3] px-3.5 py-2.5 text-sm text-[#943449]"
             >
               <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>{error}</span>
@@ -168,17 +165,17 @@ export default function SignUpPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-[#4F6FE8] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_-2px_rgba(79,111,232,0.48)] transition-all hover:bg-[#3E5DD4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8] disabled:opacity-60"
+            className="w-full rounded-xl bg-[#6D4B83] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_3px_12px_-2px_rgba(109,75,131,0.45)] transition-all hover:bg-[#5A3C6E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83] disabled:opacity-60"
           >
             {loading ? "Creating account..." : "Sign up"}
           </button>
 
-          <p className="pt-1 text-center text-sm text-[#687086]">
+          <p className="pt-1 text-center text-sm text-[#756B80]">
             Already have an account?{" "}
             <button
               type="button"
               onClick={() => router.push(`/login${window.location.search}`)}
-              className="font-semibold text-[#4F6FE8] transition-colors hover:text-[#3E5DD4]"
+              className="font-semibold text-[#6D4B83] transition-colors hover:text-[#492F5B]"
             >
               Log in
             </button>

@@ -32,13 +32,13 @@ export default function WaitingPage() {
 
       <div
         role="status"
-        className="cs-card w-full max-w-md p-8 text-center text-[#171A35]"
+        className="cs-card w-full max-w-md p-8 text-center text-[#292333]"
       >
         <div
           className={`mx-auto flex h-12 w-12 items-center justify-center rounded-2xl ${
             declined
-              ? "bg-[#FEF3F2] text-[#B42318]"
-              : "bg-[#EAF0FF] text-[#4F6FE8]"
+              ? "bg-[#FBF1F3] text-[#943449]"
+              : "bg-[#EEE7F6] text-[#6D4B83]"
           }`}
         >
           {declined ? (
@@ -48,10 +48,10 @@ export default function WaitingPage() {
           )}
         </div>
 
-        <h1 className="mt-5 text-xl font-bold text-[#171A35]">
+        <h1 className="mt-5 text-xl font-bold text-[#292333]">
           {declined ? "You weren’t let in" : "Waiting for the owner"}
         </h1>
-        <p className="mt-2 text-sm leading-6 text-[#687086]">
+        <p className="mt-2 text-sm leading-6 text-[#756B80]">
           {declined
             ? "The owner declined your request to join this room."
             : "Keep this page open. You’ll enter the room automatically as soon as the owner admits you."}
@@ -59,9 +59,9 @@ export default function WaitingPage() {
 
         <Link
           href="/workspaces"
-          className="mt-6 inline-flex items-center justify-center rounded-xl border border-[#E7E9F1] bg-white px-5 py-2.5 text-sm font-medium text-[#171A35] transition-colors hover:border-[#CFD7F6] hover:bg-[#F7F9FF]"
+          className="mt-6 inline-flex items-center justify-center rounded-xl border border-[#E8E0EF] bg-white px-5 py-2.5 text-sm font-medium text-[#292333] transition-colors hover:border-[#BDA6D3] hover:bg-[#FAF7FD]"
         >
-          Back to my workspaces
+          Back to dashboard
         </Link>
       </div>
     </main>

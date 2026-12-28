@@ -25,7 +25,7 @@ export default function EmojiPicker({
       role="dialog"
       aria-label="All reactions"
       onKeyDown={(e) => e.key === "Escape" && onClose()}
-      className="fixed bottom-4 right-4 z-30 flex h-[26rem] max-h-[calc(100dvh-2rem)] w-[min(22rem,calc(100vw-2rem))] flex-col rounded-2xl border border-[#E7E9F1] bg-white p-3 shadow-[0_24px_56px_-16px_rgba(23,26,53,0.24)]"
+      className="fixed bottom-4 right-4 z-30 flex h-[26rem] max-h-[calc(100dvh-2rem)] w-[min(22rem,calc(100vw-2rem))] flex-col rounded-2xl border border-[#E8E0EF] bg-white p-3 shadow-[0_24px_56px_-16px_rgba(41,35,51,0.24)]"
     >
       <div className="flex gap-2">
         <input
@@ -41,7 +41,7 @@ export default function EmojiPicker({
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="rounded-xl p-2 text-[#687086] transition-colors hover:bg-[#F2F4FA] hover:text-[#171A35]"
+          className="rounded-xl p-2 text-[#756B80] transition-colors hover:bg-[#EEE7F6] hover:text-[#292333]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -56,8 +56,8 @@ export default function EmojiPicker({
               onClick={() => setGroup(i)}
               className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                 group === i
-                  ? "bg-[#EAF0FF] text-[#3E5DD4]"
-                  : "text-[#687086] hover:bg-[#F2F4FA] hover:text-[#171A35]"
+                  ? "bg-[#EEE7F6] text-[#5A3C6E]"
+                  : "text-[#756B80] hover:bg-[#EEE7F6] hover:text-[#292333]"
               }`}
             >
               {name}
@@ -77,7 +77,7 @@ export default function EmojiPicker({
             title={e.label}
             aria-label={e.label}
             onClick={() => onPick(e.emoji)}
-            className="grid aspect-square place-items-center rounded-xl transition-colors hover:bg-[#EAF0FF]"
+            className="grid aspect-square place-items-center rounded-xl transition-colors hover:bg-[#EEE7F6]"
           >
             <Image
               unoptimized
@@ -90,7 +90,7 @@ export default function EmojiPicker({
           </button>
         ))}
         {shown.length === 0 && (
-          <p className="col-span-6 py-8 text-center text-sm text-[#687086]">
+          <p className="col-span-6 py-8 text-center text-sm text-[#756B80]">
             No emoji found. Try another word.
           </p>
         )}

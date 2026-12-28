@@ -1,20 +1,75 @@
 import { pool } from "@/lib/db";
+import { deleteRoomImages } from "@/server/storage";
 
 export type WorkspaceSummary = {
   id: string;
   name: string;
   role: string;
   createdAt: Date;
+  updatedAt: Date | null;
+  lastActiveAt: Date | null;
+  memberCount: number;
+  ownerName: string;
+};
+
+export type ArchivedWorkspaceSummary = {
+  id: string;
+  name: string;
+  createdAt: Date;
+  archivedAt: Date;
+  memberCount: number;
+  ownerName: string;
 };
 
 // Every active workspace the given user belongs to, newest membership first.
+// Uses real DB timestamps (board saves, chat messages, presence, meeting activity).
+// Never fabricates timestamps when none exist.
 export async function listWorkspacesForUser(
   userId: string
 ): Promise<WorkspaceSummary[]> {
   const { rows } = await pool.query(
-    `SELECT w.id, w.name, m.role, w.created_at AS "createdAt"
+    `SELECT
+       w.id,
+       w.name,
+       m.role,
+       w.created_at AS "createdAt",
+       NULLIF(
+         GREATEST(
+           COALESCE(b.updated_at, '-infinity'::timestamptz),
+           COALESCE(cm.last_at, '-infinity'::timestamptz)
+         ),
+         '-infinity'::timestamptz
+       ) AS "updatedAt",
+       NULLIF(
+         GREATEST(
+           COALESCE(b.updated_at, '-infinity'::timestamptz),
+           COALESCE(cm.last_at, '-infinity'::timestamptz),
+           COALESCE(ms.last_seen_at, '-infinity'::timestamptz),
+           COALESCE(w.meeting_seen_at, '-infinity'::timestamptz)
+         ),
+         '-infinity'::timestamptz
+       ) AS "lastActiveAt",
+       COALESCE(mc.member_count, 1)::int AS "memberCount",
+       COALESCE(u.name, 'Owner') AS "ownerName"
      FROM workspace_member m
      JOIN workspace w ON w.id = m.workspace_id
+     LEFT JOIN "user" u ON u.id = w.owner_id
+     LEFT JOIN board b ON b.workspace_id = w.id
+     LEFT JOIN (
+       SELECT workspace_id, max(created_at) AS last_at
+       FROM chat_message
+       GROUP BY workspace_id
+     ) cm ON cm.workspace_id = w.id
+     LEFT JOIN (
+       SELECT workspace_id, max(last_seen_at) AS last_seen_at
+       FROM workspace_member
+       GROUP BY workspace_id
+     ) ms ON ms.workspace_id = w.id
+     LEFT JOIN (
+       SELECT workspace_id, count(*)::int AS member_count
+       FROM workspace_member
+       GROUP BY workspace_id
+     ) mc ON mc.workspace_id = w.id
      WHERE m.user_id = $1 AND w.archived_at IS NULL
      ORDER BY m.joined_at DESC
      LIMIT 100`,
@@ -26,13 +81,55 @@ export async function listWorkspacesForUser(
 // The archived rooms this user owns, most recently archived first.
 export async function listArchivedWorkspaces(
   ownerId: string
-): Promise<{ id: string; name: string }[]> {
+): Promise<ArchivedWorkspaceSummary[]> {
   const { rows } = await pool.query(
-    `SELECT id, name FROM workspace
-     WHERE owner_id = $1 AND archived_at IS NOT NULL
-     ORDER BY archived_at DESC
+    `SELECT
+       w.id,
+       w.name,
+       w.created_at AS "createdAt",
+       w.archived_at AS "archivedAt",
+       COALESCE(mc.member_count, 1)::int AS "memberCount",
+       COALESCE(u.name, 'Owner') AS "ownerName"
+     FROM workspace w
+     LEFT JOIN "user" u ON u.id = w.owner_id
+     LEFT JOIN (
+       SELECT workspace_id, count(*)::int AS member_count
+       FROM workspace_member
+       GROUP BY workspace_id
+     ) mc ON mc.workspace_id = w.id
+     WHERE w.owner_id = $1 AND w.archived_at IS NOT NULL
+     ORDER BY w.archived_at DESC
      LIMIT 100`,
     [ownerId]
+  );
+  return rows;
+}
+
+// Archived rooms where the user is an existing (non-owner) member.
+// Read-only awareness so they know the room was archived, not deleted.
+export async function listArchivedSharedWorkspaces(
+  userId: string
+): Promise<ArchivedWorkspaceSummary[]> {
+  const { rows } = await pool.query(
+    `SELECT
+       w.id,
+       w.name,
+       w.created_at AS "createdAt",
+       w.archived_at AS "archivedAt",
+       COALESCE(mc.member_count, 1)::int AS "memberCount",
+       COALESCE(u.name, 'Owner') AS "ownerName"
+     FROM workspace_member m
+     JOIN workspace w ON w.id = m.workspace_id
+     LEFT JOIN "user" u ON u.id = w.owner_id
+     LEFT JOIN (
+       SELECT workspace_id, count(*)::int AS member_count
+       FROM workspace_member
+       GROUP BY workspace_id
+     ) mc ON mc.workspace_id = w.id
+     WHERE m.user_id = $1 AND w.owner_id <> $1 AND w.archived_at IS NOT NULL
+     ORDER BY w.archived_at DESC
+     LIMIT 100`,
+    [userId]
   );
   return rows;
 }
@@ -67,6 +164,51 @@ export async function setWorkspaceArchived(
   } finally {
     client.release();
   }
+}
+
+// Permanently deletes a workspace and all cascading database records
+// (members, invitations, board, comments, deletions, join requests, blocks, chat messages, chat reads)
+// inside a PostgreSQL transaction, then removes uploaded image files on disk.
+// Only the owner can delete it (enforced in SQL).
+export async function deleteWorkspace(
+  workspaceId: string,
+  ownerId: string
+): Promise<boolean> {
+  const client = await pool.connect();
+  let deleted = false;
+  try {
+    await client.query("BEGIN");
+    const { rowCount } = await client.query(
+      "DELETE FROM workspace WHERE id = $1 AND owner_id = $2 RETURNING id",
+      [workspaceId, ownerId]
+    );
+    deleted = rowCount === 1;
+    await client.query(deleted ? "COMMIT" : "ROLLBACK");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  // Only remove physical files after the database transaction commits.
+  if (deleted) {
+    await deleteRoomImages(workspaceId);
+  }
+  return deleted;
+}
+
+// Fetches workspace owner & name for permission checks on both active and archived rooms.
+export async function getWorkspaceOwnerAndName(
+  workspaceId: string
+): Promise<{ ownerId: string; name: string; archivedAt: Date | null } | null> {
+  const { rows } = await pool.query(
+    `SELECT owner_id AS "ownerId", name, archived_at AS "archivedAt"
+     FROM workspace
+     WHERE id = $1`,
+    [workspaceId]
+  );
+  return rows[0] ?? null;
 }
 
 // Changes a room's name. The caller must already have checked ownership.

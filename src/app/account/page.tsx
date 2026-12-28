@@ -4,15 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  DoorOpen,
-  LayoutGrid,
+  Lock,
   LogOut,
   Mail,
-  Plus,
+  Settings,
   ShieldCheck,
   User,
 } from "lucide-react";
-import AmbientBackground from "@/components/AmbientBackground";
+import AppShell from "@/components/AppShell";
 import ButtonLink from "@/components/ButtonLink";
 import { authClient } from "@/lib/auth-client";
 
@@ -28,29 +27,27 @@ export default function AccountPage() {
 
   if (isPending) {
     return (
-      <main className="relative flex flex-1 flex-col overflow-hidden px-4 py-12 sm:px-6 sm:py-16">
-        <AmbientBackground variant="subtle" />
-        <div className="mx-auto w-full max-w-4xl space-y-6">
-          <div className="h-8 w-44 animate-pulse rounded-lg bg-[#E7E9F1]/80" />
-          <div className="cs-card h-56 animate-pulse bg-white/80" />
+      <AppShell activePath="/account" background="workspace">
+        <div className="mx-auto w-full max-w-5xl space-y-6">
+          <div className="h-9 w-48 animate-pulse rounded-xl bg-[#E8E0EF]" />
+          <div className="cs-card h-64 animate-pulse bg-white/80" />
         </div>
-      </main>
+      </AppShell>
     );
   }
 
   if (!session) {
     return (
-      <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-16">
-        <AmbientBackground variant="subtle" />
+      <div className="flex min-h-dvh items-center justify-center bg-[#F5F0FA] px-4 py-16">
         <div className="cs-card w-full max-w-md p-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF0FF] text-[#4F6FE8]">
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#EEE7F6] text-[#6D4B83]">
             <User size={22} aria-hidden="true" />
-          </div>
-          <h1 className="mt-5 text-2xl font-bold text-[#171A35]">
+          </span>
+          <h1 className="mt-5 text-2xl font-bold text-[#292333]">
             Sign in to view your account
           </h1>
-          <p className="mt-2 text-sm leading-6 text-[#687086]">
-            Access your CoSpace profile, active session and workspaces after logging in.
+          <p className="mt-2 text-sm text-[#756B80]">
+            Log in to see your CoSpace profile and manage your active session.
           </p>
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
             <ButtonLink href="/login">Log in</ButtonLink>
@@ -59,7 +56,7 @@ export default function AccountPage() {
             </ButtonLink>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -68,169 +65,139 @@ export default function AccountPage() {
   const initial = name.trim().slice(0, 1).toUpperCase() || "C";
 
   return (
-    <main className="relative flex flex-1 flex-col overflow-hidden px-4 py-10 sm:px-6 sm:py-14">
-      <AmbientBackground variant="subtle" />
-
-      <div className="mx-auto w-full max-w-4xl space-y-8">
-        {/* Page Header */}
+    <AppShell
+      activePath="/account"
+      userName={name}
+      userEmail={email}
+      background="workspace"
+    >
+      <div className="mx-auto w-full max-w-5xl space-y-7">
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#4F6FE8]">
+            <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#6D4B83]">
               Profile &amp; Session
             </p>
-            <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[#171A35]">
-              Your account
+            <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[#292333]">
+              My Account
             </h1>
-            <p className="mt-1.5 text-sm text-[#687086]">
-              Manage your CoSpace profile information and jump back into your rooms.
+            <p className="mt-1 text-sm text-[#756B80]">
+              Manage your profile information, session and security details.
             </p>
           </div>
-          <ButtonLink href="/workspaces" variant="secondary">
-            <LayoutGrid size={16} aria-hidden="true" />
-            Go to Workspaces
+
+          <ButtonLink href="/settings" variant="secondary">
+            <Settings size={16} aria-hidden="true" />
+            Preferences
           </ButtonLink>
         </header>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Profile Card */}
-          <section className="cs-card overflow-hidden lg:col-span-2">
-            <div
-              className="flex items-center gap-4 border-b border-[#E7E9F1] px-6 py-6 sm:px-8"
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Left profile identity card */}
+          <section className="cs-card flex flex-col items-center p-7 text-center lg:col-span-4">
+            <span
+              aria-hidden="true"
+              className="grid h-20 w-20 place-items-center rounded-full text-3xl font-bold text-white shadow-[0_8px_22px_-6px_rgba(109,75,131,0.5)]"
               style={{
-                background:
-                  "linear-gradient(120deg, rgba(234,240,255,0.65) 0%, rgba(242,239,253,0.45) 55%, rgba(255,255,255,1) 100%)",
+                background: "linear-gradient(135deg, #6D4B83 0%, #BDA6D3 100%)",
               }}
             >
-              <span
-                aria-hidden="true"
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold text-white shadow-[0_6px_16px_-4px_rgba(79,111,232,0.48)]"
-                style={{
-                  background: "linear-gradient(135deg, #4F6FE8 0%, #A69AEF 100%)",
-                }}
+              {initial}
+            </span>
+
+            <h2 className="mt-4 text-lg font-bold text-[#292333]">{name}</h2>
+            <p className="mt-0.5 break-all text-xs text-[#756B80]">{email}</p>
+
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#EEE7F6] px-3 py-1 text-xs font-semibold text-[#6D4B83]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6D4B83]" />
+              Signed in
+            </span>
+
+            <div className="mt-6 w-full space-y-2 border-t border-[#E8E0EF] pt-5 text-left">
+              <Link
+                href="/workspaces"
+                className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-[#292333] hover:bg-[#FAF7FD]"
               >
-                {initial}
-              </span>
-              <div className="min-w-0">
-                <h2 className="truncate text-xl font-bold text-[#171A35]">
-                  {name}
-                </h2>
-                <p className="mt-0.5 truncate text-sm text-[#687086]">{email}</p>
-                <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-medium text-[#3E5DD4] ring-1 ring-[#D5DDF9]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#4F6FE8]" />
-                  Active session
-                </span>
-              </div>
-            </div>
-
-            <div className="divide-y divide-[#E7E9F1] px-6 sm:px-8">
-              <div className="flex flex-col gap-1 py-5 sm:flex-row sm:items-center sm:justify-between">
-                <span className="flex items-center gap-2 text-sm font-medium text-[#687086]">
-                  <User size={16} className="text-[#4F6FE8]" aria-hidden="true" />
-                  Display name
-                </span>
-                <span className="text-sm font-semibold text-[#171A35]">
-                  {name}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-1 py-5 sm:flex-row sm:items-center sm:justify-between">
-                <span className="flex items-center gap-2 text-sm font-medium text-[#687086]">
-                  <Mail size={16} className="text-[#4F6FE8]" aria-hidden="true" />
-                  Email address
-                </span>
-                <span className="break-all text-sm font-semibold text-[#171A35]">
-                  {email}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-1 py-5 sm:flex-row sm:items-center sm:justify-between">
-                <span className="flex items-center gap-2 text-sm font-medium text-[#687086]">
-                  <ShieldCheck
-                    size={16}
-                    className="text-[#A69AEF]"
-                    aria-hidden="true"
-                  />
-                  Account security
-                </span>
-                <span className="text-sm text-[#687086]">
-                  Protected by CoSpace session authentication
-                </span>
-              </div>
+                <span>Dashboard</span>
+                <ArrowRight size={14} className="text-[#756B80]" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/settings"
+                className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-[#292333] hover:bg-[#FAF7FD]"
+              >
+                <span>Appearance &amp; Settings</span>
+                <ArrowRight size={14} className="text-[#756B80]" aria-hidden="true" />
+              </Link>
             </div>
           </section>
 
-          {/* Right Column: Quick Links + Sign Out */}
-          <div className="space-y-6">
-            <section className="cs-card p-6">
-              <h2 className="text-base font-semibold text-[#171A35]">
-                Quick actions
-              </h2>
-              <p className="mt-1 text-xs leading-5 text-[#687086]">
-                Jump straight into a collaborative room.
-              </p>
-              <div className="mt-4 flex flex-col gap-2">
-                <Link
-                  href="/workspaces"
-                  className="group flex items-center justify-between rounded-xl border border-[#E7E9F1] bg-[#F7F8FC] px-3.5 py-2.5 text-sm font-medium text-[#171A35] transition-colors hover:border-[#CFD7F6] hover:bg-[#EAF0FF]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <LayoutGrid size={16} className="text-[#4F6FE8]" aria-hidden="true" />
-                    My Workspaces
+          {/* Right structured details */}
+          <div className="space-y-6 lg:col-span-8">
+            <section className="cs-card overflow-hidden">
+              <div className="border-b border-[#E8E0EF] px-6 py-4">
+                <h2 className="text-base font-semibold text-[#292333]">
+                  Profile Information
+                </h2>
+                <p className="text-xs text-[#756B80]">
+                  Details shown to collaborators inside shared workspaces.
+                </p>
+              </div>
+              <div className="divide-y divide-[#E8E0EF] px-6">
+                <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="inline-flex items-center gap-2 text-sm text-[#756B80]">
+                    <User size={15} className="text-[#6D4B83]" aria-hidden="true" />
+                    Full name
                   </span>
-                  <ArrowRight
-                    size={15}
-                    className="text-[#687086] transition-transform group-hover:translate-x-0.5 group-hover:text-[#4F6FE8]"
-                    aria-hidden="true"
-                  />
-                </Link>
-                <Link
-                  href="/create-room"
-                  className="group flex items-center justify-between rounded-xl border border-[#E7E9F1] bg-[#F7F8FC] px-3.5 py-2.5 text-sm font-medium text-[#171A35] transition-colors hover:border-[#CFD7F6] hover:bg-[#EAF0FF]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Plus size={16} className="text-[#4F6FE8]" aria-hidden="true" />
-                    Create Room
+                  <span className="text-sm font-semibold text-[#292333]">
+                    {name}
                   </span>
-                  <ArrowRight
-                    size={15}
-                    className="text-[#687086] transition-transform group-hover:translate-x-0.5 group-hover:text-[#4F6FE8]"
-                    aria-hidden="true"
-                  />
-                </Link>
-                <Link
-                  href="/join-room"
-                  className="group flex items-center justify-between rounded-xl border border-[#E7E9F1] bg-[#F7F8FC] px-3.5 py-2.5 text-sm font-medium text-[#171A35] transition-colors hover:border-[#CFD7F6] hover:bg-[#EAF0FF]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <DoorOpen size={16} className="text-[#A69AEF]" aria-hidden="true" />
-                    Join Room
+                </div>
+                <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="inline-flex items-center gap-2 text-sm text-[#756B80]">
+                    <Mail size={15} className="text-[#6D4B83]" aria-hidden="true" />
+                    Email address
                   </span>
-                  <ArrowRight
-                    size={15}
-                    className="text-[#687086] transition-transform group-hover:translate-x-0.5 group-hover:text-[#4F6FE8]"
-                    aria-hidden="true"
-                  />
-                </Link>
+                  <span className="break-all text-sm font-semibold text-[#292333]">
+                    {email}
+                  </span>
+                </div>
               </div>
             </section>
 
             <section className="cs-card p-6">
-              <h2 className="text-base font-semibold text-[#171A35]">Session</h2>
-              <p className="mt-1 text-xs leading-5 text-[#687086]">
-                Sign out from this browser. Your workspaces remain safely saved.
-              </p>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#FECDCA] bg-white px-4 py-2.5 text-sm font-semibold text-[#B42318] transition-colors hover:bg-[#FEF3F2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B42318]"
-              >
-                <LogOut size={16} aria-hidden="true" />
-                Sign out
-              </button>
+              <div className="flex items-start gap-3.5">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#EEE7F6] text-[#6D4B83]">
+                  <ShieldCheck size={19} aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="text-base font-semibold text-[#292333]">
+                    Security &amp; Session
+                  </h2>
+                  <p className="mt-1 text-sm leading-6 text-[#756B80]">
+                    Your CoSpace session is managed securely with Better Auth. Room
+                    membership, editing rights and chat visibility are always
+                    verified on the server.
+                  </p>
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#756B80]">
+                    <Lock size={13} className="text-[#6D4B83]" aria-hidden="true" />
+                    Sign out anytime to end your active session on this browser.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 flex justify-end border-t border-[#E8E0EF] pt-4">
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#EAC4CD] bg-white px-4 py-2.5 text-sm font-semibold text-[#943449] transition-colors hover:bg-[#FBF1F3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#943449]"
+                >
+                  <LogOut size={16} aria-hidden="true" />
+                  Sign out
+                </button>
+              </div>
             </section>
           </div>
         </div>
       </div>
-    </main>
+    </AppShell>
   );
 }

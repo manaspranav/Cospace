@@ -54,22 +54,22 @@ export default async function RoomPage({
 
   return (
     // Covers the whole window, including the site's navbar and footer.
-    <main className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#F7F8FC] text-[#171A35]">
-      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-[#E7E9F1] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(23,26,53,0.03)] sm:px-4">
+    <main className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#F5F0FA] text-[#292333]">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-[#E8E0EF] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(41,35,51,0.03)] sm:px-4">
         <Link
           href="/workspaces"
           aria-label="Back to my workspaces"
           title="Back to my workspaces"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E7E9F1] bg-white text-[#687086] transition-colors hover:border-[#CFD7F6] hover:bg-[#F7F9FF] hover:text-[#171A35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8]"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E8E0EF] bg-white text-[#756B80] transition-colors hover:border-[#BDA6D3] hover:bg-[#FAF7FD] hover:text-[#292333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Link>
 
         <span
           aria-hidden="true"
-          className="hidden h-8 w-8 shrink-0 place-items-center rounded-[10px] text-white shadow-[0_2px_6px_-1px_rgba(79,111,232,0.45)] sm:grid"
+          className="hidden h-8 w-8 shrink-0 place-items-center rounded-[10px] text-white shadow-[0_2px_6px_-1px_rgba(109,75,131,0.45)] sm:grid"
           style={{
-            background: "linear-gradient(135deg, #4F6FE8 0%, #6D80F0 65%, #A69AEF 100%)",
+            background: "linear-gradient(135deg, #6D4B83 0%, #8C6AA6 65%, #BDA6D3 100%)",
           }}
         >
           <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="none">
@@ -82,12 +82,12 @@ export default async function RoomPage({
             <circle cx="17.2" cy="12" r="2" fill="white" fillOpacity="0.92" />
           </svg>
         </span>
-        <span className="hidden text-[15px] font-bold tracking-tight text-[#171A35] sm:inline">
+        <span className="hidden text-[15px] font-bold tracking-tight text-[#292333] sm:inline">
           CoSpace
         </span>
 
-        <div className="flex min-w-0 flex-1 items-center gap-2 border-l border-[#E7E9F1] pl-3">
-          <h1 className="truncate text-sm font-semibold text-[#171A35]">
+        <div className="flex min-w-0 flex-1 items-center gap-2 border-l border-[#E8E0EF] pl-3">
+          <h1 className="truncate text-sm font-semibold text-[#292333]">
             {name}
           </h1>
           {role === "owner" && (
@@ -97,12 +97,12 @@ export default async function RoomPage({
 
         <div className="flex w-full flex-wrap items-center justify-end gap-2 md:w-auto">
           <PeoplePanel names={members.map((member) => member.name)}>
-            <h2 className="text-sm font-semibold text-[#171A35]">
+            <h2 className="text-sm font-semibold text-[#292333]">
               Collaborating now
             </h2>
             <OnlineList roomId={roomId} />
           </PeoplePanel>
-          <Chat roomId={roomId} />
+          <Chat roomId={roomId} roomName={name} />
           <Meeting roomId={roomId} />
           {role === "owner" && <JoinRequests roomId={roomId} />}
           <SharePanel
@@ -131,11 +131,11 @@ export default async function RoomPage({
             />
             {role === "owner" && <MeetingSettings roomId={roomId} />}
             {role === "owner" && (
-              <section className="rounded-2xl border border-[#E7E9F1] bg-white p-4 shadow-[0_1px_2px_rgba(23,26,53,0.03)]">
-                <h3 className="text-sm font-semibold text-[#171A35]">
+              <section className="rounded-2xl border border-[#E8E0EF] bg-white p-4 shadow-[0_1px_2px_rgba(41,35,51,0.03)]">
+                <h3 className="text-sm font-semibold text-[#292333]">
                   Archive room
                 </h3>
-                <p className="mb-3 mt-1 text-xs leading-5 text-[#687086]">
+                <p className="mb-3 mt-1 text-xs leading-5 text-[#756B80]">
                   Closes the room and stops invite links. You can restore it later.
                 </p>
                 <ArchiveButton roomId={roomId} archived={false} />

@@ -4,8 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
-import { AlertCircle, ArrowLeft, Plus } from "lucide-react";
-import AmbientBackground from "@/components/AmbientBackground";
+import { AlertCircle, Globe, Lock, Plus } from "lucide-react";
+import AppShell from "@/components/AppShell";
+import { authClient } from "@/lib/auth-client";
 
 type FormErrors = {
   roomName?: string;
@@ -13,8 +14,10 @@ type FormErrors = {
 };
 
 export default function CreateRoomPage() {
+  const { data: session } = authClient.useSession();
   const [roomName, setRoomName] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [visibility, setVisibility] = useState<"private" | "public">("private");
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
@@ -53,7 +56,7 @@ export default function CreateRoomPage() {
       const res = await fetch("/api/rooms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomName: trimmedRoom }),
+        body: JSON.stringify({ roomName: trimmedRoom, visibility }),
       });
 
       if (res.status === 401) {
@@ -87,109 +90,178 @@ export default function CreateRoomPage() {
   }
 
   return (
-    <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-14 sm:py-20">
-      <AmbientBackground variant="auth" />
-
-      <div className="w-full max-w-md">
-        <Link
-          href="/workspaces"
-          className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#687086] transition-colors hover:text-[#171A35]"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back to workspaces
-        </Link>
-
-        <div className="cs-card p-7 sm:p-8">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EAF0FF] text-[#4F6FE8]">
-            <Plus size={22} aria-hidden="true" />
+    <AppShell
+      activePath="/create-room"
+      userName={session?.user.name}
+      userEmail={session?.user.email}
+      background="form"
+    >
+      <div className="mx-auto flex max-w-2xl flex-col items-center py-6 sm:py-10">
+        <div className="cs-card w-full p-7 sm:p-10">
+          <div className="flex flex-col items-center text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#EEE7F6] text-[#6D4B83]">
+              <Plus size={24} aria-hidden="true" />
+            </span>
+            <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#292333] sm:text-3xl">
+              Create a New Workspace
+            </h1>
+            <p className="mt-1.5 max-w-md text-sm text-[#756B80]">
+              Set up a fresh collaborative whiteboard with controlled access for
+              your team or study group.
+            </p>
           </div>
 
-          <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#171A35]">
-            Create a room
-          </h1>
-          <p className="mt-1.5 text-sm leading-6 text-[#687086]">
-            Start a new shared whiteboard workspace and invite your team.
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-            <div>
-              <label
-                htmlFor="room-name"
-                className="block text-sm font-medium text-[#171A35]"
-              >
-                Room name
-              </label>
-              <input
-                id="room-name"
-                type="text"
-                value={roomName}
-                onChange={(e) => setRoomName(e.target.value)}
-                placeholder="e.g. Project Brainstorm"
-                aria-invalid={errors.roomName ? true : false}
-                aria-describedby={errors.roomName ? "room-name-error" : undefined}
-                className="cs-input mt-1.5"
-              />
-              {errors.roomName && (
-                <p
-                  id="room-name-error"
-                  role="alert"
-                  className="mt-1.5 text-xs font-medium text-[#B42318]"
+          <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="room-name"
+                  className="block text-sm font-medium text-[#292333]"
                 >
-                  {errors.roomName}
-                </p>
-              )}
+                  Room name
+                </label>
+                <input
+                  id="room-name"
+                  type="text"
+                  value={roomName}
+                  onChange={(e) => setRoomName(e.target.value)}
+                  placeholder="e.g. Project Brainstorm"
+                  aria-invalid={errors.roomName ? true : false}
+                  aria-describedby={errors.roomName ? "room-name-error" : undefined}
+                  className="cs-input mt-1.5"
+                />
+                {errors.roomName && (
+                  <p
+                    id="room-name-error"
+                    role="alert"
+                    className="mt-1.5 text-xs font-medium text-[#943449]"
+                  >
+                    {errors.roomName}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="display-name"
+                  className="block text-sm font-medium text-[#292333]"
+                >
+                  Your display name
+                </label>
+                <input
+                  id="display-name"
+                  type="text"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="e.g. Manas"
+                  aria-invalid={errors.displayName ? true : false}
+                  aria-describedby={
+                    errors.displayName ? "display-name-error" : undefined
+                  }
+                  className="cs-input mt-1.5"
+                />
+                {errors.displayName && (
+                  <p
+                    id="display-name-error"
+                    role="alert"
+                    className="mt-1.5 text-xs font-medium text-[#943449]"
+                  >
+                    {errors.displayName}
+                  </p>
+                )}
+              </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="display-name"
-                className="block text-sm font-medium text-[#171A35]"
-              >
-                Your display name
-              </label>
-              <input
-                id="display-name"
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="e.g. Manas"
-                aria-invalid={errors.displayName ? true : false}
-                aria-describedby={
-                  errors.displayName ? "display-name-error" : undefined
-                }
-                className="cs-input mt-1.5"
-              />
-              {errors.displayName && (
-                <p
-                  id="display-name-error"
-                  role="alert"
-                  className="mt-1.5 text-xs font-medium text-[#B42318]"
+            {/* Real visibility selector backed by POST /api/rooms schema */}
+            <fieldset>
+              <legend className="text-sm font-medium text-[#292333]">
+                Visibility
+              </legend>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setVisibility("private")}
+                  aria-pressed={visibility === "private"}
+                  className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition-all ${
+                    visibility === "private"
+                      ? "border-[#6D4B83] bg-[#EEE7F6]/65 ring-1 ring-[#6D4B83]/30"
+                      : "border-[#E8E0EF] bg-white hover:border-[#BDA6D3]"
+                  }`}
                 >
-                  {errors.displayName}
-                </p>
-              )}
-            </div>
+                  <Lock
+                    size={18}
+                    className={`mt-0.5 shrink-0 ${
+                      visibility === "private" ? "text-[#6D4B83]" : "text-[#756B80]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-[#292333]">
+                      Private
+                    </p>
+                    <p className="mt-0.5 text-xs leading-5 text-[#756B80]">
+                      Only approved members with an invite link can access.
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVisibility("public")}
+                  aria-pressed={visibility === "public"}
+                  className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition-all ${
+                    visibility === "public"
+                      ? "border-[#6D4B83] bg-[#EEE7F6]/65 ring-1 ring-[#6D4B83]/30"
+                      : "border-[#E8E0EF] bg-white hover:border-[#BDA6D3]"
+                  }`}
+                >
+                  <Globe
+                    size={18}
+                    className={`mt-0.5 shrink-0 ${
+                      visibility === "public" ? "text-[#6D4B83]" : "text-[#756B80]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-[#292333]">
+                      Public
+                    </p>
+                    <p className="mt-0.5 text-xs leading-5 text-[#756B80]">
+                      Marked as a public room. Server membership rules still protect access.
+                    </p>
+                  </div>
+                </button>
+              </div>
+            </fieldset>
 
             {serverError && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 text-sm text-[#B42318]"
+                className="flex items-start gap-2 rounded-xl border border-[#EAC4CD] bg-[#FBF1F3] px-3.5 py-2.5 text-sm text-[#943449]"
               >
                 <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{serverError}</span>
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded-xl bg-[#4F6FE8] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_-2px_rgba(79,111,232,0.48)] transition-all hover:bg-[#3E5DD4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8] disabled:opacity-60"
-            >
-              {submitting ? "Creating..." : "Create Room"}
-            </button>
+            <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+              <Link
+                href="/workspaces"
+                className="inline-flex items-center justify-center rounded-xl border border-[#E8E0EF] bg-white px-5 py-2.5 text-sm font-medium text-[#292333] transition-colors hover:bg-[#EEE7F6]"
+              >
+                Cancel
+              </Link>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex items-center justify-center rounded-xl bg-[#6D4B83] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_3px_12px_-2px_rgba(109,75,131,0.45)] transition-all hover:bg-[#5A3C6E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83] disabled:opacity-60"
+              >
+                {submitting ? "Creating..." : "Create Room →"}
+              </button>
+            </div>
           </form>
         </div>
       </div>
-    </main>
+    </AppShell>
   );
 }

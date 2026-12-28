@@ -103,13 +103,13 @@ export default function OnlineList({ roomId }: { roomId: string }) {
         {people.map((person) => (
           <li
             key={person.userId}
-            className="flex items-center gap-2.5 rounded-xl px-1 py-1.5 text-sm text-[#171A35]"
+            className="flex items-center gap-2.5 rounded-xl px-1 py-1.5 text-sm text-[#292333]"
           >
-            <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#EAF0FF] text-xs font-semibold text-[#3E5DD4]">
+            <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#EEE7F6] text-xs font-semibold text-[#5A3C6E]">
               {person.name.slice(0, 1).toUpperCase()}
               <span
                 aria-label="online"
-                className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#4F6FE8]"
+                className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#6D4B83]"
               />
             </span>
             <span className="min-w-0 flex-1 truncate">{person.name}</span>
@@ -118,8 +118,8 @@ export default function OnlineList({ roomId }: { roomId: string }) {
         ))}
       </ul>
 
-      <div className="mt-4 border-t border-[#E7E9F1] pt-3">
-        <h3 className="text-xs font-semibold text-[#687086]">Send a reaction</h3>
+      <div className="mt-4 border-t border-[#E8E0EF] pt-3">
+        <h3 className="text-xs font-semibold text-[#756B80]">Send a reaction</h3>
         <div className="mt-2 grid grid-cols-6 gap-0.5">
           {QUICK.map(({ emoji, label }) => (
             <button
@@ -128,7 +128,7 @@ export default function OnlineList({ roomId }: { roomId: string }) {
               title={label}
               aria-label={label}
               onClick={() => react(emoji)}
-              className="grid h-10 place-items-center rounded-xl transition-transform hover:scale-110 hover:bg-[#EAF0FF] active:scale-95 motion-reduce:transform-none"
+              className="grid h-10 place-items-center rounded-xl transition-transform hover:scale-110 hover:bg-[#EEE7F6] active:scale-95 motion-reduce:transform-none"
             >
               <Emoji emoji={emoji} size={24} />
             </button>
@@ -138,7 +138,7 @@ export default function OnlineList({ roomId }: { roomId: string }) {
             aria-label="More reactions"
             aria-expanded={picking}
             onClick={() => setPicking(!picking)}
-            className="grid h-10 place-items-center rounded-xl text-lg font-medium text-[#687086] transition-colors hover:bg-[#F2F4FA] hover:text-[#171A35]"
+            className="grid h-10 place-items-center rounded-xl text-lg font-medium text-[#756B80] transition-colors hover:bg-[#EEE7F6] hover:text-[#292333]"
           >
             +
           </button>
@@ -163,11 +163,11 @@ export default function OnlineList({ roomId }: { roomId: string }) {
         {toasts.map((toast) => (
           <li
             key={toast.key}
-            className="cs-pop flex items-center gap-3 rounded-full border border-[#E7E9F1] bg-white py-2 pl-2 pr-4 text-sm text-[#171A35] shadow-[0_12px_32px_-10px_rgba(23,26,53,0.18)]"
+            className="cs-pop flex items-center gap-3 rounded-full border border-[#E8E0EF] bg-white py-2 pl-2 pr-4 text-sm text-[#292333] shadow-[0_12px_32px_-10px_rgba(41,35,51,0.18)]"
           >
             <span
               aria-hidden="true"
-              className="grid h-8 w-8 place-items-center rounded-full bg-[#EAF0FF] text-xs font-semibold text-[#4F6FE8]"
+              className="grid h-8 w-8 place-items-center rounded-full bg-[#EEE7F6] text-xs font-semibold text-[#6D4B83]"
             >
               {toast.name.slice(0, 1).toUpperCase()}
             </span>
@@ -179,7 +179,7 @@ export default function OnlineList({ roomId }: { roomId: string }) {
         ))}
       </ul>
       {error && (
-        <p role="alert" className="mt-2 text-xs text-[#B42318]">
+        <p role="alert" className="mt-2 text-xs text-[#943449]">
           {error}
         </p>
       )}

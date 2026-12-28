@@ -3,7 +3,10 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/lib/security/request";
-import { acceptInvitation } from "@/server/invitations";
+import {
+  acceptInvitation,
+  getInvitationWorkspaceState,
+} from "@/server/invitations";
 
 // Our tokens are always 43 URL-safe characters.
 const bodySchema = z.object({
@@ -35,7 +38,21 @@ export async function POST(request: Request) {
 
   try {
     const result = await acceptInvitation(parsed.data.token, session.user.id);
-    if (!result) return invalid();
+    if (!result) {
+      // Distinguish archived workspace ONLY when the caller holds the real invite token.
+      const state = await getInvitationWorkspaceState(parsed.data.token);
+      if (state === "archived") {
+        return Response.json(
+          {
+            error:
+              "This workspace is archived and cannot currently accept new members.",
+            archived: true,
+          },
+          { status: 410 }
+        );
+      }
+      return invalid();
+    }
 
     return Response.json({
       roomId: result.workspaceId,

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { IMAGE_ID, IMAGE_TYPES, type ImageExtension } from "@/lib/image-type";
 
@@ -28,5 +28,15 @@ export async function loadImage(roomId: string, imageId: string) {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
+  }
+}
+
+// Removes all uploaded board images for a permanently deleted room.
+export async function deleteRoomImages(roomId: string): Promise<void> {
+  if (!/^[a-f0-9]{12}$/.test(roomId)) return;
+  try {
+    await rm(path.join(ROOT, roomId), { recursive: true, force: true });
+  } catch (error) {
+    console.warn("[storage] could not remove room images", roomId, error);
   }
 }

@@ -21,6 +21,27 @@ export async function getWorkspaceRole(
   return rows[0]?.role ?? null;
 }
 
+// Checks whether an invite token points to an archived workspace, an active
+// workspace, or is invalid/deleted. Only exposes "archived" to callers holding
+// the real secret token hash.
+export async function getInvitationWorkspaceState(
+  token: string
+): Promise<"active" | "archived" | "invalid"> {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return "invalid";
+  const { rows } = await pool.query(
+    `SELECT w.archived_at AS "archivedAt",
+            (i.revoked_at IS NULL AND i.expires_at > now() AND i.use_count < i.max_uses) AS usable
+     FROM invitation i
+     JOIN workspace w ON w.id = i.workspace_id
+     WHERE i.token_hash = $1`,
+    [hashInviteToken(token)]
+  );
+  const row = rows[0];
+  if (!row) return "invalid";
+  if (row.archivedAt !== null) return "archived";
+  return row.usable ? "active" : "invalid";
+}
+
 // Saves a new invitation. The caller must already have checked ownership.
 // The raw token is returned once and is never stored.
 export async function createInvitation(workspaceId: string, createdBy: string) {
@@ -66,7 +87,7 @@ export type AcceptResult = {
 };
 
 // Members go straight in. Anyone else is put in the waiting room.
-// Returns null if the link is unknown, expired, revoked or used up.
+// Returns null if the link is unknown, expired, revoked, used up, or belongs to an archived room.
 export async function acceptInvitation(
   token: string,
   userId: string
@@ -79,20 +100,22 @@ export async function acceptInvitation(
 
     // FOR UPDATE locks this row, so two people can't both take the last use.
     const { rows } = await client.query(
-      `SELECT id, workspace_id AS "workspaceId",
-              (revoked_at IS NULL
-                AND expires_at > now()
-                AND use_count < max_uses) AS usable
-       FROM invitation
-       WHERE token_hash = $1
-       FOR UPDATE`,
+      `SELECT i.id, i.workspace_id AS "workspaceId",
+              (i.revoked_at IS NULL
+                AND i.expires_at > now()
+                AND i.use_count < i.max_uses) AS usable,
+              w.archived_at AS "archivedAt"
+       FROM invitation i
+       JOIN workspace w ON w.id = i.workspace_id
+       WHERE i.token_hash = $1
+       FOR UPDATE OF i`,
       [hashInviteToken(token)]
     );
     const invitation = rows[0];
 
     let result: AcceptResult | null = null;
 
-    if (invitation) {
+    if (invitation && invitation.archivedAt === null) {
       const { workspaceId } = invitation;
       const membership = await client.query(
         "SELECT 1 FROM workspace_member WHERE workspace_id = $1 AND user_id = $2",

@@ -69,20 +69,20 @@ export default function InvitePanel({
   }
 
   return (
-    <section className="rounded-2xl border border-[#E7E9F1] bg-white p-5 shadow-[0_1px_2px_rgba(23,26,53,0.03)]">
+    <section className="rounded-2xl border border-[#E8E0EF] bg-white p-5 shadow-[0_1px_2px_rgba(41,35,51,0.03)]">
       <div className="flex items-center gap-2.5">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#EAF0FF] text-[#4F6FE8]">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#EEE7F6] text-[#6D4B83]">
           <Link2 className="h-4 w-4" aria-hidden="true" />
         </span>
-        <h3 className="text-sm font-semibold text-[#171A35]">Invite link</h3>
+        <h3 className="text-sm font-semibold text-[#292333]">Invite link</h3>
       </div>
 
-      <p className="mb-4 mt-3 text-xs leading-5 text-[#687086]">
+      <p className="mb-4 mt-3 text-xs leading-5 text-[#756B80]">
         A link lasts 7 days and lets up to 10 people ask to join. You approve each one. Copy it now: it is shown only once.
       </p>
 
       {invite && (
-        <div className="mb-4 rounded-xl border border-[#E7E9F1] bg-[#F7F8FC] p-3">
+        <div className="mb-4 rounded-xl border border-[#E8E0EF] bg-[#F5F0FA] p-3">
           <input
             readOnly
             aria-label="Invite link"
@@ -90,7 +90,7 @@ export default function InvitePanel({
             onFocus={(e) => e.target.select()}
             className="cs-input bg-white text-xs"
           />
-          <p className="mt-2 text-xs text-[#687086]">
+          <p className="mt-2 text-xs text-[#756B80]">
             Works for {invite.maxUses} people until{" "}
             {new Date(invite.expiresAt).toLocaleDateString()}.
           </p>
@@ -98,16 +98,16 @@ export default function InvitePanel({
             <button
               type="button"
               onClick={() => copyLink(invite.inviteUrl)}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E7E9F1] bg-white px-3 py-2 text-xs font-semibold text-[#171A35] transition-colors hover:border-[#CFD7F6] hover:bg-[#EAF0FF]"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E8E0EF] bg-white px-3 py-2 text-xs font-semibold text-[#292333] transition-colors hover:border-[#BDA6D3] hover:bg-[#EEE7F6]"
             >
-              <Copy className="h-3.5 w-3.5 text-[#4F6FE8]" aria-hidden="true" />
+              <Copy className="h-3.5 w-3.5 text-[#6D4B83]" aria-hidden="true" />
               Copy link
             </button>
             <button
               type="button"
               onClick={() => revokeLink(invite.id)}
               disabled={busy}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#FECDCA] bg-white px-3 py-2 text-xs font-semibold text-[#B42318] transition-colors hover:bg-[#FEF3F2] disabled:opacity-60"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#EAC4CD] bg-white px-3 py-2 text-xs font-semibold text-[#943449] transition-colors hover:bg-[#FBF1F3] disabled:opacity-60"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Revoke
@@ -120,13 +120,13 @@ export default function InvitePanel({
         type="button"
         onClick={createLink}
         disabled={busy}
-        className="w-full rounded-xl bg-[#4F6FE8] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_8px_-2px_rgba(79,111,232,0.45)] transition-colors hover:bg-[#3E5DD4] disabled:opacity-60"
+        className="w-full rounded-xl bg-[#6D4B83] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_8px_-2px_rgba(109,75,131,0.45)] transition-colors hover:bg-[#5A3C6E] disabled:opacity-60"
       >
         {invite ? "Create another link" : "Create invite link"}
       </button>
 
       {message && (
-        <p role="status" className="mt-3 rounded-xl bg-[#EAF0FF] px-3 py-2 text-xs font-medium text-[#3E5DD4]">
+        <p role="status" className="mt-3 rounded-xl bg-[#EEE7F6] px-3 py-2 text-xs font-medium text-[#5A3C6E]">
           {message}
         </p>
       )}

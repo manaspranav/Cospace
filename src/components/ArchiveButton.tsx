@@ -45,8 +45,8 @@ export default function ArchiveButton({
         disabled={busy}
         className={
           archived
-            ? "inline-flex items-center gap-1.5 rounded-xl border border-[#D5DDF9] bg-white px-3.5 py-2 text-sm font-medium text-[#3E5DD4] transition-colors hover:bg-[#EAF0FF] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8]"
-            : "inline-flex items-center gap-1.5 rounded-xl border border-[#FECDCA] bg-white px-3.5 py-2 text-sm font-medium text-[#B42318] transition-colors hover:bg-[#FEF3F2] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B42318]"
+            ? "inline-flex items-center gap-1.5 rounded-xl border border-[#D7C9E4] bg-white px-3.5 py-2 text-sm font-medium text-[#6D4B83] transition-colors hover:bg-[#EEE7F6] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83]"
+            : "inline-flex items-center gap-1.5 rounded-xl border border-[#EAC4CD] bg-white px-3.5 py-2 text-sm font-medium text-[#943449] transition-colors hover:bg-[#FBF1F3] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#943449]"
         }
       >
         {archived ? (
@@ -69,7 +69,7 @@ export default function ArchiveButton({
         />
       )}
       {error && (
-        <p role="alert" className="mt-2 text-sm text-[#B42318]">
+        <p role="alert" className="mt-2 text-sm text-[#943449]">
           {error}
         </p>
       )}

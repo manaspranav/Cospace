@@ -20,7 +20,7 @@ export default function WhiteboardPreview() {
       {/* Top bar */}
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#4F6FE8] text-xs font-bold text-white">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#6D4B83] text-xs font-bold text-white">
             C
           </span>
           <span className="text-sm font-medium text-slate-800">
@@ -48,7 +48,7 @@ export default function WhiteboardPreview() {
               key={index}
               className={`flex h-9 w-9 items-center justify-center rounded-lg ${
                 index === 0
-                  ? "bg-[#EAF0FF] text-[#3E5DD4]"
+                  ? "bg-[#EEE7F6] text-[#6D4B83]"
                   : "text-slate-500"
               }`}
             >

@@ -38,23 +38,23 @@ export default function DeletedPanel({
   return (
     <aside
       aria-label="Deleted items"
-      className="absolute bottom-3 right-3 top-3 z-[5] flex w-72 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-[#E7E9F1] bg-white shadow-[0_20px_48px_-16px_rgba(23,26,53,0.2)]"
+      className="absolute bottom-3 right-3 top-3 z-[5] flex w-72 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-[#E8E0EF] bg-white shadow-[0_20px_48px_-16px_rgba(41,35,51,0.2)]"
     >
-      <header className="flex items-center justify-between border-b border-[#E7E9F1] px-4 py-3">
-        <h2 className="text-sm font-semibold text-[#171A35]">Deleted items</h2>
+      <header className="flex items-center justify-between border-b border-[#E8E0EF] px-4 py-3">
+        <h2 className="text-sm font-semibold text-[#292333]">Deleted items</h2>
         <button
           type="button"
           aria-label="Close deleted items"
           onClick={onClose}
-          className="rounded-lg p-1 text-[#687086] transition-colors hover:bg-[#F2F4FA] hover:text-[#171A35]"
+          className="rounded-lg p-1 text-[#756B80] transition-colors hover:bg-[#EEE7F6] hover:text-[#292333]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </header>
       <ul className="flex-1 space-y-2.5 overflow-y-auto p-3">
-        {!items && <li className="text-sm text-[#687086]">Loading…</li>}
+        {!items && <li className="text-sm text-[#756B80]">Loading…</li>}
         {items?.length === 0 && (
-          <li className="py-6 text-center text-sm text-[#687086]">
+          <li className="py-6 text-center text-sm text-[#756B80]">
             Nothing has been deleted.
           </li>
         )}
@@ -63,26 +63,26 @@ export default function DeletedPanel({
           return (
             <li
               key={id}
-              className="rounded-xl border border-[#E7E9F1] bg-[#F7F8FC] p-2.5"
+              className="rounded-xl border border-[#E8E0EF] bg-[#F5F0FA] p-2.5"
             >
               <svg
                 aria-hidden
                 viewBox={`${box.x - 8} ${box.y - 8} ${box.w + 16} ${box.h + 16}`}
-                className="h-20 w-full rounded-lg border border-[#E7E9F1] bg-white"
+                className="h-20 w-full rounded-lg border border-[#E8E0EF] bg-white"
               >
                 <Shape roomId={roomId} element={element} />
               </svg>
-              <p className="mt-2 text-xs text-[#171A35]">
+              <p className="mt-2 text-xs text-[#292333]">
                 <span className="font-semibold">{by}</span> deleted this
               </p>
-              <p className="text-[11px] text-[#687086]" suppressHydrationWarning>
+              <p className="text-[11px] text-[#756B80]" suppressHydrationWarning>
                 {new Date(at).toLocaleString()}
               </p>
               {canRestore && (
                 <button
                   type="button"
                   onClick={() => onRestore(element)}
-                  className="mt-2 inline-flex items-center gap-1 rounded-lg bg-[#EAF0FF] px-2.5 py-1 text-xs font-semibold text-[#3E5DD4] transition-colors hover:bg-[#DCE6FF]"
+                  className="mt-2 inline-flex items-center gap-1 rounded-lg bg-[#EEE7F6] px-2.5 py-1 text-xs font-semibold text-[#5A3C6E] transition-colors hover:bg-[#E4D8F0]"
                 >
                   <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   Restore

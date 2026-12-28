@@ -75,44 +75,86 @@ export default function LoginPage() {
     <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-14 sm:py-20">
       <AmbientBackground variant="auth" />
 
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <Logo />
-          <p className="mt-2 text-sm text-[#687086]">Ideas Meet Here.</p>
+      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-[#E8E0EF] bg-white shadow-[0_24px_60px_-20px_rgba(68,44,86,0.2)] md:grid-cols-12">
+        {/* Editorial Plum panel */}
+        <div
+          className="hidden flex-col justify-between p-10 text-white md:col-span-5 md:flex"
+          style={{
+            background: "linear-gradient(155deg, #492F5B 0%, #6D4B83 62%, #9B7CB5 100%)",
+          }}
+        >
+          <div className="inline-flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/20">
+              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none">
+                <path
+                  d="M16.5 7.9a5.8 5.8 0 1 0 0 8.2"
+                  stroke="white"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                />
+                <circle cx="17.2" cy="12" r="2" fill="white" fillOpacity="0.92" />
+              </svg>
+            </span>
+            <span className="text-[17px] font-bold tracking-tight text-white">
+              CoSpace
+            </span>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/70">
+              Ideas Meet Here.
+            </p>
+            <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight">
+              Pick up right where your team left off.
+            </h2>
+            <p className="mt-4 text-sm leading-6 text-white/75">
+              Open saved whiteboards, rejoin conversations and collaborate in real
+              time from one calm workspace.
+            </p>
+          </div>
+
+          <p className="text-xs text-white/60">
+            Shared boards · Meetings · Messaging
+          </p>
         </div>
 
+        {/* Form panel */}
         <form
           onSubmit={handleSubmit}
-          className="cs-card space-y-5 p-7 sm:p-8"
+          className="space-y-5 p-7 sm:p-10 md:col-span-7"
         >
+          <div className="md:hidden">
+            <Logo />
+          </div>
+
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#171A35]">
+            <h1 className="text-2xl font-bold tracking-tight text-[#292333]">
               Welcome back
             </h1>
-            <p className="mt-1.5 text-sm text-[#687086]">
-              Sign in to open your workspaces and collaborate with your team.
+            <p className="mt-1.5 text-sm text-[#756B80]">
+              Sign in to open your CoSpace dashboard.
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleGoogle}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#E7E9F1] bg-white px-4 py-2.5 text-sm font-medium text-[#171A35] shadow-[0_1px_2px_rgba(23,26,53,0.04)] transition-colors hover:border-[#CFD7F6] hover:bg-[#F7F9FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8]"
+            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#E8E0EF] bg-white px-4 py-2.5 text-sm font-medium text-[#292333] shadow-[0_1px_2px_rgba(41,35,51,0.04)] transition-colors hover:border-[#BDA6D3] hover:bg-[#FAF7FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83]"
           >
             <GoogleMark />
             Continue with Google
           </button>
 
           <div className="relative flex items-center py-0.5">
-            <span className="flex-1 border-t border-[#E7E9F1]" />
-            <span className="px-3 text-xs font-medium text-[#687086]">
-              or continue with email
+            <span className="flex-1 border-t border-[#E8E0EF]" />
+            <span className="px-3 text-xs font-medium text-[#756B80]">
+              or sign in with email
             </span>
-            <span className="flex-1 border-t border-[#E7E9F1]" />
+            <span className="flex-1 border-t border-[#E8E0EF]" />
           </div>
 
           <div className="space-y-4">
-            <label className="block text-sm font-medium text-[#171A35]">
+            <label className="block text-sm font-medium text-[#292333]">
               Email
               <input
                 type="email"
@@ -125,7 +167,7 @@ export default function LoginPage() {
               />
             </label>
 
-            <label className="block text-sm font-medium text-[#171A35]">
+            <label className="block text-sm font-medium text-[#292333]">
               Password
               <input
                 type="password"
@@ -142,7 +184,7 @@ export default function LoginPage() {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 text-sm text-[#B42318]"
+              className="flex items-start gap-2 rounded-xl border border-[#EAC4CD] bg-[#FBF1F3] px-3.5 py-2.5 text-sm text-[#943449]"
             >
               <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>{error}</span>
@@ -152,17 +194,17 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-[#4F6FE8] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_-2px_rgba(79,111,232,0.48)] transition-all hover:bg-[#3E5DD4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8] disabled:opacity-60"
+            className="w-full rounded-xl bg-[#6D4B83] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_3px_12px_-2px_rgba(109,75,131,0.45)] transition-all hover:bg-[#5A3C6E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83] disabled:opacity-60"
           >
             {loading ? "Logging in..." : "Log in"}
           </button>
 
-          <p className="pt-1 text-center text-sm text-[#687086]">
+          <p className="pt-1 text-center text-sm text-[#756B80]">
             New to CoSpace?{" "}
             <button
               type="button"
               onClick={() => router.push(`/sign-up${window.location.search}`)}
-              className="font-semibold text-[#4F6FE8] transition-colors hover:text-[#3E5DD4]"
+              className="font-semibold text-[#6D4B83] transition-colors hover:text-[#492F5B]"
             >
               Create an account
             </button>

@@ -31,7 +31,16 @@ export default function JoinButton({ token }: { token: string }) {
         router.push(data.waiting ? `/waiting/${data.roomId}` : `/room/${data.roomId}`);
         return;
       }
-      setError(data.error ?? "Could not join the room.");
+      if (res.status === 410 && data.archived) {
+        setError(
+          "This workspace is archived and cannot currently accept new members."
+        );
+      } else {
+        setError(
+          data.error ??
+            "Room not found. This workspace may have been deleted or the invitation is no longer valid."
+        );
+      }
     } catch {
       setError("Network problem. Please try again.");
     }
@@ -44,7 +53,7 @@ export default function JoinButton({ token }: { token: string }) {
       {error && (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2 rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 text-left text-sm text-[#B42318]"
+          className="mt-4 flex items-start gap-2 rounded-xl border border-[#EAC4CD] bg-[#FBF1F3] px-3.5 py-2.5 text-left text-sm text-[#943449]"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
@@ -54,7 +63,7 @@ export default function JoinButton({ token }: { token: string }) {
         type="button"
         onClick={handleJoin}
         disabled={joining}
-        className="mt-6 w-full rounded-xl bg-[#4F6FE8] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_-2px_rgba(79,111,232,0.48)] transition-all hover:bg-[#3E5DD4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8] disabled:opacity-60"
+        className="mt-6 w-full rounded-xl bg-[#6D4B83] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_3px_12px_-2px_rgba(109,75,131,0.45)] transition-all hover:bg-[#5A3C6E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83] disabled:opacity-60"
       >
         {joining ? "Asking..." : "Ask to join"}
       </button>

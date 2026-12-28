@@ -33,7 +33,13 @@ const time = (at: string) =>
     minute: "2-digit",
   });
 
-export default function Chat({ roomId }: { roomId: string }) {
+export default function Chat({
+  roomId,
+  roomName,
+}: {
+  roomId: string;
+  roomName?: string;
+}) {
   const [data, setData] = useState<Data | null>(null);
   const [view, setView] = useState<"closed" | "list" | "chat">("closed");
   const [draft, setDraft] = useState("");
@@ -154,7 +160,7 @@ export default function Chat({ roomId }: { roomId: string }) {
 
   const badge = (count: number) =>
     count > 0 && (
-      <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#4F6FE8] px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+      <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#6D4B83] px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
         {count > 99 ? "99+" : count}
       </span>
     );
@@ -164,8 +170,8 @@ export default function Chat({ roomId }: { roomId: string }) {
       aria-hidden="true"
       className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold ${
         group
-          ? "bg-[#EAF0FF] text-[#4F6FE8]"
-          : "bg-[#F2EFFD] text-[#5B4CD1]"
+          ? "bg-[#EEE7F6] text-[#6D4B83]"
+          : "bg-[#F4ECFA] text-[#6D4B83]"
       }`}
     >
       {group ? <Users className="h-4 w-4" /> : name.slice(0, 1).toUpperCase()}
@@ -178,10 +184,10 @@ export default function Chat({ roomId }: { roomId: string }) {
         type="button"
         aria-expanded={view !== "closed"}
         onClick={() => (view === "closed" ? show("list") : setView("closed"))}
-        className={`flex h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F6FE8] ${
+        className={`flex h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4B83] ${
           view !== "closed"
-            ? "border-[#CFD7F6] bg-[#EAF0FF] text-[#3E5DD4]"
-            : "border-[#E7E9F1] bg-white text-[#171A35] shadow-[0_1px_2px_rgba(23,26,53,0.03)] hover:border-[#CFD7F6] hover:bg-[#F7F9FF]"
+            ? "border-[#BDA6D3] bg-[#EEE7F6] text-[#5A3C6E]"
+            : "border-[#E8E0EF] bg-white text-[#292333] shadow-[0_1px_2px_rgba(41,35,51,0.03)] hover:border-[#BDA6D3] hover:bg-[#FAF7FD]"
         }`}
       >
         <MessageSquare className="h-4 w-4" aria-hidden="true" />
@@ -193,15 +199,15 @@ export default function Chat({ roomId }: { roomId: string }) {
         <button
           type="button"
           onClick={() => show("chat", popup.peer)}
-          className="cs-pop fixed right-3 top-16 z-30 w-72 rounded-2xl border border-[#D5DDF9] bg-white p-3.5 text-left shadow-[0_20px_48px_-14px_rgba(23,26,53,0.2)] transition-colors hover:bg-[#F7F9FF]"
+          className="cs-pop fixed right-3 top-16 z-30 w-72 rounded-2xl border border-[#D7C9E4] bg-white p-3.5 text-left shadow-[0_20px_48px_-14px_rgba(41,35,51,0.2)] transition-colors hover:bg-[#FAF7FD]"
         >
-          <span className="block text-xs font-semibold uppercase tracking-wide text-[#4F6FE8]">
+          <span className="block text-xs font-semibold uppercase tracking-wide text-[#6D4B83]">
             New message
           </span>
-          <span className="mt-1 block text-sm font-semibold text-[#171A35]">
+          <span className="mt-1 block text-sm font-semibold text-[#292333]">
             {popup.name}
           </span>
-          <span className="block truncate text-xs text-[#687086]">
+          <span className="block truncate text-xs text-[#756B80]">
             {popup.preview}
           </span>
         </button>
@@ -210,26 +216,32 @@ export default function Chat({ roomId }: { roomId: string }) {
       {view !== "closed" && (
         <aside
           aria-label="Messages"
-          className="fixed bottom-3 right-3 top-16 z-30 flex w-96 max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-[#E7E9F1] bg-white shadow-[0_24px_60px_-16px_rgba(23,26,53,0.24)]"
+          className="fixed bottom-3 right-3 top-16 z-30 flex w-96 max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-[#E8E0EF] bg-white shadow-[0_24px_60px_-16px_rgba(41,35,51,0.24)]"
         >
-          <header className="flex items-center gap-2.5 border-b border-[#E7E9F1] bg-white px-4 py-3">
+          <header className="flex items-center gap-2.5 border-b border-[#E8E0EF] bg-white px-4 py-3">
             {view === "chat" && (
               <button
                 type="button"
                 aria-label="All conversations"
                 onClick={() => setView("list")}
-                className="rounded-lg p-1.5 text-[#687086] transition-colors hover:bg-[#F2F4FA] hover:text-[#171A35]"
+                className="rounded-lg p-1.5 text-[#756B80] transition-colors hover:bg-[#EEE7F6] hover:text-[#292333]"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-sm font-semibold text-[#171A35]">
-                {view === "chat" ? (current?.name ?? "Chat") : "Messages"}
+              <h2 className="truncate text-sm font-semibold text-[#292333]">
+                {view === "chat"
+                  ? peer === null
+                    ? (roomName ?? "Team chat")
+                    : (current?.name ?? "Chat")
+                  : (roomName ? `${roomName} · Messages` : "Messages")}
               </h2>
               {view === "chat" && (
-                <p className="text-[11px] text-[#687086]">
-                  {peer === null ? "Team conversation" : "Private message"}
+                <p className="text-[11px] text-[#756B80]">
+                  {peer === null
+                    ? "General Team Chat"
+                    : `Private message${roomName ? ` · Shared in ${roomName}` : ""}`}
                 </p>
               )}
             </div>
@@ -237,14 +249,14 @@ export default function Chat({ roomId }: { roomId: string }) {
               type="button"
               aria-label="Close messages"
               onClick={() => setView("closed")}
-              className="rounded-lg p-1.5 text-[#687086] transition-colors hover:bg-[#F2F4FA] hover:text-[#171A35]"
+              className="rounded-lg p-1.5 text-[#756B80] transition-colors hover:bg-[#EEE7F6] hover:text-[#292333]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </header>
 
           {!data && (
-            <p className="p-5 text-sm text-[#687086]">Loading conversations…</p>
+            <p className="p-5 text-sm text-[#756B80]">Loading conversations…</p>
           )}
 
           {data && view === "list" && (
@@ -256,22 +268,22 @@ export default function Chat({ roomId }: { roomId: string }) {
                   onClick={() => show("chat", c.peer)}
                   className={`flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors ${
                     c.unread > 0
-                      ? "bg-[#EAF0FF]/70 hover:bg-[#EAF0FF]"
-                      : "hover:bg-[#F7F8FC]"
+                      ? "bg-[#EEE7F6]/70 hover:bg-[#EEE7F6]"
+                      : "hover:bg-[#F5F0FA]"
                   }`}
                 >
                   {avatar(c.name, c.peer === null)}
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-semibold text-[#171A35]">
+                      <span className="truncate text-sm font-semibold text-[#292333]">
                         {c.name}
                       </span>
-                      <span className="shrink-0 text-[11px] text-[#687086]">
+                      <span className="shrink-0 text-[11px] text-[#756B80]">
                         {c.at && time(c.at)}
                       </span>
                     </span>
                     <span className="mt-0.5 flex items-center justify-between gap-2">
-                      <span className="truncate text-xs text-[#687086]">
+                      <span className="truncate text-xs text-[#756B80]">
                         {c.peer === null ? "Team · " : "Direct · "}
                         {c.preview || "No messages yet"}
                       </span>
@@ -285,16 +297,16 @@ export default function Chat({ roomId }: { roomId: string }) {
 
           {data && view === "chat" && (
             <>
-              <div className="flex-1 space-y-3 overflow-y-auto bg-[#F7F8FC]/60 p-3.5">
+              <div className="flex-1 space-y-3 overflow-y-auto bg-[#F5F0FA]/60 p-3.5">
                 {data.messages.length === 0 && (
                   <div className="flex h-full flex-col items-center justify-center py-10 text-center">
-                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#EAF0FF] text-[#4F6FE8]">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#EEE7F6] text-[#6D4B83]">
                       <MessageSquare className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <p className="mt-3 text-sm font-medium text-[#171A35]">
+                    <p className="mt-3 text-sm font-medium text-[#292333]">
                       No messages yet
                     </p>
-                    <p className="mt-1 text-xs text-[#687086]">
+                    <p className="mt-1 text-xs text-[#756B80]">
                       Start the conversation by sending a note or file.
                     </p>
                   </div>
@@ -316,15 +328,15 @@ export default function Chat({ roomId }: { roomId: string }) {
                         }`}
                       >
                         {!mine && peer === null && (
-                          <p className="mb-0.5 px-1 text-[11px] font-semibold text-[#687086]">
+                          <p className="mb-0.5 px-1 text-[11px] font-semibold text-[#756B80]">
                             {m.name}
                           </p>
                         )}
                         <div
-                          className={`rounded-2xl px-3.5 py-2 text-sm shadow-[0_1px_2px_rgba(23,26,53,0.04)] ${
+                          className={`rounded-2xl px-3.5 py-2 text-sm shadow-[0_1px_2px_rgba(41,35,51,0.04)] ${
                             mine
-                              ? "rounded-br-sm bg-[#4F6FE8] text-white"
-                              : "rounded-bl-sm border border-[#E7E9F1] bg-white text-[#171A35]"
+                              ? "rounded-br-sm bg-[#6D4B83] text-white"
+                              : "rounded-bl-sm border border-[#E8E0EF] bg-white text-[#292333]"
                           }`}
                         >
                           {m.fileName ? (
@@ -354,7 +366,7 @@ export default function Chat({ roomId }: { roomId: string }) {
                             </p>
                           )}
                         </div>
-                        <p className="mt-1 px-1 text-[10px] text-[#687086]">
+                        <p className="mt-1 px-1 text-[10px] text-[#756B80]">
                           {time(m.at)}
                         </p>
                       </div>
@@ -366,18 +378,18 @@ export default function Chat({ roomId }: { roomId: string }) {
               {error && (
                 <p
                   role="alert"
-                  className="border-t border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-1.5 text-xs text-[#B42318]"
+                  className="border-t border-[#EAC4CD] bg-[#FBF1F3] px-3.5 py-1.5 text-xs text-[#943449]"
                 >
                   {error}
                 </p>
               )}
-              <div className="flex items-center gap-1.5 border-t border-[#E7E9F1] bg-white p-2.5">
+              <div className="flex items-center gap-1.5 border-t border-[#E8E0EF] bg-white p-2.5">
                 <button
                   type="button"
                   aria-label="Add emoji"
                   title="Emoji"
                   onClick={() => setPicking(!picking)}
-                  className="rounded-xl p-2 text-[#687086] transition-colors hover:bg-[#EAF0FF] hover:text-[#4F6FE8]"
+                  className="rounded-xl p-2 text-[#756B80] transition-colors hover:bg-[#EEE7F6] hover:text-[#6D4B83]"
                 >
                   <Smile className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -387,7 +399,7 @@ export default function Chat({ roomId }: { roomId: string }) {
                   title="Share a file (up to 2 MB)"
                   disabled={sending}
                   onClick={() => attach.current?.click()}
-                  className="rounded-xl p-2 text-[#687086] transition-colors hover:bg-[#EAF0FF] hover:text-[#4F6FE8] disabled:opacity-40"
+                  className="rounded-xl p-2 text-[#756B80] transition-colors hover:bg-[#EEE7F6] hover:text-[#6D4B83] disabled:opacity-40"
                 >
                   <Paperclip className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -416,7 +428,7 @@ export default function Chat({ roomId }: { roomId: string }) {
                   onClick={send}
                   disabled={sending || !draft.trim()}
                   aria-label="Send"
-                  className="rounded-xl bg-[#4F6FE8] p-2.5 text-white shadow-[0_2px_6px_-1px_rgba(79,111,232,0.45)] transition-colors hover:bg-[#3E5DD4] disabled:opacity-40"
+                  className="rounded-xl bg-[#6D4B83] p-2.5 text-white shadow-[0_2px_6px_-1px_rgba(109,75,131,0.45)] transition-colors hover:bg-[#5A3C6E] disabled:opacity-40"
                 >
                   <Send className="h-4 w-4" aria-hidden="true" />
                 </button>
