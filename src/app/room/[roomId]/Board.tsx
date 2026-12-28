@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PointerEvent } from "react";
-import type { Editors } from "@/lib/board-editors";
-import { cloneAll, withGroups } from "@/lib/board-groups";
-import { boundsOf, center, fitTo, resizeBox, type Point } from "@/lib/board-geometry";
-import { around, snap, type Guides } from "@/lib/board-guides";
-import { inLayerOrder, topLayer } from "@/lib/board-layers";
-import { mergeChanges } from "@/lib/board-merge";
-import type { ShapeName } from "@/lib/board-shapes";
-import { MAX_IMAGE_BYTES } from "@/lib/image-type";
-import type { BoardElement, ChartElement } from "@/lib/validation/board";
+import type { Editors } from "@/shared/domain/board-types";
+import { cloneAll, withGroups } from "@/frontend/lib/board-groups";
+import { boundsOf, center, fitTo, resizeBox, type Point } from "@/frontend/lib/board-geometry";
+import { around, snap, type Guides } from "@/frontend/lib/board-guides";
+import { inLayerOrder, topLayer } from "@/shared/domain/board-layers";
+import { mergeChanges } from "@/frontend/lib/board-merge";
+import type { ShapeName } from "@/frontend/lib/board-shapes";
+import { MAX_IMAGE_BYTES } from "@/shared/domain/image-type";
+import type { BoardElement, ChartElement } from "@/shared/validation/board";
 import ChartEditor, { type ChartDraft } from "./editor/ChartEditor";
 import EditorTag from "./editor/EditorTag";
 import DeletedPanel from "./editor/DeletedPanel";

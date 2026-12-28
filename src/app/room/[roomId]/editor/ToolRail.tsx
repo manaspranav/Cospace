@@ -1,9 +1,9 @@
 import { Fragment, useRef, useState } from "react";
 import Icon from "./Icon";
-import { SHAPES, shapePath, type ShapeName } from "@/lib/board-shapes";
+import { SHAPES, shapePath, type ShapeName } from "@/frontend/lib/board-shapes";
 import ChartEditor, { type ChartDraft } from "./ChartEditor";
 import TemplateGallery from "./TemplateGallery";
-import type { BoardElement } from "@/lib/validation/board";
+import type { BoardElement } from "@/shared/validation/board";
 
 export type Tool = "select" | "hand" | "pen" | "line" | "arrow" | "rect" | "text" | "sticky" | "eraser";
 

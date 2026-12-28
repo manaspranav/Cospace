@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
+import type { Editors } from "@/shared/domain/board-types";
 
-export type Editors = Record<string, { name: string; at: string }>;
+export type { Editors };
 
 type Item = { id: string };
 

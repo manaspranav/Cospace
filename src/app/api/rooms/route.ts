@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { randomBytes } from "node:crypto";
 import { auth } from "@/backend/auth/auth";
 import { createRoomWithOwner } from "@/backend/repositories/rooms";
-import { createRoomSchema } from "@/lib/validation/rooms";
+import { createRoomSchema } from "@/shared/validation/rooms";
 import { rateLimit } from "@/backend/security/rate-limit";
 import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 

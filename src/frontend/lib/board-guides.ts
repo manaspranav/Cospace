@@ -1,4 +1,4 @@
-import type { Box } from "@/lib/board-geometry";
+import type { Box } from "@/frontend/lib/board-geometry";
 
 export type Guides = { x?: number; y?: number };
 

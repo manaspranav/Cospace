@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
-import { EMOJIS, GROUPS } from "@/lib/reactions";
+import { EMOJIS, GROUPS } from "@/shared/domain/reactions";
 
 // The full emoji set, with search and one tab per group.
 export default function EmojiPicker({

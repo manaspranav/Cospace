@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IMAGE_ID } from "../image-type";
+import { IMAGE_ID } from "../domain/image-type";
 
 const coordinate = z.number().min(-100000).max(100000);
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);

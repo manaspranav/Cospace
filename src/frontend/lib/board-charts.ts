@@ -1,4 +1,4 @@
-import type { ChartDatum, ChartElement, ChartType } from "@/lib/validation/board";
+import type { ChartDatum, ChartElement, ChartType } from "@/shared/validation/board";
 
 export const CHART_PALETTE = [
   "#6D4B83", // CoSpace Plum

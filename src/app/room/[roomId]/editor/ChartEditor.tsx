@@ -10,8 +10,8 @@ import {
   defaultChartData,
   defaultChartTitle,
   formatChartNumber,
-} from "@/lib/board-charts";
-import type { ChartDatum, ChartElement, ChartType } from "@/lib/validation/board";
+} from "@/frontend/lib/board-charts";
+import type { ChartDatum, ChartElement, ChartType } from "@/shared/validation/board";
 import ChartView from "./ChartView";
 
 export type ChartDraft = Omit<ChartElement, "id" | "x" | "y" | "w" | "h">;

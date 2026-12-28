@@ -5,7 +5,7 @@ import {
   recordPresenceAndListOnline,
   setMemberReaction,
 } from "@/backend/repositories/presence";
-import { findEmoji } from "@/lib/reactions";
+import { findEmoji } from "@/shared/domain/reactions";
 import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
 import { getWorkspaceRole } from "@/backend/services/invitations";
 

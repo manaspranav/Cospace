@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottomLayer, inLayerOrder, topLayer } from "../board-layers";
+import { bottomLayer, inLayerOrder, topLayer } from "../domain/board-layers";
 import { saveBoardSchema } from "./board";
 
 const accepts = (element: object) =>

@@ -1,4 +1,4 @@
-import type { BoardElement } from "@/lib/validation/board";
+import type { BoardElement } from "@/shared/validation/board";
 
 type Styled = Exclude<BoardElement, { type: "path" | "image" | "chart" }>;
 export type TextChange = Partial<

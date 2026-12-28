@@ -14,8 +14,8 @@ import {
   Users,
   X,
 } from "lucide-react";
-import ButtonLink from "@/components/ButtonLink";
-import WorkspaceCard, { type WorkspaceCardData } from "@/components/WorkspaceCard";
+import ButtonLink from "@/frontend/components/ButtonLink";
+import WorkspaceCard, { type WorkspaceCardData } from "@/frontend/components/WorkspaceCard";
 
 export default function DashboardClient({
   firstName,

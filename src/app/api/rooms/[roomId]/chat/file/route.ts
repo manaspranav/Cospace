@@ -1,4 +1,4 @@
-import { detectImageType, IMAGE_TYPES } from "@/lib/image-type";
+import { detectImageType, IMAGE_TYPES } from "@/shared/domain/image-type";
 import { rateLimit } from "@/backend/security/rate-limit";
 import { loadFile, MAX_FILE_BYTES, sendMessage } from "@/backend/services/chat";
 import { chatMember, fail, type Context } from "@/backend/services/chat-access";

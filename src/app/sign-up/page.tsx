@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle } from "lucide-react";
-import AmbientBackground from "@/components/AmbientBackground";
-import Logo from "@/components/Logo";
-import { authClient } from "@/lib/auth-client";
-import { safeNextPath } from "@/lib/security/redirect";
+import AmbientBackground from "@/frontend/components/AmbientBackground";
+import Logo from "@/frontend/components/Logo";
+import { authClient } from "@/frontend/auth/auth-client";
+import { safeNextPath } from "@/shared/security/redirect";
 
 function nextPath() {
   return safeNextPath(new URLSearchParams(window.location.search).get("next"));

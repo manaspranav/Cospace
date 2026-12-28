@@ -5,7 +5,7 @@ import {
   type OverviewMember,
   type OverviewThreadStat,
   type OverviewWorkspace,
-} from "@/lib/messaging-overview";
+} from "@/shared/domain/messaging-overview";
 
 // Read-only loader for the /messages hub.
 // Strictly scoped to active (non-archived) workspaces where `userId` is a member.

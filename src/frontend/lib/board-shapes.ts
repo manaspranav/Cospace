@@ -1,5 +1,5 @@
-import type { Box } from "@/lib/board-geometry";
-import type { BoardElement } from "@/lib/validation/board";
+import type { Box } from "@/frontend/lib/board-geometry";
+import type { BoardElement } from "@/shared/validation/board";
 
 export type ShapeName = NonNullable<Extract<BoardElement, { type: "rect" }>["shape"]>;
 

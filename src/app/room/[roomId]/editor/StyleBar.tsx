@@ -1,4 +1,4 @@
-import type { BoardElement } from "@/lib/validation/board";
+import type { BoardElement } from "@/shared/validation/board";
 
 export type StyleChange = { color?: string; fill?: string; width?: number; opacity?: number; dashed?: true };
 

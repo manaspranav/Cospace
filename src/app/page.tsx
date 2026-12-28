@@ -1,5 +1,5 @@
-import AmbientBackground from "@/components/AmbientBackground";
-import ButtonLink from "@/components/ButtonLink";
+import AmbientBackground from "@/frontend/components/AmbientBackground";
+import ButtonLink from "@/frontend/components/ButtonLink";
 import {
   ArrowRight,
   Layers,

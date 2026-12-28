@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { IMAGE_ID, IMAGE_TYPES, type ImageExtension } from "@/lib/image-type";
+import { IMAGE_ID, IMAGE_TYPES, type ImageExtension } from "@/shared/domain/image-type";
 
 // Local-disk storage for development. To move to cloud storage, replace this file.
 const ROOT = path.join(process.cwd(), "uploads");

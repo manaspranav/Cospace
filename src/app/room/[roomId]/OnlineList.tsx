@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import EmojiPicker from "./EmojiPicker";
-import { findEmoji, QUICK } from "@/lib/reactions";
+import { findEmoji, QUICK } from "@/shared/domain/reactions";
 
 type Person = { userId: string; name: string; reaction: string | null; reactedAt: string | null };
 type Toast = { key: string; name: string; emoji: string };

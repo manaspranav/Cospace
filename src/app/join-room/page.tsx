@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { FormEvent } from "react";
 import { ArrowRight, Link2 } from "lucide-react";
-import AppShell from "@/components/AppShell";
-import { authClient } from "@/lib/auth-client";
+import AppShell from "@/frontend/components/AppShell";
+import { authClient } from "@/frontend/auth/auth-client";
 
 // Turns what was typed into a page on our own site, or null if it isn't recognised.
 function destinationFor(input: string): string | null {

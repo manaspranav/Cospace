@@ -1,6 +1,6 @@
-import { boundsOf, center, type Point } from "@/lib/board-geometry";
-import { shapePath } from "@/lib/board-shapes";
-import type { BoardElement } from "@/lib/validation/board";
+import { boundsOf, center, type Point } from "@/frontend/lib/board-geometry";
+import { shapePath } from "@/frontend/lib/board-shapes";
+import type { BoardElement } from "@/shared/validation/board";
 import ChartView from "./ChartView";
 
 // The two wings of an arrow head at `tip`, pointing away from `from`.

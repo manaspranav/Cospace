@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import AmbientBackground from "./AmbientBackground";
 import Logo from "./Logo";
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "@/frontend/auth/auth-client";
 
 type NavItem = {
   label: string;

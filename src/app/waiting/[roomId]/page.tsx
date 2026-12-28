@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Clock, XCircle } from "lucide-react";
-import AmbientBackground from "@/components/AmbientBackground";
+import AmbientBackground from "@/frontend/components/AmbientBackground";
 
 export default function WaitingPage() {
   const { roomId } = useParams<{ roomId: string }>();

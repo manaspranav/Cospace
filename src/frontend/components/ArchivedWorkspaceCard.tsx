@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Archive, Calendar, Clock, RotateCcw, Trash2, Users } from "lucide-react";
-import { formatActivityLabel, formatCreatedLabel } from "@/lib/format-time";
+import { formatActivityLabel, formatCreatedLabel } from "@/frontend/lib/format-time";
 import DeleteWorkspaceDialog from "./DeleteWorkspaceDialog";
 
 export type ArchivedCardData = {

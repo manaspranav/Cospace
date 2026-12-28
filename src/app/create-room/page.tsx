@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { AlertCircle, Globe, Lock, Plus } from "lucide-react";
-import AppShell from "@/components/AppShell";
-import { authClient } from "@/lib/auth-client";
+import AppShell from "@/frontend/components/AppShell";
+import { authClient } from "@/frontend/auth/auth-client";
 
 type FormErrors = {
   roomName?: string;

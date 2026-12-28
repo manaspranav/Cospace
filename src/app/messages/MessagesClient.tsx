@@ -19,7 +19,7 @@ import {
 import type {
   PrivateChatItem,
   TeamChatItem,
-} from "@/lib/messaging-overview";
+} from "@/shared/domain/messaging-overview";
 import EmojiPicker from "@/app/room/[roomId]/EmojiPicker";
 
 type Message = {

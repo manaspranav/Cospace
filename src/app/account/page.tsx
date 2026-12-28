@@ -11,9 +11,9 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
-import AppShell from "@/components/AppShell";
-import ButtonLink from "@/components/ButtonLink";
-import { authClient } from "@/lib/auth-client";
+import AppShell from "@/frontend/components/AppShell";
+import ButtonLink from "@/frontend/components/ButtonLink";
+import { authClient } from "@/frontend/auth/auth-client";
 
 export default function AccountPage() {
   const router = useRouter();

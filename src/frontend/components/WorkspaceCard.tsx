@@ -14,7 +14,7 @@ import {
 import {
   formatActivityLabel,
   formatCreatedLabel,
-} from "@/lib/format-time";
+} from "@/frontend/lib/format-time";
 import ConfirmDialog from "./ConfirmDialog";
 import DeleteWorkspaceDialog from "./DeleteWorkspaceDialog";
 import WorkspaceCover from "./WorkspaceCover";

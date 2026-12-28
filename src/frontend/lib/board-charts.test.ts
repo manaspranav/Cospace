@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { saveBoardSchema } from "@/lib/validation/board";
+import { saveBoardSchema } from "@/shared/validation/board";
 import {
   arcPath,
   computeAxisScale,

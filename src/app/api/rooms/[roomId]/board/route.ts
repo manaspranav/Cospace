@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/backend/auth/auth";
 import { rejectUntrustedOrigin } from "@/backend/security/request";
-import { saveBoardSchema } from "@/lib/validation/board";
+import { saveBoardSchema } from "@/shared/validation/board";
 import { loadBoard, saveBackground, saveBoard } from "@/backend/services/board";
 import { canEditBoard } from "@/backend/services/access";
 import { getWorkspaceRole } from "@/backend/services/invitations";

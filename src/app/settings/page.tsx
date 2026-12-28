@@ -8,8 +8,8 @@ import {
   Palette,
   SlidersHorizontal,
 } from "lucide-react";
-import AppShell from "@/components/AppShell";
-import { authClient } from "@/lib/auth-client";
+import AppShell from "@/frontend/components/AppShell";
+import { authClient } from "@/frontend/auth/auth-client";
 
 type SectionId = "general" | "appearance" | "notifications" | "privacy";
 

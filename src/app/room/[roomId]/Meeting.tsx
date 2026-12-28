@@ -25,7 +25,7 @@ import {
   Video,
   VideoOff,
 } from "lucide-react";
-import { QUICK } from "@/lib/reactions";
+import { QUICK } from "@/shared/domain/reactions";
 
 type Pass = { url: string; token: string };
 

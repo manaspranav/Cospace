@@ -3,8 +3,8 @@ import {
   computeAxisScale,
   computePieSlices,
   formatChartNumber,
-} from "@/lib/board-charts";
-import type { ChartElement } from "@/lib/validation/board";
+} from "@/frontend/lib/board-charts";
+import type { ChartElement } from "@/shared/validation/board";
 
 // Pure SVG chart renderer used directly on the whiteboard canvas, inside the
 // live ChartEditor preview, and inside deleted-item thumbnails.

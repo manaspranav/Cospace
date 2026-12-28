@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { Archive, ArrowLeft, CheckCircle2, X } from "lucide-react";
-import ButtonLink from "@/components/ButtonLink";
+import ButtonLink from "@/frontend/components/ButtonLink";
 import ArchivedWorkspaceCard, {
   type ArchivedCardData,
-} from "@/components/ArchivedWorkspaceCard";
+} from "@/frontend/components/ArchivedWorkspaceCard";
 
 export default function ArchivesClient({
   initialOwned,

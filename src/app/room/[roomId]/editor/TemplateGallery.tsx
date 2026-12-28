@@ -10,9 +10,9 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { boundsOf } from "@/lib/board-geometry";
-import { around } from "@/lib/board-guides";
-import { TEMPLATES, type Template } from "@/lib/board-templates";
+import { boundsOf } from "@/frontend/lib/board-geometry";
+import { around } from "@/frontend/lib/board-guides";
+import { TEMPLATES, type Template } from "@/frontend/lib/board-templates";
 import Shape from "./Shape";
 
 const RECENT_KEY = "cs-recent-templates";

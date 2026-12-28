@@ -2,10 +2,10 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ArrowRight, Calendar, Clock, DoorOpen, Users } from "lucide-react";
-import AppShell from "@/components/AppShell";
-import ButtonLink from "@/components/ButtonLink";
+import AppShell from "@/frontend/components/AppShell";
+import ButtonLink from "@/frontend/components/ButtonLink";
 import { auth } from "@/backend/auth/auth";
-import { formatActivityLabel, formatCreatedLabel } from "@/lib/format-time";
+import { formatActivityLabel, formatCreatedLabel } from "@/frontend/lib/format-time";
 import { listWorkspacesForUser } from "@/backend/services/workspaces";
 
 export default async function SharedWorkspacesPage() {

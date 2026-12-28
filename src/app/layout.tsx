@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Figtree } from "next/font/google";
 import "./globals.css";
-import SiteChrome from "@/components/SiteChrome";
+import SiteChrome from "@/frontend/components/SiteChrome";
 
 const figtree = Figtree({
   variable: "--font-figtree",

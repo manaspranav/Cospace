@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import AppShell from "@/components/AppShell";
-import DashboardClient from "@/components/DashboardClient";
+import AppShell from "@/frontend/components/AppShell";
+import DashboardClient from "@/frontend/components/DashboardClient";
 import { auth } from "@/backend/auth/auth";
 import {
   listArchivedWorkspaces,

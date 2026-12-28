@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { auth } from "@/backend/auth/auth";
 import { readJsonBody, rejectUntrustedOrigin } from "@/backend/security/request";
-import { createRoomSchema } from "@/lib/validation/rooms";
+import { createRoomSchema } from "@/shared/validation/rooms";
 import { getWorkspaceRole } from "@/backend/services/invitations";
 import { endMeeting } from "@/backend/services/meeting";
 import {

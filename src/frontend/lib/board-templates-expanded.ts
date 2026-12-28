@@ -1,4 +1,4 @@
-import type { BoardElement } from "@/lib/validation/board";
+import type { BoardElement } from "@/shared/validation/board";
 import type { Template } from "./board-templates";
 
 // Original, high-craft CoSpace templates organised across 9 categories.

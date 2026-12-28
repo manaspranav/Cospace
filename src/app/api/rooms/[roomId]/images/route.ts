@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/backend/auth/auth";
-import { detectImageType, MAX_IMAGE_BYTES } from "@/lib/image-type";
+import { detectImageType, MAX_IMAGE_BYTES } from "@/shared/domain/image-type";
 import { rateLimit } from "@/backend/security/rate-limit";
 import { rejectUntrustedOrigin } from "@/backend/security/request";
 import { canEditBoard } from "@/backend/services/access";

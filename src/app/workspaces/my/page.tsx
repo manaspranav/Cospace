@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import AppShell from "@/components/AppShell";
+import AppShell from "@/frontend/components/AppShell";
 import { auth } from "@/backend/auth/auth";
 import {
   listArchivedWorkspaces,

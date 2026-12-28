@@ -1,5 +1,5 @@
-import AmbientBackground from "@/components/AmbientBackground";
-import ButtonLink from "@/components/ButtonLink";
+import AmbientBackground from "@/frontend/components/AmbientBackground";
+import ButtonLink from "@/frontend/components/ButtonLink";
 
 // Shown for any missing page, including rooms that are deleted, archived or not yours.
 export default function NotFound() {

@@ -1,4 +1,4 @@
-import { stampEditors, type Editors } from "@/lib/board-editors";
+import { stampEditors, type Editors } from "@/backend/services/board-editors";
 import { pool } from "@/backend/db/pool";
 
 export type Board = {

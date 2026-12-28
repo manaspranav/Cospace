@@ -1,5 +1,5 @@
-import type { Editors } from "@/lib/board-editors";
-import type { BoardElement } from "@/lib/validation/board";
+import type { Editors } from "@/shared/domain/board-types";
+import type { BoardElement } from "@/shared/validation/board";
 
 const KIND = { rect: "shape", path: "line", text: "text", image: "image", chart: "chart" };
 

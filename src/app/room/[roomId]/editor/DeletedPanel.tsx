@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { RotateCcw, X } from "lucide-react";
-import { boundsOf } from "@/lib/board-geometry";
-import type { BoardElement } from "@/lib/validation/board";
+import { boundsOf } from "@/frontend/lib/board-geometry";
+import type { BoardElement } from "@/shared/validation/board";
 import Shape from "./Shape";
 
 type Item = { id: string; element: BoardElement; by: string; at: string };

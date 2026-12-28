@@ -1,4 +1,4 @@
-import type { BoardElement } from "@/lib/validation/board";
+import type { BoardElement } from "@/shared/validation/board";
 
 export type Point = [number, number];
 export type Box = { x: number; y: number; w: number; h: number };

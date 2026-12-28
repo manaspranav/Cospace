@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, Ellipsis, Eye, Pencil, UserMinus } from "lucide-react";
-import ConfirmDialog from "@/components/ConfirmDialog";
+import ConfirmDialog from "@/frontend/components/ConfirmDialog";
 
 type Member = { userId: string; name: string; role: string };
 type Question = { title: string; text: string; action: string; run: () => void };

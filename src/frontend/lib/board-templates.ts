@@ -1,4 +1,4 @@
-import type { BoardElement } from "@/lib/validation/board";
+import type { BoardElement } from "@/shared/validation/board";
 import { PRO_TEMPLATES } from "./board-templates-pro";
 import { EXPANDED_TEMPLATES } from "./board-templates-expanded";
 

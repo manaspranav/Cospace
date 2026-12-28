@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { LogOut, Menu, X } from "lucide-react";
 import Logo from "./Logo";
 import ButtonLink from "./ButtonLink";
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "@/frontend/auth/auth-client";
 
 const links = [
   { label: "Home", href: "/" },
