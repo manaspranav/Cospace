@@ -38,7 +38,9 @@ export async function POST(request: Request, context: Context) {
   if (who instanceof Response) return who;
   const limited = await rateLimit(`meeting-keep|${who.roomId}|${who.userId}`, RATE_LIMITS.meetingKeepAlive);
   if (limited) return limited;
-  await keepMeeting(who.roomId);
+  if (!(await keepMeeting(who.roomId, who.userId))) {
+    return fail(403, "You are not currently in an active meeting.");
+  }
   await markInCall(who.roomId, who.userId);
   return new Response(null, { status: 204 });
 }

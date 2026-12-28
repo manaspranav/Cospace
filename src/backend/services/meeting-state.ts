@@ -4,6 +4,7 @@ import { pool } from "@/backend/db/pool";
 const ACTIVE = "COALESCE(w.meeting_seen_at > now() - interval '45 seconds', false)";
 const MAY_START = "(m.role = 'owner' OR w.meeting_start = 'everyone' OR (w.meeting_start = 'selected' AND m.can_start_meeting))";
 const MEMBER = "m.workspace_id = w.id AND w.id = $1 AND m.user_id = $2 AND w.archived_at IS NULL";
+const JOINED_CURRENT = "m.meeting_reply = 'joined' AND m.meeting_reply_at >= w.meeting_started_at";
 
 // Joins the running meeting, or starts one if allowed. One statement, so two
 // people clicking together end up in the same meeting.
@@ -19,9 +20,16 @@ export async function enterMeeting(roomId: string, userId: string): Promise<bool
   return rowCount === 1;
 }
 
-// Keeps a running meeting alive. It can never start or revive one.
-export async function keepMeeting(roomId: string) {
-  await pool.query(`UPDATE workspace w SET meeting_seen_at = now() WHERE w.id = $1 AND ${ACTIVE}`, [roomId]);
+// Keeps a running meeting alive. Only a member who joined the current active
+// meeting may refresh it; it can never start or revive one.
+export async function keepMeeting(roomId: string, userId: string): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `UPDATE workspace w SET meeting_seen_at = now()
+     FROM workspace_member m
+     WHERE ${MEMBER} AND ${ACTIVE} AND ${JOINED_CURRENT}`,
+    [roomId, userId]
+  );
+  return rowCount === 1;
 }
 
 export async function getMeeting(roomId: string, userId: string) {
@@ -65,8 +73,14 @@ export async function replyToMeeting(roomId: string, userId: string, reply: "joi
   );
 }
 
-export async function markInCall(roomId: string, userId: string) {
-  await pool.query("UPDATE workspace_member SET in_call_at = now() WHERE workspace_id = $1 AND user_id = $2", [roomId, userId]);
+export async function markInCall(roomId: string, userId: string): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `UPDATE workspace_member m SET in_call_at = now()
+     FROM workspace w
+     WHERE ${MEMBER} AND ${ACTIVE} AND ${JOINED_CURRENT}`,
+    [roomId, userId]
+  );
+  return rowCount === 1;
 }
 
 export type Attendance = { userId: string; name: string; status: "in" | "left" | "declined" | "waiting" };
