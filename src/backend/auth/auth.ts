@@ -1,26 +1,77 @@
 import { betterAuth } from "better-auth";
 import { getAppUrl, getGoogleOAuthConfig } from "@/backend/config/env";
+import { resolveProxyIpConfig } from "@/backend/config/proxy";
 import { pool } from "@/backend/db/pool";
+import {
+  sendPasswordResetEmailMessage,
+  sendVerificationEmailMessage,
+} from "@/backend/services/email";
 
-const google = getGoogleOAuthConfig();
+// Builds a configured Better Auth instance. Exported as a factory so security
+// integration tests can verify exact production proxy and auth behavior.
+export function createAuth(
+  env: Record<string, string | undefined> = process.env
+) {
+  const google = getGoogleOAuthConfig();
+  const proxyIp = resolveProxyIpConfig(env);
+  const baseURL = env.BETTER_AUTH_URL ?? getAppUrl();
 
-export const auth = betterAuth({
-  baseURL: getAppUrl(),
-  database: pool,
-  emailAndPassword: {
-    enabled: true,
-  },
-  socialProviders: {
-    google: {
-      clientId: google.clientId,
-      clientSecret: google.clientSecret,
+  return betterAuth({
+    baseURL,
+    secret: env.BETTER_AUTH_SECRET,
+    database: pool,
+    advanced: {
+      ipAddress: {
+        ipAddressHeaders: proxyIp.ipAddressHeaders,
+        ipv6Subnet: proxyIp.ipv6Subnet,
+        ...(proxyIp.trustedProxies && {
+          trustedProxies: proxyIp.trustedProxies,
+        }),
+      },
     },
-  },
-  // Limits repeated requests to the login system. Sign-in and sign-up allow
-  // 3 tries per 10 seconds. Counts are kept in the database, so the limit
-  // still works when more than one server is running.
-  rateLimit: {
-    enabled: true,
-    storage: "database",
-  },
-});
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+      autoSignIn: false,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
+      resetPasswordTokenExpiresIn: 3600,
+      revokeSessionsOnPasswordReset: true,
+      async sendResetPassword({ user, url }) {
+        await sendPasswordResetEmailMessage(user.email, user.name, url);
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: false,
+      autoSignInAfterVerification: true,
+      expiresIn: 3600,
+      async sendVerificationEmail({ user, url }) {
+        await sendVerificationEmailMessage(user.email, user.name, url);
+      },
+    },
+    socialProviders: {
+      google: {
+        clientId: google.clientId,
+        clientSecret: google.clientSecret,
+      },
+    },
+    account: {
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["google"],
+        // Blocks pre-registration takeover: Google OAuth will not implicitly link
+        // into an unverified local email/password row.
+        requireLocalEmailVerified: true,
+      },
+    },
+    // Database-backed rate limiting (shared across server instances).
+    // Sign-in/sign-up: 3 per 10 s. Password reset & resend verification: 3 per 60 s.
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+    },
+  });
+}
+
+export const auth = createAuth();

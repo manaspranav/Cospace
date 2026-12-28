@@ -56,3 +56,10 @@ export function getBoardDeletionRetentionDays(): number {
 export function getOrphanImageGraceHours(): number {
   return positiveIntEnv("ORPHAN_IMAGE_GRACE_HOURS", 24);
 }
+
+// Production email provider configuration (Resend HTTPS API).
+export function getEmailConfig(): { apiKey: string; from: string } | null {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM?.trim();
+  return apiKey && from ? { apiKey, from } : null;
+}
