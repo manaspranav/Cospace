@@ -96,4 +96,3 @@ describe("validateProductionEnv (L8)", () => {
     ).toThrow(/TRUSTED_PROXY_CIDRS/);
   });
 });
-
