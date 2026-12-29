@@ -5,7 +5,7 @@ CoSpace uses **PostgreSQL** accessed through a single `pg.Pool` instance exporte
 ## Connection Management & Security (Audit L9)
 
 - `src/backend/db/pool.ts` builds pool options via `buildPoolConfig(env)` and caches the pool on `globalThis` in non-production environments to avoid exhausting connections during hot reloads.
-- **TLS with certificate verification:** In `NODE_ENV=production`, `ssl: { rejectUnauthorized: true }` is enabled by default (supporting an optional custom CA bundle via `DATABASE_CA_CERT`). Certificate verification is never disabled (`rejectUnauthorized: false` is never used). Set `DATABASE_SSL_MODE=disable` only for strictly private/loopback sockets inside a trusted VPC.
+- **TLS with certificate verification:** In `NODE_ENV=production`, `ssl: { rejectUnauthorized: true }` is enabled by default (supporting an optional custom CA bundle via `DATABASE_CA_CERT`). Production rejects `DATABASE_SSL_MODE=disable` and weak `ssl`/`sslmode` values in `DATABASE_URL`, and URL TLS parameters cannot override certificate verification. `disable` works only outside production.
 - **Pool limits & timeouts:**
   - `max`: **20** in production / **10** in dev & test (`DATABASE_POOL_MAX`).
   - `connectionTimeoutMillis`: **10 000 ms** (`DATABASE_CONNECT_TIMEOUT_MS`).

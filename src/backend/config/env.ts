@@ -1,5 +1,6 @@
 import "@/backend/security/server-only";
 import { resolveProxyIpConfig } from "@/backend/config/proxy";
+import { findInsecureDatabaseTls } from "@/backend/db/tls";
 
 // Server-only environment configuration helpers.
 // Read dynamically via functions so tests and deployments can override values at runtime.
@@ -160,10 +161,14 @@ export function validateProductionEnv(env: EnvMap = process.env): void {
     }
   }
 
-  // 2. DATABASE_SSL_MODE (optional override)
+  // 2. Database TLS (DATABASE_SSL_MODE and TLS parameters in DATABASE_URL)
   const sslMode = env.DATABASE_SSL_MODE?.trim().toLowerCase();
   if (sslMode && !VALID_SSL_MODES.has(sslMode)) {
-    errors.push("DATABASE_SSL_MODE must be one of: verify-full, require, disable.");
+    errors.push("DATABASE_SSL_MODE must be one of: verify-full, require.");
+  }
+  // An unparseable DATABASE_URL is already reported above.
+  for (const message of findInsecureDatabaseTls(env)) {
+    if (!errors.includes(message)) errors.push(message);
   }
 
   // 3. BETTER_AUTH_URL (must be HTTPS and non-local in production)

@@ -90,6 +90,20 @@ describe("validateProductionEnv (L8)", () => {
     ).toThrow(/LIVEKIT_URL must use wss:\/\//);
   });
 
+  it("rejects disabled or weakened database TLS", () => {
+    expect(() =>
+      validateProductionEnv(validProdEnv({ DATABASE_SSL_MODE: "disable" }))
+    ).toThrow(/DATABASE_SSL_MODE=disable is not allowed/);
+
+    expect(() =>
+      validateProductionEnv(
+        validProdEnv({
+          DATABASE_URL: "postgresql://app:pw@db.internal.example/cospace?sslmode=no-verify",
+        })
+      )
+    ).toThrow(/sslmode must be require, verify-ca or verify-full/);
+  });
+
   it("reuses trusted proxy validation for x-forwarded-for without CIDRs", () => {
     expect(() =>
       validateProductionEnv(validProdEnv({ TRUSTED_IP_HEADER: "x-forwarded-for" }))
