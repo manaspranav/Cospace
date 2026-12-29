@@ -1,3 +1,4 @@
+import "@/backend/security/server-only";
 import { findInvalidTrustedProxies } from "@better-auth/core/utils/ip";
 
 const HEADER_NAME = /^[a-z0-9-]+$/;

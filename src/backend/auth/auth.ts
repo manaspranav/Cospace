@@ -1,3 +1,4 @@
+import "@/backend/security/server-only";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import {
@@ -75,6 +76,10 @@ export function createAuth(
       },
     },
     account: {
+      // Encrypt OAuth access/refresh/ID tokens at rest using XChaCha20-Poly1305
+      // (keyed by BETTER_AUTH_SECRET). Existing plaintext rows remain readable
+      // and are re-encrypted automatically on the user's next sign-in.
+      encryptOAuthTokens: true,
       accountLinking: {
         enabled: true,
         trustedProviders: ["google"],
