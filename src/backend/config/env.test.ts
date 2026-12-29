@@ -11,6 +11,7 @@ function validProdEnv(overrides: Record<string, string | undefined> = {}) {
     GOOGLE_CLIENT_SECRET: "gocspx-real-style-secret",
     RESEND_API_KEY: "re_live_example_key_12345",
     EMAIL_FROM: "CoSpace <no-reply@mail.cospace.example>",
+    TRUSTED_IP_HEADER: "x-real-ip",
     ...overrides,
   };
 }
@@ -102,6 +103,20 @@ describe("validateProductionEnv (L8)", () => {
         })
       )
     ).toThrow(/sslmode must be require, verify-ca or verify-full/);
+  });
+
+  it("requires a valid trusted proxy setting in production", () => {
+    for (const value of [undefined, "", "   "]) {
+      expect(() =>
+        validateProductionEnv(validProdEnv({ TRUSTED_IP_HEADER: value }))
+      ).toThrow(/TRUSTED_IP_HEADER must be set/);
+    }
+    expect(() =>
+      validateProductionEnv(validProdEnv({ TRUSTED_IP_HEADER: "x-real-ip, x-forwarded-for" }))
+    ).toThrow(/Invalid TRUSTED_IP_HEADER/);
+    expect(() =>
+      validateProductionEnv(validProdEnv({ TRUSTED_PROXY_CIDRS: "not-a-cidr" }))
+    ).toThrow(/Invalid TRUSTED_PROXY_CIDRS/);
   });
 
   it("reuses trusted proxy validation for x-forwarded-for without CIDRs", () => {

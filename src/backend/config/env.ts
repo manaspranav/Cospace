@@ -239,8 +239,11 @@ export function validateProductionEnv(env: EnvMap = process.env): void {
   }
 
   // 8. Trusted reverse-proxy settings (reuse existing validator)
+  // Required: without it, all visitors would share the same login rate limit.
   try {
-    resolveProxyIpConfig(env);
+    if (resolveProxyIpConfig(env).mode === "fail-closed") {
+      errors.push("TRUSTED_IP_HEADER must be set in production (see docs/SECURITY.md).");
+    }
   } catch (error) {
     errors.push((error as Error).message);
   }

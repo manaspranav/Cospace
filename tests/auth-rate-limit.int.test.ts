@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { auth, createAuth } from "@/backend/auth/auth";
 import { resolveProxyIpConfig } from "@/backend/config/proxy";
 import { pool } from "@/backend/db/pool";
+import { requireClientIp } from "@/backend/security/client-ip";
 
 const appUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 const run = randomInt(10, 200);
@@ -169,5 +170,27 @@ describe("M2 IP spoofing & trusted proxy rate limiting", () => {
       expect((await postSignIn(directAuth)).status).toBe(401);
     }
     expect((await postSignIn(directAuth)).status).toBe(429);
+  });
+});
+
+describe("production login route without a shared bucket", () => {
+  it("keeps unidentified requests from using up anyone's login attempts", async () => {
+    await pool.query(`DELETE FROM "rateLimit" WHERE key LIKE 'no-trusted-ip|%'`);
+    const env = { ...process.env, TRUSTED_IP_HEADER: "cf-connecting-ip", TRUSTED_PROXY_CIDRS: "" };
+    const instance = createAuth({ ...env, NODE_ENV: "test" });
+    const guarded = requireClientIp(instance.handler, { ...env, NODE_ENV: "production" });
+    const signIn = (headers?: Record<string, string>) =>
+      postSignIn({ ...instance, handler: guarded }, headers);
+    const attacker = { "cf-connecting-ip": `198.51.${run}.101` };
+    const victim = { "cf-connecting-ip": `198.51.${run}.102` };
+
+    for (let i = 0; i < 5; i++) expect((await signIn()).status).toBe(503);
+
+    for (let i = 0; i < 3; i++) expect((await signIn(attacker)).status).toBe(401);
+    expect((await signIn(attacker)).status).toBe(429);
+    expect((await signIn(victim)).status).toBe(401);
+
+    const shared = await pool.query(`SELECT 1 FROM "rateLimit" WHERE key LIKE 'no-trusted-ip|%'`);
+    expect(shared.rowCount).toBe(0);
   });
 });

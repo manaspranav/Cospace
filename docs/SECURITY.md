@@ -16,11 +16,15 @@ CoSpace applies layered security across authentication, authorization, HTTP head
 - **Password Reset (M1):** Native `/forgot-password` → `/reset-password` workflow backed by expiring (1 h), single-use tokens stored in `public.verification`. Unknown emails return generic `200` responses (no enumeration), resets are rate-limited to 3/min, and `revokeSessionsOnPasswordReset: true` revokes all existing sessions atomically on reset.
 - **Email Delivery (M1):** Transactional emails use **Resend** HTTPS API (`src/backend/services/email.ts`) configured via server-only `RESEND_API_KEY` and `EMAIL_FROM` (verified sender domain). Tokens and reset URLs are never logged. In production without `RESEND_API_KEY`/`EMAIL_FROM`, email sending fails closed with an error.
 - **Google OAuth Linking:** `account.accountLinking` explicitly sets `trustedProviders: ["google"]` and `requireLocalEmailVerified: true` to prevent pre-registration takeover of unverified email/password rows.
-- **Trusted Client IP & Proxy Security (M2):** Configured via `src/backend/config/proxy.ts` (`TRUSTED_IP_HEADER` + `TRUSTED_PROXY_CIDRS`).
-  - When unconfigured, CoSpace **fails closed** (`ipAddressHeaders: []`), ignoring spoofable `X-Forwarded-For` headers and falling back to Better Auth's shared per-path bucket (`no-trusted-ip|<path>`).
-  - Setting `TRUSTED_IP_HEADER=x-forwarded-for` in production **without** `TRUSTED_PROXY_CIDRS` throws at startup.
-  - Malformed headers or CIDRs throw at startup via Better Auth's `findInvalidTrustedProxies()`.
-  - **Production requirement:** Set `TRUSTED_IP_HEADER` to a header overwritten by your real reverse proxy (e.g. `cf-connecting-ip` on Cloudflare, `x-vercel-forwarded-for` on Vercel, or `x-forwarded-for` + exact `TRUSTED_PROXY_CIDRS` behind Nginx/LB) **and** restrict origin firewall/ingress so clients cannot bypass the proxy.
+- **Trusted Client IP & Proxy Security (M2):** Configured via `src/backend/config/proxy.ts` (`TRUSTED_IP_HEADER` + `TRUSTED_PROXY_CIDRS`). Production **requires** it:
+  - Startup validation fails if `TRUSTED_IP_HEADER` is missing or malformed, if a CIDR is invalid, or if `x-forwarded-for` is used without `TRUSTED_PROXY_CIDRS`.
+  - `/api/auth/*` answers `503` to any request without a usable client IP in that header (`src/backend/security/client-ip.ts`), so such requests never share a rate-limit bucket.
+  - Development and test need no proxy.
+  - **Choosing a host:** the app must sit behind a reverse proxy or platform that sets a client IP header. Confirm in the host's documentation that:
+    1. It **overwrites** the header (or, for `x-forwarded-for`, appends to it) on every request.
+    2. The header holds a single IP, or `TRUSTED_PROXY_CIDRS` lists every proxy hop's address range.
+    3. Clients **cannot reach the app directly**, bypassing the proxy. Otherwise they can forge the header. The app cannot enforce this; use the host's firewall or private networking.
+  - After deploying, sign in once, then check that the `rateLimit` table keys start with real client IPs, not one proxy address.
 - Database-backed auth rate limiting is enabled (`storage: "database"`), throttling brute-force sign-in/sign-up (3/10 s) and verification/reset requests (3/60 s).
 - Post-login redirects are validated by `src/shared/security/redirect.ts` to prevent open-redirect attacks.
 

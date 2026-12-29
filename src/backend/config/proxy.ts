@@ -17,9 +17,9 @@ export type ProxyIpConfig = {
 // - Never invents trusted proxy IPs when none are configured.
 // - Throws immediately on malformed TRUSTED_IP_HEADER / TRUSTED_PROXY_CIDRS, or
 //   if production enables X-Forwarded-For without explicit TRUSTED_PROXY_CIDRS.
-// - When unconfigured in production, fails closed with `ipAddressHeaders: []` so
-//   Better Auth ignores forwarded headers and falls back to its shared per-path
-//   rate-limit bucket (`no-trusted-ip|<path>`).
+// - When unconfigured, returns `ipAddressHeaders: []` so forwarded headers are
+//   ignored. In production, startup validation rejects this and the auth route
+//   refuses requests with no client IP (see security/client-ip.ts).
 export function resolveProxyIpConfig(
   env: Record<string, string | undefined> = process.env
 ): ProxyIpConfig {
