@@ -7,6 +7,10 @@ import AmbientBackground from "@/frontend/components/AmbientBackground";
 import Logo from "@/frontend/components/Logo";
 import { authClient } from "@/frontend/auth/auth-client";
 import { safeNextPath } from "@/shared/security/redirect";
+import {
+  MAX_DISPLAY_NAME_LENGTH,
+  validateDisplayName,
+} from "@/shared/validation/user";
 
 function nextPath() {
   return safeNextPath(new URLSearchParams(window.location.search).get("next"));
@@ -50,10 +54,17 @@ export default function SignUpPage() {
     e.preventDefault();
     setError("");
     setNotice("");
+
+    const checkedName = validateDisplayName(name);
+    if (!checkedName.ok) {
+      setError(checkedName.error);
+      return;
+    }
+
     setLoading(true);
 
     const { error } = await authClient.signUp.email({
-      name,
+      name: checkedName.value,
       email,
       password,
       callbackURL: "/verify-email?verified=1",
@@ -184,6 +195,7 @@ export default function SignUpPage() {
               <input
                 type="text"
                 required
+                maxLength={MAX_DISPLAY_NAME_LENGTH}
                 autoComplete="name"
                 placeholder="Your full name"
                 value={name}

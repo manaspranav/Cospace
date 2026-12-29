@@ -38,12 +38,14 @@ type Message = {
   at: string;
   fileName: string | null;
   image: boolean;
+  isOwner?: boolean;
 };
 
 type ThreadSummary = {
   key: string;
   peer: string | null;
   name: string;
+  isOwner?: boolean;
   lastId: number;
   preview: string;
   lastSender: string;
@@ -807,8 +809,16 @@ export default function MessagesClient({
                         {initialsOf(activePerson.name)}
                       </span>
                       <div className="min-w-0">
-                        <h2 className="truncate text-sm font-bold text-[#292333] sm:text-[15px]">
-                          {activePerson.name}
+                        <h2 className="flex items-center gap-1.5 truncate text-sm font-bold text-[#292333] sm:text-[15px]">
+                          <span className="truncate">{activePerson.name}</span>
+                          {teamChats
+                            .find((t) => t.workspaceId === activeRoomId)
+                            ?.members.find((m) => m.userId === activePerson.peerId)
+                            ?.role === "owner" && (
+                            <span className="shrink-0 rounded-full bg-[#EEE7F6] px-1.5 py-0.5 text-[10px] font-semibold text-[#5A3C6E]">
+                              Owner
+                            </span>
+                          )}
                         </h2>
                         <p className="truncate text-xs text-[#756B80]">
                           Private chat · Shared in{" "}
@@ -932,8 +942,13 @@ export default function MessagesClient({
                         }`}
                       >
                         {!mine && tab === "team" && (
-                          <span className="mb-0.5 px-1 text-[11px] font-semibold text-[#756B80]">
-                            {m.name}
+                          <span className="mb-0.5 flex items-center gap-1.5 px-1 text-[11px] font-semibold text-[#756B80]">
+                            <span>{m.name}</span>
+                            {m.isOwner && (
+                              <span className="rounded-full bg-[#EEE7F6] px-1.5 py-0.5 text-[9px] font-semibold text-[#5A3C6E]">
+                                Owner
+                              </span>
+                            )}
                           </span>
                         )}
                         <div

@@ -7,13 +7,13 @@ export async function recordPresenceAndListOnline(roomId: string, userId: string
     [roomId, userId]
   );
   const { rows } = await pool.query(
-    `SELECT u.id AS "userId", u.name,
+    `SELECT u.id AS "userId", u.name, m.role,
             CASE WHEN m.reacted_at > now() - interval '8 seconds' THEN m.reaction END AS reaction,
             m.reacted_at AS "reactedAt"
      FROM workspace_member m
      JOIN "user" u ON u.id = m.user_id
      WHERE m.workspace_id = $1 AND m.last_seen_at > now() - interval '15 seconds'
-     ORDER BY u.name`,
+     ORDER BY (m.role = 'owner') DESC, u.name`,
     [roomId]
   );
   return rows;

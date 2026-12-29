@@ -16,8 +16,11 @@ export async function loadChat(roomId: string, userId: string, conversation = GE
   const { rows: messages } = await pool.query(
     `SELECT * FROM (
        SELECT c.id::int AS id, c.sender_id AS "senderId", COALESCE(u.name, 'Former member') AS name, c.body,
-              c.created_at AS at, c.file_name AS "fileName", c.file_image AS image
-       FROM chat_message c LEFT JOIN "user" u ON u.id = c.sender_id
+              c.created_at AS at, c.file_name AS "fileName", c.file_image AS image,
+              COALESCE(w.owner_id = c.sender_id, false) AS "isOwner"
+       FROM chat_message c
+       JOIN workspace w ON w.id = c.workspace_id
+       LEFT JOIN "user" u ON u.id = c.sender_id
        WHERE c.workspace_id = $1 AND c.conversation = $2 ORDER BY c.id DESC LIMIT 100
      ) latest ORDER BY id`,
     [roomId, conversation]
@@ -28,13 +31,19 @@ export async function loadChat(roomId: string, userId: string, conversation = GE
 // The team chat, then one direct chat per other member.
 export async function listChats(roomId: string, userId: string) {
   const { rows: people } = await pool.query(
-    `SELECT u.id, u.name FROM workspace_member m JOIN "user" u ON u.id = m.user_id
-     WHERE m.workspace_id = $1 AND m.user_id <> $2 ORDER BY u.name`,
+    `SELECT u.id, u.name, (m.role = 'owner') AS "isOwner"
+     FROM workspace_member m JOIN "user" u ON u.id = m.user_id
+     WHERE m.workspace_id = $1 AND m.user_id <> $2 ORDER BY (m.role = 'owner') DESC, u.name`,
     [roomId, userId]
   );
   const chats = [
-    { key: GENERAL, peer: null as string | null, name: "Team chat" },
-    ...people.map((p) => ({ key: directKey(userId, p.id), peer: p.id as string | null, name: p.name as string })),
+    { key: GENERAL, peer: null as string | null, name: "Team chat", isOwner: false },
+    ...people.map((p) => ({
+      key: directKey(userId, p.id),
+      peer: p.id as string | null,
+      name: p.name as string,
+      isOwner: Boolean(p.isOwner),
+    })),
   ];
   const { rows } = await pool.query(
     `SELECT c.conversation AS key, max(c.id)::int AS "lastId",

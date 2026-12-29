@@ -3,7 +3,7 @@ import type { BoardElement } from "@/shared/validation/board";
 
 const KIND = { rect: "shape", path: "line", text: "text", image: "image", chart: "chart" };
 
-// Objects saved together share a name and time, so they make one entry.
+// Objects saved together by the same user share an identity and time.
 export default function HistoryPanel({
   elements,
   editors,
@@ -13,12 +13,22 @@ export default function HistoryPanel({
   editors: Editors;
   onPick: (ids: string[]) => void;
 }) {
-  const entries = new Map<string, { name: string; at: string; items: BoardElement[] }>();
+  const entries = new Map<
+    string,
+    { key: string; name: string; userId?: string; isOwner?: boolean; at: string; items: BoardElement[] }
+  >();
+  const identitiesByName = new Map<string, Set<string>>();
+
   for (const item of elements) {
     const by = editors[item.id];
     if (!by) continue;
-    const key = `${by.at} ${by.name}`;
-    const entry = entries.get(key) ?? { ...by, items: [] };
+    const identity = by.userId ?? by.name;
+    const namesSet = identitiesByName.get(by.name) ?? new Set<string>();
+    namesSet.add(identity);
+    identitiesByName.set(by.name, namesSet);
+
+    const key = `${by.at} ${identity}`;
+    const entry = entries.get(key) ?? { key, ...by, items: [] };
     entry.items.push(item);
     entries.set(key, entry);
   }
@@ -36,27 +46,40 @@ export default function HistoryPanel({
         </p>
       </div>
       <ul className="flex-1 space-y-1 overflow-y-auto p-2">
-        {list.map((entry) => (
-          <li key={`${entry.at} ${entry.name}`}>
-            <button
-              type="button"
-              onClick={() => onPick(entry.items.map((item) => item.id))}
-              className="flex w-full flex-col rounded-xl px-3 py-2 text-left transition-colors hover:bg-[#EEE7F6]"
-            >
-              <span className="text-sm font-semibold text-[#292333]">
-                {entry.name}
-              </span>
-              <span className="text-xs text-[#5A3C6E]">
-                {entry.items.length === 1
-                  ? `Edited a ${KIND[entry.items[0].type]}`
-                  : `Edited ${entry.items.length} objects`}
-              </span>
-              <span className="mt-0.5 text-[11px] text-[#756B80]">
-                {new Date(entry.at).toLocaleString()}
-              </span>
-            </button>
-          </li>
-        ))}
+        {list.map((entry) => {
+          const isDuplicateName = (identitiesByName.get(entry.name)?.size ?? 0) > 1;
+          return (
+            <li key={entry.key}>
+              <button
+                type="button"
+                onClick={() => onPick(entry.items.map((item) => item.id))}
+                className="flex w-full flex-col rounded-xl px-3 py-2 text-left transition-colors hover:bg-[#EEE7F6]"
+              >
+                <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#292333]">
+                  <span className="truncate">{entry.name}</span>
+                  {entry.isOwner && (
+                    <span className="rounded-full bg-[#EEE7F6] px-1.5 py-0.5 text-[10px] font-semibold text-[#5A3C6E]">
+                      Owner
+                    </span>
+                  )}
+                  {isDuplicateName && entry.userId && (
+                    <span className="rounded bg-[#F5F0FA] px-1 py-0.5 font-mono text-[10px] font-medium text-[#756B80]">
+                      #{entry.userId.slice(-6)}
+                    </span>
+                  )}
+                </span>
+                <span className="text-xs text-[#5A3C6E]">
+                  {entry.items.length === 1
+                    ? `Edited a ${KIND[entry.items[0].type]}`
+                    : `Edited ${entry.items.length} objects`}
+                </span>
+                <span className="mt-0.5 text-[11px] text-[#756B80]">
+                  {new Date(entry.at).toLocaleString()}
+                </span>
+              </button>
+            </li>
+          );
+        })}
         {list.length === 0 && (
           <li className="p-3 text-sm text-[#756B80]">
             No edits recorded yet. Change something and it will appear here.

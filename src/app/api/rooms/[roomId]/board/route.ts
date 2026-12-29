@@ -89,7 +89,13 @@ export async function PUT(request: Request, context: Context) {
     const parsed = saveBoardSchema.safeParse(data);
     if (!parsed.success) return fail(400, "Invalid drawing data.");
 
-    const version = await saveBoard(roomId, parsed.data.elements, parsed.data.version, session?.user.name);
+    const version = await saveBoard(
+      roomId,
+      parsed.data.elements,
+      parsed.data.version,
+      session?.user.name,
+      session?.user.id
+    );
     if (version === null) {
       return fail(409, "Someone else changed the board. Reload to see it.");
     }
