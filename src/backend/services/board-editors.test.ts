@@ -14,4 +14,14 @@ describe("stampEditors", () => {
       new: ben,
     });
   });
+
+  it("attaches stable userId so identical display names remain distinct", () => {
+    const a = { id: "a", x: 1 };
+    const b = { id: "b", x: 2 };
+    const res1 = stampEditors([], [a], {}, "Alex", "t1", "user-1");
+    const res2 = stampEditors([a], [a, b], res1, "Alex", "t2", "user-2");
+    expect(res2.a).toEqual({ userId: "user-1", name: "Alex", at: "t1" });
+    expect(res2.b).toEqual({ userId: "user-2", name: "Alex", at: "t2" });
+    expect(res2.a.userId).not.toBe(res2.b.userId);
+  });
 });

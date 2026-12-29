@@ -8,6 +8,51 @@ export type Board = {
   editors?: Editors; // missing means nothing has a name yet
 };
 
+// Resolves live display names and owner identity for editor entries that carry
+// a stable userId, while preserving legacy name-only entries untouched.
+async function resolveEditors(workspaceId: string, rawEditors: Editors): Promise<Editors> {
+  const entries = Object.entries(rawEditors);
+  if (entries.length === 0) return {};
+
+  const userIds = [
+    ...new Set(
+      entries
+        .map(([, entry]) => entry.userId)
+        .filter((id): id is string => typeof id === "string" && id.length > 0)
+    ),
+  ];
+
+  if (userIds.length === 0) return rawEditors;
+
+  const [wsRes, usersRes] = await Promise.all([
+    pool.query<{ owner_id: string }>("SELECT owner_id FROM workspace WHERE id = $1", [
+      workspaceId,
+    ]),
+    pool.query<{ id: string; name: string }>(
+      `SELECT id, name FROM "user" WHERE id = ANY($1::text[])`,
+      [userIds]
+    ),
+  ]);
+
+  const ownerId = wsRes.rows[0]?.owner_id;
+  const namesById = new Map(usersRes.rows.map((u) => [u.id, u.name]));
+
+  return Object.fromEntries(
+    entries.map(([elementId, entry]) => {
+      if (!entry.userId) return [elementId, entry];
+      return [
+        elementId,
+        {
+          userId: entry.userId,
+          name: namesById.get(entry.userId) ?? entry.name,
+          at: entry.at,
+          ...(ownerId ? { isOwner: entry.userId === ownerId } : {}),
+        },
+      ];
+    })
+  );
+}
+
 // A room's drawing. Version 0 means nothing has been saved yet.
 // The caller must already have checked membership.
 export async function loadBoard(workspaceId: string): Promise<Board> {
@@ -17,10 +62,14 @@ export async function loadBoard(workspaceId: string): Promise<Board> {
   );
   if (!rows[0]) return { elements: [], version: 0 };
   const { background, editors, ...board } = rows[0];
+  const resolvedEditors =
+    editors && Object.keys(editors).length > 0
+      ? await resolveEditors(workspaceId, editors as Editors)
+      : {};
   return {
     ...board,
     ...(background && { background }),
-    ...(Object.keys(editors).length > 0 && { editors }),
+    ...(Object.keys(resolvedEditors).length > 0 && { editors: resolvedEditors }),
   };
 }
 
@@ -42,7 +91,8 @@ export async function saveBoard(
   workspaceId: string,
   elements: unknown[],
   baseVersion: number,
-  editorName?: string
+  editorName?: string,
+  editorUserId?: string
 ): Promise<number | null> {
   // Sent as text: pg would otherwise turn a JavaScript array into a SQL array.
   const json = JSON.stringify(elements);
@@ -51,15 +101,22 @@ export async function saveBoard(
   // The version check below ensures the board has not changed since this read.
   const before = await loadBoard(workspaceId);
   if (baseVersion !== 0 && before.version !== baseVersion) return null;
+  const rawStoredEditors: Editors = {};
+  for (const [id, entry] of Object.entries(before.editors ?? {})) {
+    rawStoredEditors[id] = entry.userId
+      ? { userId: entry.userId, name: entry.name, at: entry.at }
+      : { name: entry.name, at: entry.at };
+  }
   const editors = editorName
     ? stampEditors(
         before.elements as { id: string }[],
         elements as { id: string }[],
-        before.editors ?? {},
+        rawStoredEditors,
         editorName,
-        new Date().toISOString()
+        new Date().toISOString(),
+        editorUserId
       )
-    : (before.editors ?? {});
+    : rawStoredEditors;
   const names = JSON.stringify(editors);
 
   const { rows } =

@@ -19,11 +19,13 @@ type Message = {
   at: string;
   fileName: string | null;
   image: boolean;
+  isOwner?: boolean;
 };
 type Summary = {
   key: string;
   peer: string | null;
   name: string;
+  isOwner?: boolean;
   lastId: number;
   preview: string;
   lastSender: string;
@@ -222,12 +224,19 @@ export default function Chat({
               </button>
             )}
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-sm font-semibold text-[#292333]">
-                {view === "chat"
-                  ? peer === null
-                    ? (roomName ?? "Team chat")
-                    : (current?.name ?? "Chat")
-                  : (roomName ? `${roomName} · Messages` : "Messages")}
+              <h2 className="flex items-center gap-1.5 truncate text-sm font-semibold text-[#292333]">
+                <span className="truncate">
+                  {view === "chat"
+                    ? peer === null
+                      ? (roomName ?? "Team chat")
+                      : (current?.name ?? "Chat")
+                    : (roomName ? `${roomName} · Messages` : "Messages")}
+                </span>
+                {view === "chat" && peer !== null && current?.isOwner && (
+                  <span className="shrink-0 rounded-full bg-[#EEE7F6] px-1.5 py-0.5 text-[10px] font-semibold text-[#5A3C6E]">
+                    Owner
+                  </span>
+                )}
               </h2>
               {view === "chat" && (
                 <p className="text-[11px] text-[#756B80]">
@@ -267,8 +276,15 @@ export default function Chat({
                   {avatar(c.name, c.peer === null)}
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-semibold text-[#292333]">
-                        {c.name}
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-sm font-semibold text-[#292333]">
+                          {c.name}
+                        </span>
+                        {c.isOwner && (
+                          <span className="shrink-0 rounded-full bg-[#EEE7F6] px-1.5 py-0.5 text-[10px] font-semibold text-[#5A3C6E]">
+                            Owner
+                          </span>
+                        )}
                       </span>
                       <span className="shrink-0 text-[11px] text-[#756B80]">
                         {c.at && time(c.at)}
@@ -320,8 +336,13 @@ export default function Chat({
                         }`}
                       >
                         {!mine && peer === null && (
-                          <p className="mb-0.5 px-1 text-[11px] font-semibold text-[#756B80]">
-                            {m.name}
+                          <p className="mb-0.5 flex items-center gap-1.5 px-1 text-[11px] font-semibold text-[#756B80]">
+                            <span>{m.name}</span>
+                            {m.isOwner && (
+                              <span className="rounded-full bg-[#EEE7F6] px-1.5 py-0.5 text-[9px] font-semibold text-[#5A3C6E]">
+                                Owner
+                              </span>
+                            )}
                           </p>
                         )}
                         <div

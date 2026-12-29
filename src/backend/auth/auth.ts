@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import {
   getAppUrl,
   getGoogleOAuthConfig,
@@ -11,6 +12,7 @@ import {
   sendPasswordResetEmailMessage,
   sendVerificationEmailMessage,
 } from "@/backend/services/email";
+import { validateDisplayName } from "@/shared/validation/user";
 
 // Builds a configured Better Auth instance. Exported as a factory so security
 // integration tests can verify exact production proxy and auth behavior.
@@ -86,6 +88,31 @@ export function createAuth(
     rateLimit: {
       enabled: true,
       storage: "database",
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            const result = validateDisplayName(user.name);
+            if (!result.ok) {
+              throw new APIError("BAD_REQUEST", { message: result.error });
+            }
+            return { data: { ...user, name: result.value } };
+          },
+        },
+        update: {
+          before: async (user) => {
+            if ("name" in user && user.name !== undefined) {
+              const result = validateDisplayName(user.name);
+              if (!result.ok) {
+                throw new APIError("BAD_REQUEST", { message: result.error });
+              }
+              return { data: { ...user, name: result.value } };
+            }
+            return { data: user };
+          },
+        },
+      },
     },
   });
 }

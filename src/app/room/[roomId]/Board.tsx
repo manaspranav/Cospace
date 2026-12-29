@@ -873,7 +873,11 @@ export default function Board({
           return (
             <g key={item.id}>
               {/* Shown by the browser when the pointer rests on the object. */}
-              {by && <title suppressHydrationWarning>{`Last edited by ${by.name}, ${new Date(by.at).toLocaleString()}`}</title>}
+              {by && (
+                <title suppressHydrationWarning>
+                  {`Last edited by ${by.name}${by.isOwner ? " (Owner)" : ""}, ${new Date(by.at).toLocaleString()}`}
+                </title>
+              )}
               <Shape roomId={roomId} element={item.id === typed?.id && (item.type === "rect" || item.type === "text") ? { ...item, text: "" } : item} />
             </g>
           );
@@ -924,7 +928,17 @@ export default function Board({
           const by = editors[item.id];
           if (!by || !showHistory) return null;
           const tag = boundsOf(item);
-          return <EditorTag key={item.id} name={by.name} x={tag.x + tag.w} y={tag.y} unit={unit} />;
+          return (
+            <EditorTag
+              key={item.id}
+              name={by.name}
+              userId={by.userId}
+              isOwner={by.isOwner}
+              x={tag.x + tag.w}
+              y={tag.y}
+              unit={unit}
+            />
+          );
         })}
       </svg>
 

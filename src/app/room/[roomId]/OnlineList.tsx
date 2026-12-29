@@ -7,7 +7,7 @@ import EmojiPicker from "./EmojiPicker";
 import { findEmoji, QUICK } from "@/shared/domain/reactions";
 import { pingPresence, sendReaction } from "@/frontend/services/meeting";
 
-type Person = { userId: string; name: string; reaction: string | null; reactedAt: string | null };
+type Person = { userId: string; name: string; role?: string; reaction: string | null; reactedAt: string | null };
 type Toast = { key: string; name: string; emoji: string };
 
 function Emoji({ emoji, size }: { emoji: string; size: number }) {
@@ -109,7 +109,14 @@ export default function OnlineList({ roomId }: { roomId: string }) {
                 className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#6D4B83]"
               />
             </span>
-            <span className="min-w-0 flex-1 truncate">{person.name}</span>
+            <span className="flex min-w-0 flex-1 items-center gap-1.5">
+              <span className="truncate">{person.name}</span>
+              {person.role === "owner" && (
+                <span className="shrink-0 rounded-full bg-[#EEE7F6] px-2 py-0.5 text-[10px] font-semibold text-[#5A3C6E]">
+                  Owner
+                </span>
+              )}
+            </span>
             {person.reaction && <Emoji emoji={person.reaction} size={22} />}
           </li>
         ))}

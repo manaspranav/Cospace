@@ -5,6 +5,43 @@ import { generateInviteToken, hashInviteToken } from "@/backend/security/invite-
 export const INVITE_LIFETIME_DAYS = 7;
 export const INVITE_MAX_USES = 10;
 
+export type InvitationStatus = "active" | "expired" | "exhausted" | "revoked";
+
+export type InvitationSummary = {
+  id: string;
+  createdAt: Date;
+  expiresAt: Date;
+  useCount: number;
+  maxUses: number;
+  revokedAt: Date | null;
+  status: InvitationStatus;
+};
+
+// Lists invitation metadata for a workspace (never exposes token hashes or raw tokens).
+// The caller must already have checked ownership.
+export async function listInvitations(workspaceId: string): Promise<InvitationSummary[]> {
+  const { rows } = await pool.query<InvitationSummary>(
+    `SELECT
+       id,
+       created_at AS "createdAt",
+       expires_at AS "expiresAt",
+       use_count AS "useCount",
+       max_uses AS "maxUses",
+       revoked_at AS "revokedAt",
+       CASE
+         WHEN revoked_at IS NOT NULL THEN 'revoked'
+         WHEN expires_at <= now() THEN 'expired'
+         WHEN use_count >= max_uses THEN 'exhausted'
+         ELSE 'active'
+       END AS status
+     FROM invitation
+     WHERE workspace_id = $1
+     ORDER BY created_at DESC`,
+    [workspaceId]
+  );
+  return rows;
+}
+
 // The user's role in an active workspace, or null if they are not a member
 // or the workspace is archived.
 export async function getWorkspaceRole(
