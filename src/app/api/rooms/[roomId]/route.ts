@@ -146,14 +146,12 @@ export async function DELETE(
       code?: string;
       constraint?: string;
       table?: string;
-      detail?: string;
       message?: string;
     };
     console.error("[rooms] delete failed for room", roomId, {
       code: pgError?.code,
       table: pgError?.table,
       constraint: pgError?.constraint,
-      detail: pgError?.detail,
       message: pgError?.message ?? String(error),
     });
 

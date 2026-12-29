@@ -4,7 +4,7 @@ CoSpace uses **PostgreSQL** accessed through a single `pg.Pool` instance exporte
 
 ## Connection Management & Security (Audit L9)
 
-- `src/backend/db/pool.ts` builds pool options via `buildPoolConfig(env)` and caches the pool on `globalThis` in non-production environments to avoid exhausting connections during hot reloads.
+- `src/backend/db/pool.ts` builds pool options via `buildPoolConfig(env)` (defined in `pool-config.mjs`, which the CLI scripts share) and caches the pool on `globalThis` in non-production environments to avoid exhausting connections during hot reloads.
 - **TLS with certificate verification:** In `NODE_ENV=production`, `ssl: { rejectUnauthorized: true }` is enabled by default (supporting an optional custom CA bundle via `DATABASE_CA_CERT`). Production rejects `DATABASE_SSL_MODE=disable` and weak `ssl`/`sslmode` values in `DATABASE_URL`, and URL TLS parameters cannot override certificate verification. `disable` works only outside production.
 - **Pool limits & timeouts:**
   - `max`: **20** in production / **10** in dev & test (`DATABASE_POOL_MAX`).
@@ -70,6 +70,16 @@ ALTER DEFAULT PRIVILEGES FOR ROLE cospace_migrator IN SCHEMA public
 2. Update `DATABASE_URL` in your secret manager and perform a rolling restart of all app instances.
 3. Verify zero connections remain on the old role in `pg_stat_activity`.
 4. Revoke login / drop the retired role password.
+
+## Database Scripts
+
+Run locally with `node --env-file=.env.local scripts/<name>.mjs`. All scripts connect through `scripts/lib/db.mjs`:
+
+- A database that is not on this machine (not `localhost`/`127.0.0.1`/a local socket) gets the production TLS rules, even without `NODE_ENV=production`. Set `NODE_ENV=production` to force them for a tunnel on `localhost`.
+- Migrations and cleanup have no statement timeout; the other scripts use the pool's.
+- Errors show the code and message only, not row values.
+
+**Output is free of names and email addresses.** `list-users.mjs` shows user IDs, verification status and creation time; `list-workspaces.mjs` shows workspace IDs, visibility, status and member counts. IDs still identify records, so do not post the output publicly.
 
 ## Schema & Migrations
 

@@ -1,3 +1,4 @@
+import "@/backend/security/server-only";
 import { createHash, randomBytes } from "node:crypto";
 
 // SHA-256 is enough here: the token is 32 random bytes, so it cannot be guessed.

@@ -1,6 +1,6 @@
 import "@/backend/security/server-only";
 import { resolveProxyIpConfig } from "@/backend/config/proxy";
-import { findInsecureDatabaseTls } from "@/backend/db/tls";
+import { findInsecureDatabaseTls, isLocalDatabase, isLocalHostname, isLoopbackHost } from "@/backend/db/pool-config.mjs";
 
 // Server-only environment configuration helpers.
 // Read dynamically via functions so tests and deployments can override values at runtime.
@@ -89,17 +89,6 @@ function isPlaceholder(value: string): boolean {
   );
 }
 
-function isLocalHostname(hostname: string): boolean {
-  const host = hostname.toLowerCase();
-  return (
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    host === "::1" ||
-    host === "[::1]" ||
-    host.endsWith(".localhost")
-  );
-}
-
 const POSITIVE_INT_PATTERN = /^[1-9][0-9]*$/;
 const POSITIVE_INT_VARS = [
   "MAX_WORKSPACE_CHAT_FILE_BYTES",
@@ -153,8 +142,28 @@ export function validateProductionEnv(env: EnvMap = process.env): void {
       const parsed = new URL(dbUrl);
       if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
         errors.push("DATABASE_URL must use postgres:// or postgresql://.");
-      } else if (isLocalHostname(parsed.hostname)) {
-        errors.push("DATABASE_URL must not point to localhost in production.");
+      } else if (
+        /\s/.test(dbUrl) ||
+        // `pg` re-encodes the whole string when it matches this, and then reads
+        // it differently from `new URL`. It sees the untrimmed value.
+        / |%[^a-f0-9]|%[a-f0-9][^a-f0-9]/i.test(env.DATABASE_URL ?? "") ||
+        !/^postgres(ql)?:\/\//i.test(dbUrl)
+      ) {
+        errors.push("DATABASE_URL must be a valid PostgreSQL connection URL.");
+      } else {
+        const hosts = parsed.searchParams.getAll("host");
+        // Throws on bad percent-encoding, which the catch below reports.
+        const authority = decodeURIComponent(parsed.hostname);
+        if (hosts.length > 1 || [authority, ...hosts].some((host) => host.includes(","))) {
+          errors.push("DATABASE_URL must name a single database host in production.");
+        } else {
+          // `pg` uses a `host` parameter in place of the URL's host, so check only that one.
+          const effective = hosts[0] ? `postgresql:///?host=${encodeURIComponent(hosts[0])}` : dbUrl;
+          const host = hosts[0] || authority || env.PGHOST || "localhost";
+          if (isLocalDatabase(effective, env) || isLoopbackHost(host)) {
+            errors.push("DATABASE_URL must not point to localhost in production.");
+          }
+        }
       }
     } catch {
       errors.push("DATABASE_URL must be a valid PostgreSQL connection URL.");

@@ -8,17 +8,10 @@
 import { unlink } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
+import { describeError, run, scriptDbConfig } from "./lib/db.mjs";
 
 const dryRun = process.argv.includes("--dry-run");
 const useTestDb = process.argv.includes("--test");
-const connectionString = useTestDb
-  ? process.env.DATABASE_URL_TEST
-  : process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error(useTestDb ? "DATABASE_URL_TEST is not set." : "DATABASE_URL is not set.");
-}
-
 function positiveIntEnv(name, fallback) {
   const raw = process.env[name];
   if (!raw) return fallback;
@@ -40,129 +33,133 @@ function resolveImagePath(roomId, imageId) {
   return target.startsWith(`${roomDir}${path.sep}`) ? target : null;
 }
 
-const pool = new pg.Pool({ connectionString });
+await run(async () => {
+  const pool = new pg.Pool(scriptDbConfig({ useTestDb, longRunning: true }));
+  // Without this, a dropped idle connection prints the whole client object.
+  pool.on("error", (error) => console.error("[cleanup] idle connection failed", describeError(error)));
 
-try {
-  // 1. Prune expired board_deletion recovery rows.
-  if (dryRun) {
-    const { rows } = await pool.query(
-      `SELECT count(*)::int AS count
-       FROM board_deletion
-       WHERE deleted_at < now() - make_interval(days => $1)`,
-      [retentionDays]
+  try {
+    // 1. Prune expired board_deletion recovery rows.
+    if (dryRun) {
+      const { rows } = await pool.query(
+        `SELECT count(*)::int AS count
+         FROM board_deletion
+         WHERE deleted_at < now() - make_interval(days => $1)`,
+        [retentionDays]
+      );
+      console.log(`[dry-run] board_deletion rows older than ${retentionDays}d: ${rows[0].count}`);
+    } else {
+      const { rowCount } = await pool.query(
+        `DELETE FROM board_deletion
+         WHERE deleted_at < now() - make_interval(days => $1)`,
+        [retentionDays]
+      );
+      console.log(`Pruned ${rowCount ?? 0} board_deletion row(s) older than ${retentionDays}d.`);
+    }
+
+    // 2. Find & remove unreferenced tracked board_image rows older than graceHours.
+    const { rows: orphans } = await pool.query(
+      `SELECT bi.workspace_id AS "workspaceId", bi.image_id AS "imageId"
+       FROM board_image bi
+       WHERE bi.created_at < now() - make_interval(hours => $1)
+         AND NOT EXISTS (
+           SELECT 1
+           FROM board b,
+                jsonb_array_elements(b.elements) AS el
+           WHERE b.workspace_id = bi.workspace_id
+             AND el->>'type' = 'image'
+             AND el->>'imageId' = bi.image_id
+         )
+         AND NOT EXISTS (
+           SELECT 1
+           FROM board_deletion bd
+           WHERE bd.workspace_id = bi.workspace_id
+             AND bd.element->>'type' = 'image'
+             AND bd.element->>'imageId' = bi.image_id
+         )
+       ORDER BY bi.created_at ASC
+       LIMIT 500`,
+      [graceHours]
     );
-    console.log(`[dry-run] board_deletion rows older than ${retentionDays}d: ${rows[0].count}`);
-  } else {
-    const { rowCount } = await pool.query(
-      `DELETE FROM board_deletion
-       WHERE deleted_at < now() - make_interval(days => $1)`,
-      [retentionDays]
-    );
-    console.log(`Pruned ${rowCount ?? 0} board_deletion row(s) older than ${retentionDays}d.`);
-  }
 
-  // 2. Find & remove unreferenced tracked board_image rows older than graceHours.
-  const { rows: orphans } = await pool.query(
-    `SELECT bi.workspace_id AS "workspaceId", bi.image_id AS "imageId"
-     FROM board_image bi
-     WHERE bi.created_at < now() - make_interval(hours => $1)
-       AND NOT EXISTS (
-         SELECT 1
-         FROM board b,
-              jsonb_array_elements(b.elements) AS el
-         WHERE b.workspace_id = bi.workspace_id
-           AND el->>'type' = 'image'
-           AND el->>'imageId' = bi.image_id
-       )
-       AND NOT EXISTS (
-         SELECT 1
-         FROM board_deletion bd
-         WHERE bd.workspace_id = bi.workspace_id
-           AND bd.element->>'type' = 'image'
-           AND bd.element->>'imageId' = bi.image_id
-       )
-     ORDER BY bi.created_at ASC
-     LIMIT 500`,
-    [graceHours]
-  );
+    if (dryRun) {
+      console.log(`[dry-run] orphan board_image rows older than ${graceHours}h: ${orphans.length}`);
+    } else {
+      let removed = 0;
+      let failed = 0;
 
-  if (dryRun) {
-    console.log(`[dry-run] orphan board_image rows older than ${graceHours}h: ${orphans.length}`);
-  } else {
-    let removed = 0;
-    let failed = 0;
-
-    for (const orphan of orphans) {
-      const client = await pool.connect();
-      let deletedRow = false;
-      try {
-        await client.query("BEGIN");
-        const lock = await client.query(
-          "SELECT 1 FROM workspace WHERE id = $1 FOR UPDATE",
-          [orphan.workspaceId]
-        );
-        if (lock.rowCount === 0) {
-          await client.query("ROLLBACK");
-          continue;
-        }
-        const del = await client.query(
-          `DELETE FROM board_image bi
-           WHERE bi.workspace_id = $1
-             AND bi.image_id = $2
-             AND bi.created_at < now() - make_interval(hours => $3)
-             AND NOT EXISTS (
-               SELECT 1
-               FROM board b,
-                    jsonb_array_elements(b.elements) AS el
-               WHERE b.workspace_id = bi.workspace_id
-                 AND el->>'type' = 'image'
-                 AND el->>'imageId' = bi.image_id
-             )
-             AND NOT EXISTS (
-               SELECT 1
-               FROM board_deletion bd
-               WHERE bd.workspace_id = bi.workspace_id
-                 AND bd.element->>'type' = 'image'
-                 AND bd.element->>'imageId' = bi.image_id
-             )`,
-          [orphan.workspaceId, orphan.imageId, graceHours]
-        );
-        if (del.rowCount === 1) {
-          await client.query("COMMIT");
-          deletedRow = true;
-        } else {
-          await client.query("ROLLBACK");
-        }
-      } catch (err) {
-        await client.query("ROLLBACK").catch(() => {});
-        failed++;
-        console.error("[cleanup] db delete failed", orphan, err);
-      } finally {
-        client.release();
-      }
-
-      if (deletedRow) {
-        const filePath = resolveImagePath(orphan.workspaceId, orphan.imageId);
-        if (!filePath) {
-          failed++;
-          console.error("[cleanup] invalid image path", orphan);
-          continue;
-        }
+      for (const orphan of orphans) {
+        const client = await pool.connect();
+        let deletedRow = false;
         try {
-          await unlink(filePath);
-          removed++;
+          await client.query("BEGIN");
+          const lock = await client.query(
+            "SELECT 1 FROM workspace WHERE id = $1 FOR UPDATE",
+            [orphan.workspaceId]
+          );
+          if (lock.rowCount === 0) {
+            await client.query("ROLLBACK");
+            continue;
+          }
+          const del = await client.query(
+            `DELETE FROM board_image bi
+             WHERE bi.workspace_id = $1
+               AND bi.image_id = $2
+               AND bi.created_at < now() - make_interval(hours => $3)
+               AND NOT EXISTS (
+                 SELECT 1
+                 FROM board b,
+                      jsonb_array_elements(b.elements) AS el
+                 WHERE b.workspace_id = bi.workspace_id
+                   AND el->>'type' = 'image'
+                   AND el->>'imageId' = bi.image_id
+               )
+               AND NOT EXISTS (
+                 SELECT 1
+                 FROM board_deletion bd
+                 WHERE bd.workspace_id = bi.workspace_id
+                   AND bd.element->>'type' = 'image'
+                   AND bd.element->>'imageId' = bi.image_id
+               )`,
+            [orphan.workspaceId, orphan.imageId, graceHours]
+          );
+          if (del.rowCount === 1) {
+            await client.query("COMMIT");
+            deletedRow = true;
+          } else {
+            await client.query("ROLLBACK");
+          }
         } catch (err) {
-          if (err.code === "ENOENT") removed++;
-          else {
+          await client.query("ROLLBACK").catch(() => {});
+          failed++;
+          console.error("[cleanup] db delete failed", orphan, describeError(err));
+        } finally {
+          client.release();
+        }
+
+        if (deletedRow) {
+          const filePath = resolveImagePath(orphan.workspaceId, orphan.imageId);
+          if (!filePath) {
             failed++;
-            console.error("[cleanup] file unlink failed", orphan, err);
+            console.error("[cleanup] invalid image path", orphan);
+            continue;
+          }
+          try {
+            await unlink(filePath);
+            removed++;
+          } catch (err) {
+            if (err.code === "ENOENT") removed++;
+            else {
+              failed++;
+              console.error("[cleanup] file unlink failed", orphan, describeError(err));
+            }
           }
         }
       }
+      console.log(`Orphan images: checked=${orphans.length}, removed=${removed}, failed=${failed}.`);
+      if (failed > 0) process.exitCode = 1;
     }
-    console.log(`Orphan images: checked=${orphans.length}, removed=${removed}, failed=${failed}.`);
-    if (failed > 0) process.exitCode = 1;
+  } finally {
+    await pool.end();
   }
-} finally {
-  await pool.end();
-}
+});

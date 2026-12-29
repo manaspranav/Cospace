@@ -1,3 +1,4 @@
+import "@/backend/security/server-only";
 import { isDeepStrictEqual } from "node:util";
 import type { EditorEntry, Editors } from "@/shared/domain/board-types";
 

@@ -1,0 +1,40 @@
+name: Dependency Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # New advisories appear without any code change, so also check weekly.
+  schedule:
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: npm audit (high and critical)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      # Fails if package-lock.json does not match package.json. No package
+      # scripts run, and the audit is left to the next step.
+      - name: Install dependencies from the lockfile
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # --include keeps every dependency group in scope even if the
+      # environment or an .npmrc asks npm to omit one.
+      - name: Audit production and development dependencies
+        run: npm audit --audit-level=high --include=prod --include=dev --include=optional --include=peer

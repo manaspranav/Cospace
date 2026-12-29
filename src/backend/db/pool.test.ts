@@ -4,6 +4,7 @@ import path from "node:path";
 import { Client } from "pg";
 import { describe, expect, it } from "vitest";
 import { buildPoolConfig } from "./pool";
+import { isLocalDatabase, isLocalHostname } from "./pool-config.mjs";
 
 describe("buildPoolConfig (L9)", () => {
   it("enforces TLS with rejectUnauthorized: true and timeouts in production", () => {
@@ -142,5 +143,69 @@ describe("production database TLS cannot be weakened", () => {
 
   it("does not fail a build that has no DATABASE_URL", () => {
     expect(() => buildPoolConfig({ NODE_ENV: "production" })).not.toThrow();
+  });
+});
+
+describe("isLocalDatabase", () => {
+  it.each([
+    "postgres://u:p@localhost:5432/db",
+    "postgresql://u:p@127.0.0.1/db",
+    "postgresql://u:p@[::1]:5432/db",
+    "postgresql:///db?host=::1",
+    "postgresql:///db?host=localhost",
+    "postgresql:///db?host=/var/run/postgresql",
+    "postgresql://%2Fvar%2Frun%2Fpostgresql/db",
+    "socket:/var/run/postgresql?db=cospace",
+  ])("treats %s as local", (url) => {
+    expect(isLocalDatabase(url, {})).toBe(true);
+    // `pg` must agree that the host is this machine.
+    const { host } = new Client({ connectionString: url });
+    expect(host.startsWith("/") || isLocalHostname(host)).toBe(true);
+  });
+
+  it.each([
+    "postgresql://u:p@db.example/db",
+    "postgresql://u:p@localhost/db?host=db.example",
+    "postgresql://u:p@db.example/db?host=localhost",
+    "postgresql://u:p@localhost/db?host=localhost&host=db.example",
+    "postgresql://u:p@localhost/db?host=db.example&host=localhost",
+    "postgresql://u:p@localhost/db?host=localhost&host=localhost",
+    "postgresql://u:p@localhost/db?host=db.example&host=",
+    "postgresql://u:p@localhost/db?host=localhost&%68ost=db.example",
+    "postgresql:///db?host=localhost,db.example",
+    "postgresql://u:p@[2001:db8::1]/db",
+    "socket://db.example/var/run/postgresql",
+    "socket:/var/run/postgresql?host=db.example",
+    "db.example:5432/cospace",
+    "localhost:5432/cospace",
+    "mysql://localhost/db",
+    " postgresql://localhost/db",
+    "postgresql://localhost/my db",
+    "postgresql://[::1/db",
+    "postgresql://%zz/db",
+    "not a url",
+    "",
+  ])("does not treat %j as local", (url) => {
+    expect(isLocalDatabase(url, {})).toBe(false);
+  });
+
+  it("uses PGHOST only when the string names no host", () => {
+    expect(isLocalDatabase("postgresql:///db", { PGHOST: "db.example" })).toBe(false);
+    expect(isLocalDatabase("postgresql:///db", {})).toBe(true);
+  });
+
+  it("keeps TLS verification on for duplicate hosts in production", () => {
+    const DATABASE_URL = "postgresql://u:p@localhost/db?host=localhost&host=db.example";
+    expect(buildPoolConfig({ NODE_ENV: "production", DATABASE_URL }).ssl).toEqual({
+      rejectUnauthorized: true,
+    });
+  });
+});
+
+describe("loopback spellings", () => {
+  it("do not relax TLS for scripts", () => {
+    for (const host of ["127.1", "0.0.0.0", "[::ffff:127.0.0.1]"]) {
+      expect(isLocalDatabase(`postgresql://u:p@${host}/db`, {})).toBe(false);
+    }
   });
 });

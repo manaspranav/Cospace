@@ -1,10 +1,15 @@
 import pg from "pg";
+import { run, scriptDbConfig } from "./lib/db.mjs";
 
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
-
-await client.connect();
-const result = await client.query(
-  "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name"
-);
-console.log(result.rows);
-await client.end();
+await run(async () => {
+  const client = new pg.Client(scriptDbConfig());
+  await client.connect();
+  try {
+    const result = await client.query(
+      "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name"
+    );
+    console.log(result.rows);
+  } finally {
+    await client.end();
+  }
+});
