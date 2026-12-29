@@ -2,7 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { auth } from "@/backend/auth/auth";
 import { pool } from "@/backend/db/pool";
 import { hashInviteToken } from "@/backend/security/invite-token";
-import { POST } from "@/app/api/rooms/[roomId]/invitations/route";
+import { GET, POST } from "@/app/api/rooms/[roomId]/invitations/route";
+import { createInvitation, revokeInvitation } from "@/backend/services/invitations";
 import { addMember, createUser, createWorkspace, deleteUsers } from "./helpers/db";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -101,5 +102,81 @@ describe("POST /api/rooms/[roomId]/invitations", () => {
 
     const sevenDays = 7 * 24 * 60 * 60 * 1000;
     expect(rows[0].expires_at - rows[0].created_at).toBe(sevenDays);
+  });
+});
+
+describe("GET /api/rooms/[roomId]/invitations", () => {
+  function get(id = roomId) {
+    return GET(new Request(`http://localhost:3000/api/rooms/${id}/invitations`), {
+      params: Promise.resolve({ roomId: id }),
+    });
+  }
+
+  it.each([
+    ["a logged-out visitor", () => null, 401],
+    ["a non-member", () => outsider, 404],
+    ["an ordinary member", () => member, 403],
+  ])("refuses %s", async (_label, user, status) => {
+    loginAs(user());
+    expect((await get()).status).toBe(status);
+  });
+
+  it("answers 404 for a missing or malformed room ID", async () => {
+    loginAs(owner);
+    expect((await get("000000000000")).status).toBe(404);
+    expect((await get("not-a-room")).status).toBe(404);
+  });
+
+  it("returns metadata and accurate status for active, expired, exhausted, and revoked invitations without exposing secrets", async () => {
+    loginAs(owner);
+
+    const active = await createInvitation(roomId, owner);
+    const revoked = await createInvitation(roomId, owner);
+    const expired = await createInvitation(roomId, owner);
+    const exhausted = await createInvitation(roomId, owner);
+
+    await revokeInvitation(roomId, revoked.id);
+    await pool.query(
+      "UPDATE invitation SET expires_at = now() - interval '1 hour' WHERE id = $1",
+      [expired.id]
+    );
+    await pool.query(
+      "UPDATE invitation SET use_count = max_uses WHERE id = $1",
+      [exhausted.id]
+    );
+
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+
+    const text = await res.text();
+    // Never expose raw tokens or token hashes.
+    for (const secret of [active.token, revoked.token, expired.token, exhausted.token]) {
+      expect(text).not.toContain(secret);
+      expect(text).not.toContain(hashInviteToken(secret));
+    }
+    expect(text).not.toContain("tokenHash");
+    expect(text).not.toContain("token_hash");
+
+    const body = JSON.parse(text) as {
+      invitations: {
+        id: string;
+        status: string;
+        useCount: number;
+        maxUses: number;
+        createdAt: string;
+        expiresAt: string;
+        revokedAt: string | null;
+      }[];
+    };
+    expect(body.invitations).toHaveLength(4);
+
+    const byId = new Map(body.invitations.map((item) => [item.id, item]));
+    expect(byId.get(active.id)?.status).toBe("active");
+    expect(byId.get(revoked.id)?.status).toBe("revoked");
+    expect(byId.get(revoked.id)?.revokedAt).not.toBeNull();
+    expect(byId.get(expired.id)?.status).toBe("expired");
+    expect(byId.get(exhausted.id)?.status).toBe("exhausted");
+    expect(byId.get(exhausted.id)?.useCount).toBe(byId.get(exhausted.id)?.maxUses);
   });
 });

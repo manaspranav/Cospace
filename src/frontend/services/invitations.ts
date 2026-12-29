@@ -1,5 +1,9 @@
 import { apiRequest, jsonRequest } from "./http";
 
+export function listInvitationLinks(roomId: string) {
+  return apiRequest(`/api/rooms/${roomId}/invitations`);
+}
+
 export function createInvitationLink(roomId: string) {
   return apiRequest(`/api/rooms/${roomId}/invitations`, { method: "POST" });
 }
