@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { Figtree } from "next/font/google";
 import "./globals.css";
 import SiteChrome from "@/frontend/components/SiteChrome";
+import type { ReactNode } from "react";
 
 const figtree = Figtree({
   variable: "--font-figtree",
@@ -15,7 +16,11 @@ export const metadata: Metadata = {
     "A calm, collaborative workspace for students and teams to brainstorm, draw, meet and share ideas in real time.",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
   // Reading headers forces per-request rendering so Next.js injects the fresh
   // CSP nonce set by src/proxy.ts onto framework hydration scripts.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
