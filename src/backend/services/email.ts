@@ -1,3 +1,4 @@
+import "@/backend/security/server-only";
 import { getEmailConfig, isProduction } from "@/backend/config/env";
 
 export type OutgoingEmail = {
